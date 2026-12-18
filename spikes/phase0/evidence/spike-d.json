@@ -1,0 +1,353 @@
+{
+  "spike": "D",
+  "date": "2026-12-18T04:44:14.378Z",
+  "programId": "BicwpNKWVSkYtAX6NjrqfxzQbpj9d3vrLw2SH7BuoixM",
+  "owner": "8jKT7SNagJ84SbMA9e2VFzruG6kw6EXTh58HZomhzWRf",
+  "opponent": "EBmvkgF4vLPNL2qchVTLrQMVk2AZrVJCPkj1FZtZANDc",
+  "hand": "dWjnpkqMSec5tb5te7mwDLRkYjkVTazQNADpBMtr8QB",
+  "roll": "AVMW48kpv4YD8fBuw1z2f2m1kW4ZWh7scW83FsUD4QNF",
+  "teeBase": "https://devnet-tee.magicblock.app",
+  "validator": "MTEWGuqxUpYZGFJQcp8tLN7x5v9BSeoFHYWQQ3n3xzo",
+  "steps": [
+    {
+      "name": "delegate_roll_base",
+      "at": "2026-12-18T04:44:14.887Z",
+      "skipped": "already delegated on base"
+    },
+    {
+      "name": "roll_delegated",
+      "at": "2026-12-18T04:44:15.559Z",
+      "pda": "7sKi4N2nRf3LnV2wRH3RGVCFFd4mRjA5L2Tdqac5bpHT",
+      "authority": "MTEWGuqxUpYZGFJQcp8tLN7x5v9BSeoFHYWQQ3n3xzo",
+      "authorityMatchesTeeValidator": true
+    },
+    {
+      "name": "before_request",
+      "at": "2026-12-18T04:44:19.797Z",
+      "hand": {
+        "owner": "8jKT7SNagJ84SbMA9e2VFzruG6kw6EXTh58HZomhzWRf",
+        "dice": [
+          2,
+          5,
+          1,
+          6,
+          3
+        ],
+        "round": "1",
+        "pendingNonce": "0",
+        "fulfilledNonce": "0"
+      },
+      "roll": {
+        "hand": "dWjnpkqMSec5tb5te7mwDLRkYjkVTazQNADpBMtr8QB",
+        "owner": "8jKT7SNagJ84SbMA9e2VFzruG6kw6EXTh58HZomhzWRf",
+        "round": "0",
+        "diceHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "fulfilledNonce": "0"
+      }
+    },
+    {
+      "name": "request_hand_roll_tee",
+      "at": "2026-12-18T04:44:22.130Z",
+      "nonce": 1,
+      "sig": "SgeFfPToho5KqcF6WKgpp3tN9xHE2ML2GoTPNzV8g5XpybnytEHKcpHMnSDt6Ti1LHXcng7Rr4vjoEgZWvqeMJu",
+      "rpcMs": 2333,
+      "confirmedAtMs": 2333
+    },
+    {
+      "name": "vrf_fulfilled",
+      "at": "2026-12-18T04:44:22.838Z",
+      "dice": [
+        5,
+        3,
+        4,
+        6,
+        1
+      ],
+      "round": 2,
+      "saltHex": "1acc95a046abc8c06073285c2dd5c0ce",
+      "fulfilledNonce": "1",
+      "diceHash": "1765a9863099919a754541aa662b5977530e0f332f48a0c118ef1766a4e63c65",
+      "commitmentMatchesRoll": true,
+      "latencyMs": 3040,
+      "latencyAfterRequestConfirmMs": 707
+    },
+    {
+      "name": "visibility_after",
+      "at": "2026-12-18T04:44:28.555Z",
+      "opponentReadHand": {
+        "httpStatus": 200,
+        "hasValue": false,
+        "error": null
+      },
+      "opponentReadRoll": {
+        "httpStatus": 200,
+        "hasValue": true,
+        "decoded": {
+          "owner": "8jKT7SNagJ84SbMA9e2VFzruG6kw6EXTh58HZomhzWRf",
+          "hand": "dWjnpkqMSec5tb5te7mwDLRkYjkVTazQNADpBMtr8QB",
+          "round": "2",
+          "diceHash": "1765a9863099919a754541aa662b5977530e0f332f48a0c118ef1766a4e63c65",
+          "fulfilledNonce": "1"
+        }
+      },
+      "unauthReadHand": {
+        "httpStatus": 200,
+        "hasValue": false,
+        "error": null
+      },
+      "unauthReadRoll": {
+        "httpStatus": 200,
+        "hasValue": true,
+        "decoded": {
+          "owner": "8jKT7SNagJ84SbMA9e2VFzruG6kw6EXTh58HZomhzWRf",
+          "hand": "dWjnpkqMSec5tb5te7mwDLRkYjkVTazQNADpBMtr8QB",
+          "round": "2",
+          "diceHash": "1765a9863099919a754541aa662b5977530e0f332f48a0c118ef1766a4e63c65",
+          "fulfilledNonce": "1"
+        }
+      }
+    },
+    {
+      "name": "commit_roll",
+      "at": "2026-12-18T04:44:32.600Z",
+      "erSig": "5pVmUd5K49HyGpjw6GDM2CRRt2n1D193FWv57fip9T1fS4dCbi3qQ6FL6XQstUTLJjHer2HAnuZCTLb9MBmhxYW6",
+      "ms": 2255,
+      "baseSig": "5QG8fbBKVHA1bcXRRx7znG22bPmWxu1ruSZEFcmq55roDNXAT7JEVh8ZfZSatAJKjokoVdFbyRGSzChQxBSiyHbd",
+      "baseErr": null
+    },
+    {
+      "name": "base_after_commit_roll",
+      "at": "2026-12-18T04:44:33.119Z",
+      "roll": {
+        "hand": "dWjnpkqMSec5tb5te7mwDLRkYjkVTazQNADpBMtr8QB",
+        "owner": "8jKT7SNagJ84SbMA9e2VFzruG6kw6EXTh58HZomhzWRf",
+        "round": "2",
+        "diceHash": "1765a9863099919a754541aa662b5977530e0f332f48a0c118ef1766a4e63c65",
+        "fulfilledNonce": "1"
+      },
+      "rollOwnerOnBase": "DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh",
+      "rollAccount": {
+        "dataLen": 120,
+        "dataHexPrefix": "ff079fbf577d10a6095a88a1ca00563c3c453bb27e972036ebb95e610a6b8e1b1a8888ed869e4b9472d9106ce168bcf5a69ddabd449483ef1b9f948c2c030c10"
+      },
+      "baseRollMatchesTee": true,
+      "hand": {
+        "owner": "DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh",
+        "containsDiceSequence": false,
+        "containsSaltSequence": false
+      }
+    },
+    {
+      "name": "result",
+      "at": "2026-12-18T04:44:33.119Z",
+      "passChecks": {
+        "ownerReadsDice": true,
+        "opponentDenied": true,
+        "unauthDenied": true,
+        "rollPublic": true,
+        "commitmentOk": true,
+        "noLogLeak": true,
+        "baseHandClean": true
+      },
+      "pass": true
+    },
+    {
+      "name": "request_tx_check",
+      "at": "2026-12-18T04:44:33.119Z",
+      "logs": [
+        "Program BicwpNKWVSkYtAX6NjrqfxzQbpj9d3vrLw2SH7BuoixM invoke [1]",
+        "Program log: Instruction: RequestHandRoll",
+        "Program Vrf1RNUjXmQGjmQrQLvJHs9SNkvDJEsRVFPkfSQUwGz invoke [2]",
+        "Program log: Idx: 16",
+        "Program Vrf1RNUjXmQGjmQrQLvJHs9SNkvDJEsRVFPkfSQUwGz consumed 6877 of 189842 compute units",
+        "Program Vrf1RNUjXmQGjmQrQLvJHs9SNkvDJEsRVFPkfSQUwGz success",
+        "Program BicwpNKWVSkYtAX6NjrqfxzQbpj9d3vrLw2SH7BuoixM consumed 18106 of 200000 compute units",
+        "Program BicwpNKWVSkYtAX6NjrqfxzQbpj9d3vrLw2SH7BuoixM success"
+      ],
+      "readback": {
+        "authenticated": {
+          "hasLogs": true,
+          "numAccountKeys": 9
+        },
+        "unauthenticated": {
+          "hasLogs": false,
+          "numAccountKeys": 0,
+          "logs": []
+        }
+      },
+      "leakCheck": {
+        "diceHexPresent": false,
+        "saltHexPresent": false,
+        "diceArrayPresent": false
+      },
+      "callbackTxNote": "TEE RPC does not expose the VRF callback tx in getSignaturesForAddress for Hand/Roll/VRF identity; fulfillment is proven by fulfilledNonce=1, new dice/salt on private Hand (owner auth), and matching public commitment on PublicRoll. Program callback logs only nonce/round/commitment (no dice/salt; see lib.rs)."
+    }
+  ],
+  "tx": {
+    "requestHandRoll": "SgeFfPToho5KqcF6WKgpp3tN9xHE2ML2GoTPNzV8g5XpybnytEHKcpHMnSDt6Ti1LHXcng7Rr4vjoEgZWvqeMJu",
+    "commitRoll": "5pVmUd5K49HyGpjw6GDM2CRRt2n1D193FWv57fip9T1fS4dCbi3qQ6FL6XQstUTLJjHer2HAnuZCTLb9MBmhxYW6"
+  },
+  "rollDelegationRecord": {
+    "pda": "7sKi4N2nRf3LnV2wRH3RGVCFFd4mRjA5L2Tdqac5bpHT",
+    "authority": "MTEWGuqxUpYZGFJQcp8tLN7x5v9BSeoFHYWQQ3n3xzo",
+    "authorityMatchesTeeValidator": true
+  },
+  "before": {
+    "hand": {
+      "owner": "8jKT7SNagJ84SbMA9e2VFzruG6kw6EXTh58HZomhzWRf",
+      "dice": [
+        2,
+        5,
+        1,
+        6,
+        3
+      ],
+      "round": "1",
+      "pendingNonce": "0",
+      "fulfilledNonce": "0"
+    },
+    "roll": {
+      "hand": "dWjnpkqMSec5tb5te7mwDLRkYjkVTazQNADpBMtr8QB",
+      "owner": "8jKT7SNagJ84SbMA9e2VFzruG6kw6EXTh58HZomhzWRf",
+      "round": "0",
+      "diceHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "fulfilledNonce": "0"
+    }
+  },
+  "request": {
+    "nonce": 1,
+    "sig": "SgeFfPToho5KqcF6WKgpp3tN9xHE2ML2GoTPNzV8g5XpybnytEHKcpHMnSDt6Ti1LHXcng7Rr4vjoEgZWvqeMJu",
+    "rpcMs": 2333,
+    "confirmedAtMs": 2333
+  },
+  "callbackDetectedMs": 3040,
+  "callbackLatencyAfterRequestConfirmMs": 707,
+  "after": {
+    "hand": {
+      "dice": [
+        5,
+        3,
+        4,
+        6,
+        1
+      ],
+      "saltHex": "1acc95a046abc8c06073285c2dd5c0ce",
+      "round": 2,
+      "pendingNonce": "1",
+      "fulfilledNonce": "1"
+    },
+    "roll": {
+      "hand": "dWjnpkqMSec5tb5te7mwDLRkYjkVTazQNADpBMtr8QB",
+      "owner": "8jKT7SNagJ84SbMA9e2VFzruG6kw6EXTh58HZomhzWRf",
+      "round": "2",
+      "diceHash": "1765a9863099919a754541aa662b5977530e0f332f48a0c118ef1766a4e63c65",
+      "fulfilledNonce": "1"
+    },
+    "clientCommitment": "1765a9863099919a754541aa662b5977530e0f332f48a0c118ef1766a4e63c65",
+    "commitmentMatchesRoll": true
+  },
+  "requestTxLogs": [
+    "Program BicwpNKWVSkYtAX6NjrqfxzQbpj9d3vrLw2SH7BuoixM invoke [1]",
+    "Program log: Instruction: RequestHandRoll",
+    "Program Vrf1RNUjXmQGjmQrQLvJHs9SNkvDJEsRVFPkfSQUwGz invoke [2]",
+    "Program log: Idx: 16",
+    "Program Vrf1RNUjXmQGjmQrQLvJHs9SNkvDJEsRVFPkfSQUwGz consumed 6877 of 189842 compute units",
+    "Program Vrf1RNUjXmQGjmQrQLvJHs9SNkvDJEsRVFPkfSQUwGz success",
+    "Program BicwpNKWVSkYtAX6NjrqfxzQbpj9d3vrLw2SH7BuoixM consumed 18106 of 200000 compute units",
+    "Program BicwpNKWVSkYtAX6NjrqfxzQbpj9d3vrLw2SH7BuoixM success"
+  ],
+  "requestTxVersion": "legacy",
+  "visibilityAfter": {
+    "opponentReadHand": {
+      "httpStatus": 200,
+      "hasValue": false,
+      "error": null
+    },
+    "opponentReadRoll": {
+      "httpStatus": 200,
+      "hasValue": true,
+      "decoded": {
+        "owner": "8jKT7SNagJ84SbMA9e2VFzruG6kw6EXTh58HZomhzWRf",
+        "hand": "dWjnpkqMSec5tb5te7mwDLRkYjkVTazQNADpBMtr8QB",
+        "round": "2",
+        "diceHash": "1765a9863099919a754541aa662b5977530e0f332f48a0c118ef1766a4e63c65",
+        "fulfilledNonce": "1"
+      }
+    },
+    "unauthReadHand": {
+      "httpStatus": 200,
+      "hasValue": false,
+      "error": null
+    },
+    "unauthReadRoll": {
+      "httpStatus": 200,
+      "hasValue": true,
+      "decoded": {
+        "owner": "8jKT7SNagJ84SbMA9e2VFzruG6kw6EXTh58HZomhzWRf",
+        "hand": "dWjnpkqMSec5tb5te7mwDLRkYjkVTazQNADpBMtr8QB",
+        "round": "2",
+        "diceHash": "1765a9863099919a754541aa662b5977530e0f332f48a0c118ef1766a4e63c65",
+        "fulfilledNonce": "1"
+      }
+    }
+  },
+  "commit": {
+    "erSig": "5pVmUd5K49HyGpjw6GDM2CRRt2n1D193FWv57fip9T1fS4dCbi3qQ6FL6XQstUTLJjHer2HAnuZCTLb9MBmhxYW6",
+    "ms": 2255,
+    "baseSig": "5QG8fbBKVHA1bcXRRx7znG22bPmWxu1ruSZEFcmq55roDNXAT7JEVh8ZfZSatAJKjokoVdFbyRGSzChQxBSiyHbd",
+    "baseErr": null
+  },
+  "baseAfterCommitRoll": {
+    "roll": {
+      "hand": "dWjnpkqMSec5tb5te7mwDLRkYjkVTazQNADpBMtr8QB",
+      "owner": "8jKT7SNagJ84SbMA9e2VFzruG6kw6EXTh58HZomhzWRf",
+      "round": "2",
+      "diceHash": "1765a9863099919a754541aa662b5977530e0f332f48a0c118ef1766a4e63c65",
+      "fulfilledNonce": "1"
+    },
+    "rollOwnerOnBase": "DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh",
+    "rollAccount": {
+      "dataLen": 120,
+      "dataHexPrefix": "ff079fbf577d10a6095a88a1ca00563c3c453bb27e972036ebb95e610a6b8e1b1a8888ed869e4b9472d9106ce168bcf5a69ddabd449483ef1b9f948c2c030c10"
+    },
+    "baseRollMatchesTee": true,
+    "hand": {
+      "owner": "DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh",
+      "containsDiceSequence": false,
+      "containsSaltSequence": false
+    }
+  },
+  "passChecks": {
+    "ownerReadsDice": true,
+    "opponentDenied": true,
+    "unauthDenied": true,
+    "rollPublic": true,
+    "commitmentOk": true,
+    "noLogLeak": true,
+    "baseHandClean": true
+  },
+  "pass": true,
+  "requestTxReadback": {
+    "authenticated": {
+      "hasLogs": true,
+      "numAccountKeys": 9
+    },
+    "unauthenticated": {
+      "hasLogs": false,
+      "numAccountKeys": 0,
+      "logs": []
+    }
+  },
+  "callbackDiscoveryNote": "Callback tx found via getSignaturesForAddress on the scoped VRF identity PDA 315kwngF... on the TEE; callback tx is not listed under Hand/Roll signatures (query filtering).",
+  "vrfIdentityCreationTx": {
+    "sig": "3Wwb9BxGcGiUBxe7JyLBT8A4o31BquTAZfym5pBwmsKrgtgo6tLTWVBZVPQHyzLV41uK5fNi2QcNaXkNAnSBoAjC",
+    "slot": 1081099944,
+    "note": "Validator (MTEW...) transaction via MagicRoot that created the scoped VRF identity PDA on the TEE; NOT the callback transaction."
+  },
+  "requestLogsLeakCheck": {
+    "diceHexPresent": false,
+    "saltHexPresent": false,
+    "diceArrayPresent": false
+  },
+  "callbackTxNote": "TEE RPC does not expose the VRF callback tx in getSignaturesForAddress for Hand/Roll/VRF identity; fulfillment is proven by fulfilledNonce=1, new dice/salt on private Hand (owner auth), and matching public commitment on PublicRoll. Program callback logs only nonce/round/commitment (no dice/salt; see lib.rs)."
+}
