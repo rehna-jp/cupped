@@ -36,6 +36,15 @@ Measure and record: accounts per delegation, delegation deposit and what is refu
 ## Spike G (optional, only if the others are fast): Cranks for timeouts
 Check whether a Hydra crank can trigger `claim_timeout` automatically, so timeouts do not depend on a player's client.
 
+### Spike B: VRF inside the ER — PASS (2026-12-18)
+- Script/evidence: `spikes/phase0/scripts/spike-b.ts`, `spikes/phase0/evidence/spike-b.json` (redelegated Toy to devnet-as, validator `MAS1Dt9qreoRMQ14YQuhg8UTZMMzDdKhmkZMECCzk57`).
+- Redelegate base tx: `2hbyySNdtksBnuAgswyTW6nuGYJN4JDACHS3AecZ3k1m29xXYjfhQPPFkXvMMowQPosN8v9WUD3sEM3JfUJ9aTdp`.
+- VRF request on ER: sig `2eY9RpaRpGxc8tfTMJrTch1WQRh5e3mVhbEvsdwJ8Qki5ZC4rGBbUUt1facGyEp455EN3uCtoRrAdZ4A2BgARiW9` (request confirmed in 2476 ms).
+- Callback tx on ER: `5P77UPbb3pVvveSJ9MexqpCXuUNxXrqKqVb3SymRLwSo5vCv3W6riuVqoCarnKSWyrswG4yN4gzPVte5Q3VorWTA`; logs show `Vrf1RNUj...` invoking our program `VrfCallbackToy`, `VRF toy roll fulfilled: nonce=1`; no randomness logged.
+- Request→callback detected latency: 2844 ms total (request confirmation was ~2476 ms; callback landed ~368 ms after).
+- ER Toy after callback: `vrfNonce=1`, `fulfilledNonce=1`, `lastRandom=656b2756a9ae183988c947319cc5caf6ab0f050cbd7e42e9b2303cda1091f8df`.
+- Request tx logs show VRF program invoked via CPI (`Idx: 16`), request did not need a manual base fee top-up. Note: request tx is a legacy tx on the ER.
+
 ## Open questions to answer in `MAGICBLOCK_NOTES.md`
 1. How exactly does the Private ER restrict reads to an account owner, and is it live on devnet?
 2. Can a VRF callback write to a permissioned account directly?

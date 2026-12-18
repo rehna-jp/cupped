@@ -1,9 +1,9 @@
 # STATUS
 
-Last updated: 2026-12-18 (Step 0 complete, Phase 0 spike A passed)
+Last updated: 2026-12-18 (Step 0 complete, Phase 0 spikes A-B passed)
 
 ## Current phase
-Phase 0: tool check DONE; risk spikes A-F in progress (A passed; see `docs/PHASE0_SPIKES.md`).
+Phase 0: tool check DONE; risk spikes A-F in progress (A, B passed; see `docs/PHASE0_SPIKES.md`).
 
 ## Done
 - Step 0 tool check: MagicBlock Dev Skill verified present (v0.5.3, commit `96cf2c4...`,
@@ -16,6 +16,10 @@ Phase 0: tool check DONE; risk spikes A-F in progress (A passed; see `docs/PHASE
   (deploy sig `42JNwVNHwQLCrFwrJa4ctpQtbENcZ8WSqTdJhBqcGmsPj9Fq3oNmcYSdwqRFZyjnjDCnBMENJkK8FvaFfV7TyLHep`);
   5 ER increments ~2.4s each; commit + undelegate settled on base; final base Toy count=5.
   Evidence in `spikes/phase0/evidence/spike-a.json` and `docs/PHASE0_SPIKES.md`.
+- Spike B (VRF inside ER) PASS: request `2eY9RpaRpGxc8tfTMJrTch1WQRh5e3mVhbEvsdwJ8Qki5ZC4rGBbUUt1facGyEp455EN3uCtoRrAdZ4A2BgARiW9`,
+  callback `5P77UPbb3pVvveSJ9MexqpCXuUNxXrqKqVb3SymRLwSo5vCv3W6riuVqoCarnKSWyrswG4yN4gzPVte5Q3VorWTA`,
+  `lastRandom=656b2756...f8df`, fulfilledNonce=1, latency 2844 ms (request confirmed at 2476 ms).
+  Evidence: `spikes/phase0/evidence/spike-b.json`.
 - Dev Skill: `.agents/skills/magicblock/SKILL.md`, `VERSION` = 0.5.3, `skills-lock.json` commit
   `96cf2c4ad76ef3673032e60c8ca87bac43257f0a`.
 - `https://docs.magicblock.gg/llms.txt` fetched (216 lines); docs search endpoint returned results for
@@ -36,7 +40,7 @@ Phase 0: tool check DONE; risk spikes A-F in progress (A passed; see `docs/PHASE
 - (nothing yet)
 
 ## Next step
-Run Phase 0 Spike B (VRF inside the ER), then C-F.
+Run Phase 0 Spike C (private account on TEE), then D-F.
 
 ## Questions for the human
 - Deadline exact hour/timezone in `docs/ROADMAP.md` is blank; will try to read it from
