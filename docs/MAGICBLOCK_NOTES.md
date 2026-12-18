@@ -1,6 +1,6 @@
 # MAGICBLOCK NOTES
 
-Last updated: 2026-12-18 (Step 0 tool check)
+Last updated: 2026-12-18 (Phase 0 spikes A-C verified)
 
 ## Step 0: tool check result
 
@@ -124,7 +124,14 @@ Last updated: 2026-12-18 (Step 0 tool check)
 
 ## Open questions from PHASE0_SPIKES.md (answers filled in below as spikes complete)
 
-1. Private ER read restriction mechanics and whether live on devnet -> (pending Spike C)
+1. Private ER read restriction mechanics and whether live on devnet -> **YES, live (verified Spike C, 2026-12-18).**
+   - Delegate only the data PDA (Hand) to the TEE validator `MTEWGuqxUpYZGFJQcp8tLN7x5v9BSeoFHYWQQ3n3xzo` on base (delegation record authority matches).
+   - The devnet router does NOT list the TEE in `getRoutes`; `getDelegationStatus` returns `-32604 account has been delegated to unknown ER node: MTEWGuqx...`. Detect TEE accounts from the base delegation record (`[b"delegation", account]` under Delegation Program; bytes 8..40 = validator authority) and connect directly to `https://devnet-tee.magicblock.app` (core 2.1.3 on 2026-12-18).
+   - TEE auth: `getAuthToken("https://devnet-tee.magicblock.app", pubkey, signMessage)` signs `GET /auth/challenge?pubkey=...` ("Login to Query Filtering Service..."); token TTL 30 days; connect to `https://devnet-tee.magicblock.app?token=<token>`.
+   - ER-local `EphemeralPermission` (PDA `[b"permission:", account]` under `ACLseoPoyC3cBqoUtkbjZ4aDrkurZW86v19pXz2XQnp1`) is created on the TEE by the delegated PDA via `CreateEphemeralPermissionCpi`; starts public (`is_private=false`), opponent token could read it. `UpdateEphemeralPermissionCpi` with `is_private=true` and member `{pubkey: owner, flags: TX_LOGS_FLAG|TX_MESSAGE_FLAG|TX_BALANCES_FLAG}` restricts reads.
+   - Enforcement is query filtering: owner-auth `getAccountInfo` returns the Hand; a different wallet's valid token and unauthenticated `getAccountInfo` both return HTTP 200 `result.value = null` (no explicit error). Anchor fetch fails with "Account does not exist or has no data".
+   - No base-layer permission account exists in this flow (ER-local only); base Hand account stays at its pre-delegation plaintext (zeros) while on TEE.
+   - Risk: committing/undelegating a Hand holding dice would write plaintext dice/salt to base; keep hands delegated on TEE and never commit them (scrub/close or per-match lifecycle).
 2. Can a VRF callback write to a permissioned account directly? -> (pending Spike D)
 3. Timeout mechanism (client `claim_timeout`, crank, scheduled tasks) -> (pending, Spike G optional)
 4. Commit/undelegate latency; Magic Actions support "paid instantly" -> (pending Spike E)

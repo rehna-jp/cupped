@@ -1,0 +1,310 @@
+{
+  "spike": "C",
+  "date": "2026-12-18T04:41:29.481Z",
+  "programId": "BicwpNKWVSkYtAX6NjrqfxzQbpj9d3vrLw2SH7BuoixM",
+  "owner": "8jKT7SNagJ84SbMA9e2VFzruG6kw6EXTh58HZomhzWRf",
+  "opponent": "EBmvkgF4vLPNL2qchVTLrQMVk2AZrVJCPkj1FZtZANDc",
+  "hand": "dWjnpkqMSec5tb5te7mwDLRkYjkVTazQNADpBMtr8QB",
+  "roll": "AVMW48kpv4YD8fBuw1z2f2m1kW4ZWh7scW83FsUD4QNF",
+  "permission": "Bys8bCb3YjjZQPEKjthmyatHMF7tRHU7aEPCXFvKp9R2",
+  "validator": "MTEWGuqxUpYZGFJQcp8tLN7x5v9BSeoFHYWQQ3n3xzo",
+  "steps": [
+    {
+      "name": "init_hand_base",
+      "at": "2026-12-18T04:41:30.266Z",
+      "skipped": "already exists"
+    },
+    {
+      "name": "init_roll_base",
+      "at": "2026-12-18T04:41:30.457Z",
+      "skipped": "already exists"
+    },
+    {
+      "name": "delegate_hand_base",
+      "at": "2026-12-18T04:41:30.923Z",
+      "skipped": "already delegated on base"
+    },
+    {
+      "name": "hand_delegated",
+      "at": "2026-12-18T04:41:31.578Z",
+      "teeBase": "https://devnet-tee.magicblock.app",
+      "baseOwner": "DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh",
+      "delegationRecordAuthority": "MTEWGuqxUpYZGFJQcp8tLN7x5v9BSeoFHYWQQ3n3xzo",
+      "routerError": "router: {\"code\":-32604,\"message\":\"account has been delegated to unknown ER node: MTEWGuqxUpYZGFJQcp8tLN7x5v9BSeoFHYWQQ3n3xzo\"}"
+    },
+    {
+      "name": "tee_hand_visible",
+      "at": "2026-12-18T04:41:34.769Z",
+      "owner": "8jKT7SNagJ84SbMA9e2VFzruG6kw6EXTh58HZomhzWRf",
+      "dice": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "round": "0"
+    },
+    {
+      "name": "init_hand_permission_tee",
+      "at": "2026-12-18T04:41:37.638Z",
+      "sig": "4h37QJAkWkg5BMtoDvt592XDdchdz2pnZgkVLL55PAhJFnzh5nTuUY9v8vpM8ufDRGp8NPKMeEtntmK6SyjXaXEP",
+      "ms": 2868
+    },
+    {
+      "name": "permission_account_on_tee",
+      "at": "2026-12-18T04:41:38.073Z",
+      "owner": "ACLseoPoyC3cBqoUtkbjZ4aDrkurZW86v19pXz2XQnp1",
+      "lamports": 0,
+      "dataLen": 68,
+      "dataHexPrefix": "01fe095a88a1ca00563c3c453bb27e972036ebb95e610a6b8e1b1a8888ed869e4b9400009f3e536187bb3047ab4540a5052a0349392f55a0a8b1c18bdcdf06d741435a7e"
+    },
+    {
+      "name": "public_read_by_opponent_before_privacy",
+      "at": "2026-12-18T04:41:40.414Z",
+      "httpStatus": 200,
+      "hasValue": true,
+      "error": null
+    },
+    {
+      "name": "set_hand_privacy_true",
+      "at": "2026-12-18T04:41:42.604Z",
+      "sig": "2iJE26Y1gYsMZQQz911dSmWY6Vi9EHQNkqG1u3nmFkcaAUdwngqTQEUWzHprCe9QAk6Q1FFufj3vvGh56NoUg2jN",
+      "ms": 2189
+    },
+    {
+      "name": "write_hand_dice_tee",
+      "at": "2026-12-18T04:41:44.767Z",
+      "sig": "2GpwDZNTkdJXMiY3kaTyL8NhHGpas7UJv8eFjUhXvFfcEGcsoGmRMsXhC78PFmbo1CJzef8Mt34wk3kJxjKjnCjF",
+      "ms": 2163
+    },
+    {
+      "name": "owner_read_tee",
+      "at": "2026-12-18T04:41:45.126Z",
+      "success": true,
+      "hand": {
+        "owner": "8jKT7SNagJ84SbMA9e2VFzruG6kw6EXTh58HZomhzWRf",
+        "dice": [
+          2,
+          5,
+          1,
+          6,
+          3
+        ],
+        "saltHex": "00112233445566778899aabbccddeeff",
+        "round": "1",
+        "pendingNonce": "0",
+        "fulfilledNonce": "0"
+      }
+    },
+    {
+      "name": "opponent_read_tee",
+      "at": "2026-12-18T04:41:47.204Z",
+      "httpStatus": 200,
+      "hasValue": false,
+      "error": null,
+      "anchor": false
+    },
+    {
+      "name": "unauth_read_tee",
+      "at": "2026-12-18T04:41:47.520Z",
+      "httpStatus": 200,
+      "hasValue": false,
+      "error": null
+    },
+    {
+      "name": "base_layer_hand",
+      "at": "2026-12-18T04:41:47.789Z",
+      "owner": "DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh",
+      "decoded": {
+        "owner": "8jKT7SNagJ84SbMA9e2VFzruG6kw6EXTh58HZomhzWRf",
+        "dice": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "saltHex": "00000000000000000000000000000000",
+        "round": "0",
+        "pendingNonce": "0",
+        "fulfilledNonce": "0"
+      },
+      "containsDiceSequence": false,
+      "containsSaltSequence": false
+    },
+    {
+      "name": "result",
+      "at": "2026-12-18T04:41:48.750Z",
+      "passChecks": {
+        "ownerOk": true,
+        "oppDenied": true,
+        "unauthDenied": true,
+        "baseClean": true
+      },
+      "pass": true
+    }
+  ],
+  "tx": {
+    "initHandPermission": "4h37QJAkWkg5BMtoDvt592XDdchdz2pnZgkVLL55PAhJFnzh5nTuUY9v8vpM8ufDRGp8NPKMeEtntmK6SyjXaXEP",
+    "setHandPrivacy": "2iJE26Y1gYsMZQQz911dSmWY6Vi9EHQNkqG1u3nmFkcaAUdwngqTQEUWzHprCe9QAk6Q1FFufj3vvGh56NoUg2jN",
+    "writeHandDice": "2GpwDZNTkdJXMiY3kaTyL8NhHGpas7UJv8eFjUhXvFfcEGcsoGmRMsXhC78PFmbo1CJzef8Mt34wk3kJxjKjnCjF"
+  },
+  "opponentBalance": 200000000,
+  "baseHandAfterDelegate": {
+    "owner": "DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh",
+    "lamports": 556795,
+    "dataLen": 85,
+    "dataBase64": "MzhlmMTHaPJy2RBs4Wi89aad2r1ElIPvG5+UjCwDDBDq8Q8hTVv9EgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+    "dataHexPrefix": "33386598c4c768f272d9106ce168bcf5a69ddabd449483ef1b9f948c2c030c10eaf10f214d5bfd12000000000000000000000000000000000000000000000000"
+  },
+  "teeBase": "https://devnet-tee.magicblock.app",
+  "routerStatus": null,
+  "routerError": "router: {\"code\":-32604,\"message\":\"account has been delegated to unknown ER node: MTEWGuqxUpYZGFJQcp8tLN7x5v9BSeoFHYWQQ3n3xzo\"}",
+  "routerRoutes": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": [
+      {
+        "identity": "MUS3hc9TCw4cGC12vHNoYcCGzJG1txjgQLZWVoeNHNd",
+        "fqdn": "https://devnet-us.magicblock.app/",
+        "baseFee": 0,
+        "blockTimeMs": 10,
+        "countryCode": "USA"
+      },
+      {
+        "identity": "MAS1Dt9qreoRMQ14YQuhg8UTZMMzDdKhmkZMECCzk57",
+        "fqdn": "https://devnet-as.magicblock.app/",
+        "baseFee": 0,
+        "blockTimeMs": 10,
+        "countryCode": "SGP"
+      },
+      {
+        "identity": "MEUGGrYPxKk17hCr7wpT6s8dtNokZj5U2L57vjYMS8e",
+        "fqdn": "https://devnet-eu.magicblock.app/",
+        "baseFee": 0,
+        "blockTimeMs": 10,
+        "countryCode": "DEU"
+      }
+    ]
+  },
+  "delegationRecord": {
+    "pda": "E9YaMoeqTBfZq6swLYtY9fqKCfqFB44dVjUgd9S619qN",
+    "dataLen": 96,
+    "authority": "MTEWGuqxUpYZGFJQcp8tLN7x5v9BSeoFHYWQQ3n3xzo",
+    "authorityMatchesTeeValidator": true,
+    "hexPrefix": "6400000000000000053d471a859e732e680bc958f841072b8f3fbc19739be697c4c681126f8c1f749f3e536187bb3047ab4540a5052a0349392f55a0a8b1c18bdcdf06d741435a7e3cd1d81f00000000"
+  },
+  "ownerAuth": {
+    "endpoint": "https://devnet-tee.magicblock.app?token=<redacted>",
+    "expiresAt": 1800160893942,
+    "tokenPrefix": "eyJ0eXAiOiJK"
+  },
+  "permissionOnTee": {
+    "owner": "ACLseoPoyC3cBqoUtkbjZ4aDrkurZW86v19pXz2XQnp1",
+    "lamports": 0,
+    "dataLen": 68,
+    "dataHexPrefix": "01fe095a88a1ca00563c3c453bb27e972036ebb95e610a6b8e1b1a8888ed869e4b9400009f3e536187bb3047ab4540a5052a0349392f55a0a8b1c18bdcdf06d741435a7e"
+  },
+  "publicReadByOpponent": {
+    "httpStatus": 200,
+    "hasValue": true,
+    "error": null
+  },
+  "written": {
+    "dice": [
+      2,
+      5,
+      1,
+      6,
+      3
+    ],
+    "round": 1,
+    "saltHex": "00112233445566778899aabbccddeeff"
+  },
+  "ownerRead": {
+    "success": true,
+    "hand": {
+      "owner": "8jKT7SNagJ84SbMA9e2VFzruG6kw6EXTh58HZomhzWRf",
+      "dice": [
+        2,
+        5,
+        1,
+        6,
+        3
+      ],
+      "saltHex": "00112233445566778899aabbccddeeff",
+      "round": "1",
+      "pendingNonce": "0",
+      "fulfilledNonce": "0"
+    }
+  },
+  "tokensDiffer": true,
+  "opponentRead": {
+    "httpStatus": 200,
+    "result": {
+      "context": {
+        "slot": 1081084550
+      },
+      "value": null
+    },
+    "error": null,
+    "textPrefix": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"context\":{\"slot\":1081084550},\"value\":null}}"
+  },
+  "opponentAnchorFetch": {
+    "success": false,
+    "error": "Account does not exist or has no data dWjnpkqMSec5tb5te7mwDLRkYjkVTazQNADpBMtr8QB"
+  },
+  "unauthRead": {
+    "httpStatus": 200,
+    "result": {
+      "context": {
+        "slot": 1081084616
+      },
+      "value": null
+    },
+    "error": null,
+    "textPrefix": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"context\":{\"slot\":1081084616},\"value\":null}}"
+  },
+  "baseHand": {
+    "owner": "DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh",
+    "dataLen": 85,
+    "dataHex": "33386598c4c768f272d9106ce168bcf5a69ddabd449483ef1b9f948c2c030c10eaf10f214d5bfd12000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "decoded": {
+      "owner": "8jKT7SNagJ84SbMA9e2VFzruG6kw6EXTh58HZomhzWRf",
+      "dice": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "saltHex": "00000000000000000000000000000000",
+      "round": "0",
+      "pendingNonce": "0",
+      "fulfilledNonce": "0"
+    },
+    "containsDiceSequence": false,
+    "containsSaltSequence": false
+  },
+  "basePermissionAccount": null,
+  "ownerReadAfter": {
+    "dice": [
+      2,
+      5,
+      1,
+      6,
+      3
+    ],
+    "saltHex": "00112233445566778899aabbccddeeff",
+    "round": "1"
+  },
+  "passChecks": {
+    "ownerOk": true,
+    "oppDenied": true,
+    "unauthDenied": true,
+    "baseClean": true
+  },
+  "pass": true,
+  "note": "Hand is intentionally left delegated to the TEE; undelegating would commit dice/salt plaintext to base (production must scrub/close or keep delegated)."
+}

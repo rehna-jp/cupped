@@ -1,9 +1,9 @@
 # STATUS
 
-Last updated: 2026-12-18 (Step 0 complete, Phase 0 spikes A-B passed)
+Last updated: 2026-12-18 (Step 0 complete, Phase 0 spikes A-C passed)
 
 ## Current phase
-Phase 0: tool check DONE; risk spikes A-F in progress (A, B passed; see `docs/PHASE0_SPIKES.md`).
+Phase 0: tool check DONE; risk spikes A-F in progress (A, B, C passed; see `docs/PHASE0_SPIKES.md`).
 
 ## Done
 - Step 0 tool check: MagicBlock Dev Skill verified present (v0.5.3, commit `96cf2c4...`,
@@ -20,6 +20,8 @@ Phase 0: tool check DONE; risk spikes A-F in progress (A, B passed; see `docs/PH
   callback `5P77UPbb3pVvveSJ9MexqpCXuUNxXrqKqVb3SymRLwSo5vCv3W6riuVqoCarnKSWyrswG4yN4gzPVte5Q3VorWTA`,
   `lastRandom=656b2756...f8df`, fulfilledNonce=1, latency 2844 ms (request confirmed at 2476 ms).
   Evidence: `spikes/phase0/evidence/spike-b.json`.
+- Spike C (private account on TEE) PASS: Hand delegated to TEE validator `MTEWGuqx...`; ER-local permission created on `https://devnet-tee.magicblock.app`; owner read dice `[2,5,1,6,3]`; opponent token + unauthenticated reads return `value: null`; base-layer Hand has only zeros. Router `getDelegationStatus` returns -32604 "unknown ER node" for TEE delegations (use TEE endpoint directly).
+  Evidence: `spikes/phase0/evidence/spike-c.json`.
 - Dev Skill: `.agents/skills/magicblock/SKILL.md`, `VERSION` = 0.5.3, `skills-lock.json` commit
   `96cf2c4ad76ef3673032e60c8ca87bac43257f0a`.
 - `https://docs.magicblock.gg/llms.txt` fetched (216 lines); docs search endpoint returned results for
@@ -27,20 +29,25 @@ Phase 0: tool check DONE; risk spikes A-F in progress (A, B passed; see `docs/PH
 - `https://status.magicblock.app/api/services`: all devnet ER/router/pricing/vrf live=true
   (including devnet tee: er=true, pricing_oracle=true, vrf_oracle=true).
 - Devnet balance: 18.311733625 SOL (`solana --url https://rpc.magicblock.app/devnet balance`).
-- (Spikes B-F evidence will be appended as each completes.)
+- (Spikes D-F evidence will be appended as each completes.)
 
 ## Broken or risky
 - Devnet requires SBPFv3 binaries (cluster 4.5.0). Must build with Solana 4.4.2 CLI/cargo-build-sbf
   (platform-tools v1.57, `--arch v3`); Solana 2.3 CLI / platform-tools v1.56 deploy fails.
 - Failed deploy attempts left buffer accounts? (check and close if needed; not a blocker).
-- ER tx wall time via Anchor `.rpc()` was ~2.4s; may be confirmation polling, needs checking for
-  real-time feel (measure raw send in Spike E).
+- ER tx wall time via Anchor `.rpc()` was ~2.4s (TEE ~2.2-2.9s); may be confirmation polling,
+  needs checking for real-time feel (measure raw send in Spike E).
+- Devnet router does not list/track the TEE validator (`getRoutes` omits it; `getDelegationStatus`
+  fails -32604 for TEE-delegated accounts). Clients must resolve TEE accounts via base delegation
+  record authority = `MTEWGuqx...` and connect directly to `https://devnet-tee.magicblock.app`.
+- PER risk: committing/undelegating a private Hand would write dice/salt plaintext to base. Keep hands
+  delegated to the TEE for their lifetime and scrub/close before any exit; do not call commit on Hand.
 
 ## Mocked or faked (must be disclosed)
 - (nothing yet)
 
 ## Next step
-Run Phase 0 Spike C (private account on TEE), then D-F.
+Run Phase 0 Spike D (VRF into private state on TEE), then E-F.
 
 ## Questions for the human
 - Deadline exact hour/timezone in `docs/ROADMAP.md` is blank; will try to read it from

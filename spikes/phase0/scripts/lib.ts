@@ -12,6 +12,7 @@ import os from "node:os";
 import { fileURLToPath } from "node:url";
 import anchor from "@coral-xyz/anchor";
 const { AnchorProvider, Program, BN } = anchor;
+import nacl from "tweetnacl";
 import { Keypair, PublicKey, Connection, LAMPORTS_PER_SOL } from "@solana/web3.js";
 import {
   getAuthToken,
@@ -208,7 +209,8 @@ export async function getTeeAuth(rpcUrl: string, kp: Keypair) {
   const { token, expiresAt } = await getAuthToken(
     base,
     kp.publicKey,
-    async (message: Uint8Array) => Promise.resolve(kp.sign(message))
+    async (message: Uint8Array) =>
+      Promise.resolve(nacl.sign.detached(message, kp.secretKey))
   );
   const endpoint = `${base}?token=${encodeURIComponent(token)}`;
   return { base, token, expiresAt, endpoint };

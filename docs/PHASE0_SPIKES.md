@@ -36,15 +36,6 @@ Measure and record: accounts per delegation, delegation deposit and what is refu
 ## Spike G (optional, only if the others are fast): Cranks for timeouts
 Check whether a Hydra crank can trigger `claim_timeout` automatically, so timeouts do not depend on a player's client.
 
-### Spike B: VRF inside the ER — PASS (2026-12-18)
-- Script/evidence: `spikes/phase0/scripts/spike-b.ts`, `spikes/phase0/evidence/spike-b.json` (redelegated Toy to devnet-as, validator `MAS1Dt9qreoRMQ14YQuhg8UTZMMzDdKhmkZMECCzk57`).
-- Redelegate base tx: `2hbyySNdtksBnuAgswyTW6nuGYJN4JDACHS3AecZ3k1m29xXYjfhQPPFkXvMMowQPosN8v9WUD3sEM3JfUJ9aTdp`.
-- VRF request on ER: sig `2eY9RpaRpGxc8tfTMJrTch1WQRh5e3mVhbEvsdwJ8Qki5ZC4rGBbUUt1facGyEp455EN3uCtoRrAdZ4A2BgARiW9` (request confirmed in 2476 ms).
-- Callback tx on ER: `5P77UPbb3pVvveSJ9MexqpCXuUNxXrqKqVb3SymRLwSo5vCv3W6riuVqoCarnKSWyrswG4yN4gzPVte5Q3VorWTA`; logs show `Vrf1RNUj...` invoking our program `VrfCallbackToy`, `VRF toy roll fulfilled: nonce=1`; no randomness logged.
-- Request→callback detected latency: 2844 ms total (request confirmation was ~2476 ms; callback landed ~368 ms after).
-- ER Toy after callback: `vrfNonce=1`, `fulfilledNonce=1`, `lastRandom=656b2756a9ae183988c947319cc5caf6ab0f050cbd7e42e9b2303cda1091f8df`.
-- Request tx logs show VRF program invoked via CPI (`Idx: 16`), request did not need a manual base fee top-up. Note: request tx is a legacy tx on the ER.
-
 ## Open questions to answer in `MAGICBLOCK_NOTES.md`
 1. How exactly does the Private ER restrict reads to an account owner, and is it live on devnet?
 2. Can a VRF callback write to a permissioned account directly?
@@ -72,3 +63,28 @@ Check whether a Hydra crank can trigger `claim_timeout` automatically, so timeou
 - ER commit-and-undelegate: ER sig `5gj2uA8GX7pSnEyQcRzPtYuBQVWLG1AdCNDUz54iyTkiGCqL5FwZZetcvqcKdCiUaRdoUE6t1gZJjq8j7Lp3uFpD`, 2330 ms; base sig `FqKVFRjkmBub8Xk5bDQ5YAD1FvNfdYbt1Ggabr3QeDdEWwYGypGVZSeho3eMoD7hwMDTGhC7ngLBTC5qv26gNDR`.
 - Final base Toy state: `count = 5`, owner restored to program, router `isDelegated=false`.
 - Tooling note: devnet now reports `solana-core 4.5.0` and only accepts SBPFv3 binaries; built with Agave 4.4.2 `cargo-build-sbf` (platform-tools v1.57, default `--arch v3`). Older Solana 2.3 CLI builds v0/v1/v2 which fail deployment with `Detected sbpf_version required by the executable which are not enabled`.
+
+### Spike B: VRF inside the ER — PASS (2026-12-18)
+- Script/evidence: `spikes/phase0/scripts/spike-b.ts`, `spikes/phase0/evidence/spike-b.json` (redelegated Toy to devnet-as, validator `MAS1Dt9qreoRMQ14YQuhg8UTZMMzDdKhmkZMECCzk57`).
+- Redelegate base tx: `2hbyySNdtksBnuAgswyTW6nuGYJN4JDACHS3AecZ3k1m29xXYjfhQPPFkXvMMowQPosN8v9WUD3sEM3JfUJ9aTdp`.
+- VRF request on ER: sig `2eY9RpaRpGxc8tfTMJrTch1WQRh5e3mVhbEvsdwJ8Qki5ZC4rGBbUUt1facGyEp455EN3uCtoRrAdZ4A2BgARiW9` (request confirmed in 2476 ms).
+- Callback tx on ER: `5P77UPbb3pVvveSJ9MexqpCXuUNxXrqKqVb3SymRLwSo5vCv3W6riuVqoCarnKSWyrswG4yN4gzPVte5Q3VorWTA`; logs show `Vrf1RNUj...` invoking our program `VrfCallbackToy`, `VRF toy roll fulfilled: nonce=1`; no randomness logged.
+- Request→callback detected latency: 2844 ms total (request confirmation was ~2476 ms; callback landed ~368 ms after).
+- ER Toy after callback: `vrfNonce=1`, `fulfilledNonce=1`, `lastRandom=656b2756a9ae183988c947319cc5caf6ab0f050cbd7e42e9b2303cda1091f8df`.
+- Request tx logs show VRF program invoked via CPI (`Idx: 16`), request did not need a manual base fee top-up. Note: request tx is a legacy tx on the ER.
+
+### Spike C: Private account on the Private ER (TEE) — PASS (2026-12-18)
+- Script/evidence: `spikes/phase0/scripts/spike-c.ts`, `spikes/phase0/evidence/spike-c.json`.
+- Owner `8jKT7SNagJ84SbMA9e2VFzruG6kw6EXTh58HZomhzWRf`; opponent wallet `spikes/phase0/scripts/keys/opponent-keypair.json` (gitignored); Hand PDA `dWjnpkqMSec5tb5te7mwDLRkYjkVTazQNADpBMtr8QB`; roll PDA `rollPda(hand)`.
+- Base layer: init_hand `3GYqAxQ1aUj8ugna5Pd88HNCAwtZiP7oDnL9U367M3JsAXBab1Gsu328eGyRXWeiCYrERUQscRZ28M99JhCUoodg`; init_roll `4QdCK44DFriDg3Hz1FRqeMjbm8uDPTnm7Qw8W2eKUxoqCdF46T7bDLpmMtcm7NWuu4HwZNw6L6bkKXiYxFKGCAbj`; delegate_hand `2g8N5juqMokgYFCB183EmZ86gwLwjX5sN1U6s95S8an2GmRKyjBnGzaNiAxj1VsBWSmU4Gf6K3mevFwubEkZ8NuF` with validator `MTEWGuqxUpYZGFJQcp8tLN7x5v9BSeoFHYWQQ3n3xzo`.
+- Router finding: devnet `getRoutes` does not list the TEE validator; `getDelegationStatus(hand)` returns `-32604 account has been delegated to unknown ER node: MTEWGuqx...`. Delegation record PDA `E9YaMoeqTBfZq6swLYtY9fqKCfqFB44dVjUgd9S619qN` authority = `MTEWGuqx...`; base account owner = `DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh`. Client therefore connects directly to `https://devnet-tee.magicblock.app` and checks the delegation record authority.
+- TEE auth: `getAuthToken` (challenge from `GET /auth/challenge?pubkey=...`, signed with wallet; token expires in 30 days) then connection URL `https://devnet-tee.magicblock.app?token=<token>`.
+- ER-local permission flow (per skill `references/delegation.md`): `init_hand_permission` on TEE (sig `4h37QJAkWkg5BMtoDvt592XDdchdz2pnZgkVLL55PAhJFnzh5nTuUY9v8vpM8ufDRGp8NPKMeEtntmK6SyjXaXEP`, 2868 ms) creates EphemeralPermission PDA `permissionPdaFromAccount(hand)` owned by Permission Program (`ACLseo...`, 68 bytes on TEE); no base-layer permission account exists.
+- Default visibility before privacy (is_private=false): opponent authenticated read returned the Hand (`hasValue=true`).
+- `set_hand_privacy(true)` (sig `2iJE26Y1gYsMZQQz911dSmWY6Vi9EHQNkqG1u3nmFkcaAUdwngqTQEUWzHprCe9QAk6Q1FFufj3vvGh56NoUg2jN`, 2189 ms) with owner as sole member (`TX_LOGS_FLAG | TX_MESSAGE_FLAG | TX_BALANCES_FLAG`).
+- Owner write: `write_hand_dice([2,5,1,6,3], round=1, salt=00112233445566778899aabbccddeeff)` sig `2GpwDZNTkdJXMiY3kaTyL8NhHGpas7UJv8eFjUhXvFfcEGcsoGmRMsXhC78PFmbo1CJzef8Mt34wk3kJxjKjnCjF` (2163 ms).
+- Owner read via authenticated TEE succeeds: dice `[2,5,1,6,3]`, salt `00112233445566778899aabbccddeeff`, round 1.
+- Opponent (its own valid auth token) read fails: `getAccountInfo` returns HTTP 200 `result.value = null` (query-filtered); Anchor fetch error "Account does not exist or has no data ...".
+- Unauthenticated raw `getAccountInfo` (no token) also returns HTTP 200 `result.value = null`.
+- Base-layer Hand while delegated contains only initial encrypted/undelegated data: decoded dice `[0,0,0,0,0]`, salt all zero, round 0; owner = Delegation Program; the dice/salt byte sequences do not appear in base account data.
+- Critical risk recorded: Hand is left delegated to the TEE intentionally; undelegating/committing a private Hand would write plaintext dice/salt to base. Production must never commit/undelegate a live Hand while it holds dice (scrub or keep on TEE per match; this spike does not test undelegate of Hand).
