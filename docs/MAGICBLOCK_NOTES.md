@@ -1,21 +1,133 @@
 # MAGICBLOCK NOTES
 
+Last updated: 2026-12-18 (Step 0 tool check)
+
+## Step 0: tool check result
+
+- **MagicBlock Dev Skill: AVAILABLE and verified.** Installed in-repo at `.agents/skills/magicblock/`
+  (also loadable through the agent `skill` tool as `magicblock`).
+  - Skill version: `0.5.3` (`.agents/skills/magicblock/VERSION`)
+  - Commit: `96cf2c4ad76ef3673032e60c8ca87bac43257f0a` (`skills-lock.json`)
+  - Source: `magicblock-labs/magicblock-dev-skill` (`skill/SKILL.md`)
+  - No install needed (`npx skills add` not required).
+
+## Local toolchain (verified 2026-12-18)
+
+| Tool | Version |
+|---|---|
+| Node | v24.20.0 |
+| npm / pnpm / yarn | npm 11.x (bundled), pnpm + yarn on PATH |
+| Solana CLI (active) | 2.1.0 (Agave) |
+| Anchor CLI (active) | 0.31.1 (avm also has 0.32.1 installed) |
+| Rust / Cargo | rustc 1.98.0 / cargo 1.98.0 |
+| Devnet wallet | `~/.config/solana/id.json` (18.31 SOL on devnet, pubkey in local `.env`, never committed) |
+
+## Package versions observed (2026-12-18)
+
+- npm `@magicblock-labs/ephemeral-rollups-sdk`: `latest` = `0.20.1`, `legacy` = `0.18.2`.
+- crates.io `ephemeral-rollups-sdk`: latest `0.20.1`, `0.18.2` available.
+- `magicblock-engine-examples` main: active examples pin Anchor `1.0.2` and Rust SDK `0.16.2`
+  (their API names are 0.16-era; this project will use SDK `0.18.2` with `anchor-compat` because our
+  Anchor CLI is `0.31.1`/`0.32.1`, which is the supported 0.18.x line: Anchor `>=0.28,<1.0`).
+- `@magicblock-labs/ephemeral-validator` latest `2.1.2`; every public ER reports validator 2.x
+  (skill checked 2026-12-14; re-verified in Spikes A/E via `getVersion`).
+
 ## Sources, in priority order
-1. **MagicBlock Dev Skill** (installed): `https://github.com/magicblock-labs/magicblock-dev-skill`
-2. **Docs index:** `https://docs.magicblock.gg/llms.txt`
-3. **Docs search endpoint:** `https://docs.magicblock.gg/.well-known/search?q={query}`
-4. Official example repos linked from the docs.
 
-## Topics the Dev Skill covers that matter for Cupped (to verify in Phase 0)
-- Delegation, commit and undelegation with `MagicIntentBundleBuilder` (SDK 0.11+), and the Anchor macros `#[ephemeral]`, `#[delegate]`, `#[commit]`.
-- **Dual-connection architecture:** base layer connection vs ER connection. Decide per instruction which one a client uses.
-- **Magic Actions:** base-layer instructions chained atomically to an ER commit. Use for settlement and pack grants.
-- **VRF** for dice and pack draws.
-- **Private ER:** delegate the permission account alongside the permissioned account.
-- **Hydra cranks** for recurring automated transactions (possible timeout enforcement).
-- **Delegation deposits, refunds, commit limits and fees** (`magic_fee_vault`). Plan commit frequency around these.
-- **Lamports top-up** for delegated accounts via `lamportsDelegatedTransferIx`.
-- Private payments and Ephemeral SPL Token flows exist but are not planned for Cupped. Do not adopt them unless a spike shows they simplify stakes or packs.
+1. **MagicBlock Dev Skill** (installed): `.agents/skills/magicblock/SKILL.md` + `references/`
+   - `references/delegation.md`, `fees-and-commit-economics.md`, `vrf.md`, `magic-actions.md`,
+     `architecture-planning.md`, `local-development.md`, `typescript-setup.md`, `debugging.md`,
+     `security.md`, `session-keys.md`, `cranks.md`, `lamports-topup.md`, `resources.md`
+2. **Docs index:** `https://docs.magicblock.gg/llms.txt` (fetched 2026-12-18, 216 lines)
+3. **Docs search endpoint:** `https://docs.magicblock.gg/.well-known/search?q={query}` (verified working)
+4. Official example repos (fetched from `magicblock-labs/magicblock-engine-examples` main):
+   - `private-counter/anchor` (PER ER-local EphemeralPermission flow)
+   - `rewards-delegated-vrf/anchor` (VRF inside ER)
+   - `magic-actions/anchor` (post-commit actions)
+   - `roll-dice/anchor`, `counter/anchor`, `sealed-auction/anchor`
+5. Docs pages fetched for PER:
+   - `https://docs.magicblock.gg/pages/private-ephemeral-rollups-pers/how-to-guide/access-control`
+   - `https://docs.magicblock.gg/pages/private-ephemeral-rollups-pers/how-to-guide/quickstart`
+   - `https://docs.magicblock.gg/pages/private-ephemeral-rollups-pers/introduction/authorization`
+6. Status API (source of truth for service health): `https://status.magicblock.app/api/services`
+   (checked 2026-12-18: all devnet/mainnet ER, router, pricing and VRF services report live=true)
 
-## To fill in during Phase 0
-Skill version, SDK and crate versions, endpoint URLs, program IDs, quirks, limits, and answers to the open questions in `PHASE0_SPIKES.md`.
+## Endpoints & program IDs (from skill `resources.md`, verified live)
+
+- Base RPC devnet: `https://rpc.magicblock.app/devnet`
+- Router devnet: `https://devnet-router.magicblock.app/` (JSON-RPC `getDelegationStatus`, `getRoutes`,
+  `getBlockhashForAccounts`)
+- ER endpoints (use router `fqdn`; listed for reference):
+  - devnet-us `https://devnet-us.magicblock.app/` (validator `MUS3hc9TCw4cGC12vHNoYcCGzJG1txjgQLZWVoeNHNd`)
+  - devnet-eu `https://devnet-eu.magicblock.app/` (validator `MEUGGrYPxKk17hCr7wpT6s8dtNokZj5U2L57vjYMS8e`)
+  - devnet-as `https://devnet-as.magicblock.app/` (validator `MAS1Dt9qreoRMQ14YQuhg8UTZMMzDdKhmkZMECCzk57`)
+  - devnet TEE / PER `https://devnet-tee.magicblock.app/` (validator `MTEWGuqxUpYZGFJQcp8tLN7x5v9BSeoFHYWQQ3n3xzo`)
+- Program IDs:
+  - Delegation Program `DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh`
+  - Magic Program `Magic11111111111111111111111111111111111111`
+  - Magic Context `MagicContext1111111111111111111111111111111`
+  - Permission Program (PER) `ACLseoPoyC3cBqoUtkbjZ4aDrkurZW86v19pXz2XQnp1`
+  - VRF Program `Vrf1RNUjXmQGjmQrQLvJHs9SNkvDJEsRVFPkfSQUwGz`
+  - Session Key Program `KeyspM2ssCJbqUhQ4k7sveSiY4WjnYsrXkC8oDbwde5`
+  - Hydra base `Hydra17i1feui9deaxu6d1TzSQMRNHeBRkDR1Awy7zea`
+  - Hydra ephemeral `eHyd5BU8QffvHi4GnXwxrK4WpS7pM2x9UGKHBWii7mf`
+- VRF queues (Devnet == Mainnet addresses):
+  - base queue `DEFAULT_QUEUE` = `Cuj97ggrhhidhbu39TijNVqE74xvKJ69gDervRUXAxGh`
+  - delegated ER queue `DEFAULT_EPHEMERAL_QUEUE` = `5hBR571xnXppuCPveTrctfTU7tJLSN94nq7kv7FRK5Tc`
+  - localnet test queues: `GKE6d7iv8kCBrsxr78W3xVdjGLLLJnxsGiuzrsZCGEvb` (base),
+    `Sc9MJUngNbQXSXGP3F67KvKwVnhaYn6kcioxXNVowYT` (ER)
+
+## Facts from the skill we will build on (to confirm with spikes)
+
+- **Dual connections:** base-layer for init/delegate/settlement, ER `fqdn` for delegated-account ops,
+  commit/undelegate go to the ER. Never reuse a base blockhash on the ER.
+- **Required macros:** `#[ephemeral]` before `#[program]`; `#[delegate]` on delegate contexts with
+  `AccountInfo`/`UncheckedAccount` + `del`; `#[commit]` on commit/undelegate contexts.
+- **Commit/undelegate:** `MagicIntentBundleBuilder::new(payer, magic_context, magic_program)`
+  `.commit(&[..])` or `.commit_and_undelegate(&[..])` + `.build_and_invoke()`.
+- **PER (new flow):** delegate only the data PDA (pre-funded for permission rent with
+  `ephemeral_accounts::rent(EphemeralPermission::size_of(n))`), then on the ER create/update/close
+  `EphemeralPermission` via `CreateEphemeralPermissionCpi` / `UpdateEphemeralPermissionCpi` /
+  `CloseEphemeralPermissionCpi`, signed by the data PDA. Permission PDA seeds
+  `[PERMISSION_SEED, account]` under `PERMISSION_PROGRAM_ID`. Default visibility on TEE: no permission
+  = public (except SPL token accounts). `is_private: true` => only members can read.
+  TEE client access needs an auth token (`getAuthToken` / challenge-login); endpoint URL becomes
+  `https://devnet-tee.magicblock.app?token=<token>`.
+- **VRF:** SDK feature `vrf`; `#[vrf]` on request context + `#[vrf_callback]` on callback context.
+  Scoped request with `create_request_randomness_ix_const(params, program_identity_pubkey(&crate::ID))`
+  (0.18 name; old `create_request_randomness_ix` deprecated but present). Use
+  `DEFAULT_EPHEMERAL_QUEUE` when requesting from inside the ER. Callback args forwarded via
+  `callback_args`; accounts via `SerializableAccountMeta`. Fees: 500k lamports regular (800k high
+  priority) on base queue; delegated ephemeral queue is fee-exempt. Request purgeable 121-124s after
+  creation; late callbacks can still arrive until purged; callback must be idempotent/correlated.
+- **Commit limits/fees (validator 2.x):** ER tx fee 0; plain commit without fee-vault path accepted
+  for nonce 0..9, commit 11 fails with `0xA0000000`; commit IDs reserved at scheduling in 2.0; commit-
+  and-undelegate is exempt; undelegation cleanup charges 3,000,000 lamports session fee + 1,000,000 per
+  finalized commit after the first, capped by delegation PDA deposit (~2.8M-3.3M for short seeds).
+  Fee-vault path (delegated payer + `magic_fee_vault` PDA `[b"magic-fee-vault", validator]` under SDK
+  program): commits 1-25 no live debit, commit 26+ debits 1,000,000 lamports per committed account.
+  Accounts > 10,240 bytes cannot be committed. Base accounts are v1 transactions.
+- **Magic Actions:** `#[action]` on the base-layer handler context; handler MUST require injected
+  `escrow` signer pinned to `ephemeral_balance_pda_from_payer(escrow_auth, 255)` and bind
+  `escrow_auth` if acting under program PDA. Schedule on ER with
+  `.add_post_commit_actions([CallHandler{..}])`; destination program must be in outer commit context
+  as `program_id`; action executes atomically with the commit transaction; observe base-layer effect.
+- **Session keys:** V2 tokens (`SessionTokenV2`, seed `session_token_v2`), client via
+  `@magicblock-labs/gum-sdk`, program via `session-keys = "=3.1.1"`; app must enforce expiry/target
+  program/limits.
+- **Cranks:** Hydra (`eHyd5...` ephemeral crank) with `require_hydra_crank` + instructions sysvar,
+  sponsor-bound crank PDA `[b"crank", sponsor, seed]`. Public cranker on live ERs.
+- **Lamports top-up:** `lamportsDelegatedTransferIx` from SDK on base layer, 32-byte salt, devnet
+  setup charge 3,000,000 lamports + amount.
+- **Wallet top-up / faucet:** devnet wallet has 18.31 SOL (checked via both base RPCs).
+- **Asset standard:** candidates Metaplex Core or SPL token (0 decimals); to be decided in Spike F.
+
+## Open questions from PHASE0_SPIKES.md (answers filled in below as spikes complete)
+
+1. Private ER read restriction mechanics and whether live on devnet -> (pending Spike C)
+2. Can a VRF callback write to a permissioned account directly? -> (pending Spike D)
+3. Timeout mechanism (client `claim_timeout`, crank, scheduled tasks) -> (pending, Spike G optional)
+4. Commit/undelegate latency; Magic Actions support "paid instantly" -> (pending Spike E)
+5. Session keys with ER transactions -> (pending notes / Spike E)
+6. Spectator subscription to public ER state -> (pending notes; test in Phase 6)
+7. Cleanest asset standard for minting at settlement and marketplace escrow -> (pending Spike F)

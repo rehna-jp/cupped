@@ -1,0 +1,35 @@
+# Secrets and local env
+.env
+.env.*
+!.env.example
+
+# Keypairs (never commit)
+*.keypair.json
+**/keypairs/
+**/.keys/
+id.json
+
+# Node
+node_modules/
+.pnpm-store/
+dist/
+build/
+.turbo/
+.yarn/
+*.tsbuildinfo
+
+# Anchor / Rust
+target/
+**/target/
+.anchor/
+test-ledger/
+*.so
+!**/fixtures/*.so
+Cargo.lock.bak
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+*.log
+coverage/
