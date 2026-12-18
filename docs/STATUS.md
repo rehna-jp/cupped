@@ -3,7 +3,7 @@
 Last updated: 2026-12-18 (Phase 0 spikes A-F complete — awaiting human checkpoint)
 
 ## Current phase
-Phase 0: tool check DONE; risk spikes A-F COMPLETE (all PASS; see `docs/PHASE0_SPIKES.md`). Checkpoint: waiting for human go-ahead before Phase 1.
+Phase 0: tool check DONE; risk spikes A-F COMPLETE (all PASS; see `docs/PHASE0_SPIKES.md`). **M0 achieved.** Checkpoint a: waiting for human go-ahead before Phase 1.
 
 ## Done
 - Step 0 tool check: MagicBlock Dev Skill verified present (v0.5.3, commit `96cf2c4...`,
