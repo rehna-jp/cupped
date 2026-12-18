@@ -1,6 +1,6 @@
 # MAGICBLOCK NOTES
 
-Last updated: 2026-12-18 (Phase 0 spikes A-E verified)
+Last updated: 2026-12-18 (Phase 0 spikes A-F verified)
 
 ## Step 0: tool check result
 
@@ -120,7 +120,7 @@ Last updated: 2026-12-18 (Phase 0 spikes A-E verified)
 - **Lamports top-up:** `lamportsDelegatedTransferIx` from SDK on base layer, 32-byte salt, devnet
   setup charge 3,000,000 lamports + amount.
 - **Wallet top-up / faucet:** devnet wallet has 18.31 SOL (checked via both base RPCs).
-- **Asset standard:** candidates Metaplex Core or SPL token (0 decimals); to be decided in Spike F.
+- **Asset standard:** SPL Token 0 decimals, supply 1 per item, PDA mint per (draw,index) + PDA mint authority (verified Spike F; Metaplex Core not needed for demo). Traits stored in program PackDraw account; optional metadata later.
 
 ## Open questions from PHASE0_SPIKES.md (answers filled in below as spikes complete)
 
@@ -137,7 +137,7 @@ Last updated: 2026-12-18 (Phase 0 spikes A-E verified)
    - Opponent/unauth reads of Hand stayed null; PublicRoll was public to all.
    - TEE hides callback tx from `getSignaturesForAddress` for Hand/Roll/VRF identity; proof is state + commitment. Unauthenticated `getTransaction` returns redacted tx (0 keys, no logs).
    - Production caveat: never commit/undelegate a private Hand holding dice (would write plaintext to base). Only commit public accounts (e.g. PublicRoll).
-3. Timeout mechanism (client `claim_timeout`, crank, scheduled tasks) -> (pending, Spike G optional)
+3. Timeout mechanism (client `claim_timeout`, crank, scheduled tasks) -> **recommend client-triggered `claim_timeout` for Phase 1-2; Hydra crank supported for automation (not live-tested).** Skill `references/cranks.md`: Hydra ephemeral program `eHyd5BU8QffvHi4GnXwxrK4WpS7pM2x9UGKHBWii7mf`, `require_hydra_crank` + instructions sysvar, sponsor-bound crank PDA `[b"crank", sponsor, seed]`; legacy Magic cranks deprecated. Scheduled tasks via MagicBlock are not used in this project; client `claim_timeout` is simplest and trustless if the program validates move clock/timeout, and any player or backend bot can submit it.
 4. Commit/undelegate latency; Magic Actions support "paid instantly" -> **verified Spike E (2026-12-18).**
    - ER tx latency: raw `sendRawTransaction` ~1.2 s, confirmation polled ~1.6 s; Anchor `.rpc()` ~2.4-2.7 s (public ER) / ~2.2-2.9 s (TEE). Commit-with-action ER `.rpc()` 3.5 s; base settlement confirmed via `GetCommitmentSignature` + base `getSignatureStatus`. `commit_and_undelegate` ER `.rpc()` 2.6-2.75 s. VRF callback after request confirm ~707 ms (TEE, Spike D) / ~368 ms (public ER, Spike B).
    - Magic Actions CAN execute a base-layer settlement/payout atomically with the commit: `commit_toy_with_action` produced a single base v1 tx with DLP commit + `settle_action` updating a leaderboard (`SettleAction: toy_count=9 high_score=9 settle_count=1`). Direct calls are rejected by the escrow signer check (`Missing signature for public key 6GqEUavg...`). "Paid instantly" via an SPL token transfer in the same action is the same mechanism (not live-tested with tokens here; token payout logic is Spike F).
@@ -145,4 +145,8 @@ Last updated: 2026-12-18 (Phase 0 spikes A-E verified)
    - Economics (validator 2.1.3): plain commits 1-10 succeed, 11th fails `0xa0000000` at scheduling; commit-and-undelegate exempt. Delegation deposit = 3,118,080 lamports (record + metadata 1,559,040 each); undelegate cleanup charge `3,000,000 + 1,000,000*max(last_commit_id-1,0)` capped by deposit -> after 2+ commits entire deposit consumed (payer refund 0). Re-delegate payer delta -3,123,080 lamports.
 5. Session keys with ER transactions -> **supported by docs + SDK/crate, not live-tested in Phase 0.** Skill `references/session-keys.md`: SessionTokenV2, seed `session_token_v2`, client `@magicblock-labs/gum-sdk`, program `session-keys = "=3.1.1"`, app must validate token expiry/target program/instruction limits; SPL token delegate approval is separate. Spike program has no session instruction; defer to Phase 2+ if UX needs fewer wallet prompts.
 6. Spectator subscription to public ER state -> **not live-tested yet; recommended approach from docs: direct ER RPC polling/subscription + public base commits.** On TEE, non-member reads of private Hand return `value: null`, while public PublicRoll is readable by any authenticated or unauthenticated client. For spectators in Phase 6, read public PublicRoll/match accounts from the ER (or base after commit); TEE blocks `getTransaction` logs without auth (redacted: 0 keys/no logs), so do not rely on TEE tx logs for public feed. Verify WebSocket `accountSubscribe` support on devnet-as during Phase 6.
-7. Cleanest asset standard for minting at settlement and marketplace escrow -> (pending Spike F)
+7. Cleanest asset standard for minting at settlement and marketplace escrow -> **SPL Token, 0 decimals, supply 1 per item** (verified Spike F).
+   - One PDA mint per (draw, index) with PDA mint authority; claim_pack creates mint + owner ATA + mints 1; status guard makes claim idempotent (second claim fails 6006, mints nothing).
+   - Wallet visibility via standard SPL token accounts; Solana FM HTTP 200; explorer.solana.com rate-limited automated fetch (429).
+   - Marketplace: list_item transfers token to listing-owned ATA (escrow); buy_item pays seller in lamports and transfers escrow -> buyer ATA atomically via listing PDA signer; second buy fails ListingInactive.
+   - No on-chain metadata in SPL Token; item traits stored in program PackDraw account. Metaplex Core optional later if rich metadata needed.

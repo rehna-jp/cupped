@@ -1,0 +1,467 @@
+{
+  "spike": "F",
+  "date": "2026-12-18T04:59:12.448Z",
+  "programId": "BicwpNKWVSkYtAX6NjrqfxzQbpj9d3vrLw2SH7BuoixM",
+  "owner": "8jKT7SNagJ84SbMA9e2VFzruG6kw6EXTh58HZomhzWRf",
+  "buyer": "EBmvkgF4vLPNL2qchVTLrQMVk2AZrVJCPkj1FZtZANDc",
+  "collection": "B9vmci1A1UEmCE5LtyonGZ3WQnB7n5WDLVGAQoRsuxZp",
+  "mintAuthority": "5ZKGPx7LRiZpQ1tnDpTeaG3Nsj7pYqT79Ud5jRoXJEtX",
+  "tokenProgram": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+  "steps": [
+    {
+      "name": "init_collection",
+      "at": "2026-12-18T04:59:14.673Z",
+      "sig": "5yEi1PnaYWFD6tRfQoQqRBU6AGAoPmqvZ9t8Javj59bCkxNaaRg3eaemW6baJkrBCL8pwzyvZWKntLfQpPAVBMnL",
+      "ms": 1303
+    },
+    {
+      "name": "chosen_draw",
+      "at": "2026-12-18T04:59:15.131Z",
+      "drawId": 1,
+      "draw": "6Re4qC9aSVGh5WUiXvFFGZe3raUaRmPTd9jcvJgTkHoy"
+    },
+    {
+      "name": "create_pack_draw",
+      "at": "2026-12-18T04:59:16.343Z",
+      "sig": "hdUnL1LzJAdCSMiWBPYb8QVCZNy8i1z3zYuxsmyxk3uCY6ht9HAVQR9Z7C32Q5qTCTLLMes4MiejYznHgiEbsGR",
+      "ms": 1211
+    },
+    {
+      "name": "request_pack_draw_vrf",
+      "at": "2026-12-18T04:59:17.498Z",
+      "sig": "5ogeAmeeNizW3juqKq58yAW8wZn6iX7yKTnXCpZ9hg5x56KMVZPXGN3WLxa1TDTd2F3vEikTjENA1XWUFUM4UWdk",
+      "rpcMs": 1155
+    },
+    {
+      "name": "vrf_fulfilled",
+      "at": "2026-12-18T04:59:18.845Z",
+      "status": "DRAWN",
+      "vrfNonce": "1",
+      "fulfilledNonce": "1",
+      "randomness": "5d629f0b02898ab295f1c55e33ac57829a3bb5476f6f9356c4fa119fd151c145",
+      "items": [
+        {
+          "slot": 1,
+          "rarity": 0,
+          "seed": "22ffa5730cb9b21c"
+        },
+        {
+          "slot": 1,
+          "rarity": 0,
+          "seed": "cdc0672971486eb6"
+        },
+        {
+          "slot": 0,
+          "rarity": 2,
+          "seed": "05566ef4fc2c6898"
+        }
+      ],
+      "latencyMs": 2502,
+      "latencyAfterRequestRpcMs": 1347
+    },
+    {
+      "name": "claim_pack",
+      "at": "2026-12-18T04:59:20.000Z",
+      "sig": "5zbDG3cUbFVRxmuH854ZqnmqZnW4Q88qJhrr29UHp4nyAvhJFWzSqXg8k1oKiF1oHtwijuGtaiuYTBkeAXshS3Jz",
+      "ms": 1150
+    },
+    {
+      "name": "after_claim",
+      "at": "2026-12-18T04:59:21.358Z",
+      "status": "CLAIMED",
+      "collectionTotalMinted": "3",
+      "mints": [
+        {
+          "addr": "C4BRhRWVKCRySVZfQN2sZYDacYWRfYcCKXporG3F3nh6",
+          "decimals": 0,
+          "supply": "1",
+          "auth": "5ZKGPx7LRiZpQ1tnDpTeaG3Nsj7pYqT79Ud5jRoXJEtX"
+        },
+        {
+          "addr": "zi2L6LQXqgzbfZQ7eGUjnvzQYxHKyWVADgDwNqdAmSN",
+          "decimals": 0,
+          "supply": "1",
+          "auth": "5ZKGPx7LRiZpQ1tnDpTeaG3Nsj7pYqT79Ud5jRoXJEtX"
+        },
+        {
+          "addr": "CiKmBdYTibCkDxzpVcEuPPFrrzRECP5Fu8TLMugNW1XA",
+          "decimals": 0,
+          "supply": "1",
+          "auth": "5ZKGPx7LRiZpQ1tnDpTeaG3Nsj7pYqT79Ud5jRoXJEtX"
+        }
+      ],
+      "atas": [
+        {
+          "addr": "3696P7kRS3kTXqs8D8kJkFvvQyCrodwHi6oPMmahWYo7",
+          "amount": 1
+        },
+        {
+          "addr": "CLz5FCAxskqrx2ya8k37Dwu4RnbhT15GTLDaFzHQMwCX",
+          "amount": 1
+        },
+        {
+          "addr": "FcV6s9Ro1WFAwm5Gd2JtpDiYfqDMGz2Tcm3XLqTbpZ1e",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "name": "wallet_and_explorer",
+      "at": "2026-12-18T04:59:22.740Z",
+      "walletShowsClaimedMints": true,
+      "countTokenAccounts": 3,
+      "explorer": [
+        {
+          "mint": "C4BRhRWVKCRySVZfQN2sZYDacYWRfYcCKXporG3F3nh6",
+          "url": "https://explorer.solana.com/address/C4BRhRWVKCRySVZfQN2sZYDacYWRfYcCKXporG3F3nh6?cluster=devnet",
+          "httpStatus": 429
+        },
+        {
+          "mint": "zi2L6LQXqgzbfZQ7eGUjnvzQYxHKyWVADgDwNqdAmSN",
+          "url": "https://explorer.solana.com/address/zi2L6LQXqgzbfZQ7eGUjnvzQYxHKyWVADgDwNqdAmSN?cluster=devnet",
+          "httpStatus": 429
+        },
+        {
+          "mint": "CiKmBdYTibCkDxzpVcEuPPFrrzRECP5Fu8TLMugNW1XA",
+          "url": "https://explorer.solana.com/address/CiKmBdYTibCkDxzpVcEuPPFrrzRECP5Fu8TLMugNW1XA?cluster=devnet",
+          "httpStatus": 429
+        }
+      ]
+    },
+    {
+      "name": "second_claim",
+      "at": "2026-12-18T04:59:24.366Z",
+      "ok": false,
+      "error": "AnchorError thrown in programs/phase0_spike/src/lib.rs:724. Error Code: InvalidPackStatus. Error Number: 6006. Error Message: Pack draw is not in the required state. | logs: [\"Program BicwpNKWVSkYtAX6NjrqfxzQbpj9d3vrLw2S",
+      "mintsNothing": true,
+      "collectionTotalMinted": "3"
+    },
+    {
+      "name": "list_item",
+      "at": "2026-12-18T04:59:25.547Z",
+      "sig": "4D3eNq5oGM3aqueUz8y59vG2iGbC6GPqSadC4rNoHZNRuCrwAfzHaKN3uAoSBvzD9QUYMsjMEUJfQ72QZeByKUo4",
+      "ms": 1178
+    },
+    {
+      "name": "after_list",
+      "at": "2026-12-18T04:59:26.077Z",
+      "active": true,
+      "sellerAmount": 0,
+      "escrowAmount": 1
+    },
+    {
+      "name": "buy_item",
+      "at": "2026-12-18T04:59:29.042Z",
+      "sig": "2RVzZGwjACLz2LFt2sYf5fF72ehdkVf35xHQNxKpooSgDCW8zFStMZ5CYrmjdijd5GvBSmtRg9p5LjBbvnhwx2KT",
+      "ms": 1382,
+      "sellerDelta": 10000000,
+      "listingActive": false,
+      "buyerAtaAmount": 1,
+      "escrowAmount": 0
+    },
+    {
+      "name": "second_buy",
+      "at": "2026-12-18T04:59:29.995Z",
+      "ok": false,
+      "error": "AnchorError thrown in programs/phase0_spike/src/lib.rs:897. Error Code: ListingInactive. Error Number: 6009. Error Message: Listing is not active. | logs: [\"Program BicwpNKWVSkYtAX6NjrqfxzQbpj9d3vrLw2",
+      "buyerDelta": 0,
+      "buyerAtaAmount": 1
+    },
+    {
+      "name": "result",
+      "at": "2026-12-18T04:59:29.996Z",
+      "passChecks": {
+        "mintOk": true,
+        "walletOk": true,
+        "claimOnceOk": true,
+        "escrowOk": true,
+        "transferOk": true,
+        "secondBuyOk": true
+      },
+      "pass": true
+    }
+  ],
+  "tx": {
+    "initCollection": "5yEi1PnaYWFD6tRfQoQqRBU6AGAoPmqvZ9t8Javj59bCkxNaaRg3eaemW6baJkrBCL8pwzyvZWKntLfQpPAVBMnL",
+    "createPackDraw": "hdUnL1LzJAdCSMiWBPYb8QVCZNy8i1z3zYuxsmyxk3uCY6ht9HAVQR9Z7C32Q5qTCTLLMes4MiejYznHgiEbsGR",
+    "requestPackDraw": "5ogeAmeeNizW3juqKq58yAW8wZn6iX7yKTnXCpZ9hg5x56KMVZPXGN3WLxa1TDTd2F3vEikTjENA1XWUFUM4UWdk",
+    "claimPack": "5zbDG3cUbFVRxmuH854ZqnmqZnW4Q88qJhrr29UHp4nyAvhJFWzSqXg8k1oKiF1oHtwijuGtaiuYTBkeAXshS3Jz",
+    "listItem": "4D3eNq5oGM3aqueUz8y59vG2iGbC6GPqSadC4rNoHZNRuCrwAfzHaKN3uAoSBvzD9QUYMsjMEUJfQ72QZeByKUo4",
+    "buyItem": "2RVzZGwjACLz2LFt2sYf5fF72ehdkVf35xHQNxKpooSgDCW8zFStMZ5CYrmjdijd5GvBSmtRg9p5LjBbvnhwx2KT"
+  },
+  "collectionBefore": {
+    "admin": "8jKT7SNagJ84SbMA9e2VFzruG6kw6EXTh58HZomhzWRf",
+    "totalMinted": "0"
+  },
+  "drawId": 1,
+  "draw": "6Re4qC9aSVGh5WUiXvFFGZe3raUaRmPTd9jcvJgTkHoy",
+  "request": {
+    "sig": "5ogeAmeeNizW3juqKq58yAW8wZn6iX7yKTnXCpZ9hg5x56KMVZPXGN3WLxa1TDTd2F3vEikTjENA1XWUFUM4UWdk",
+    "rpcMs": 1155
+  },
+  "vrfDetectedMs": 2502,
+  "vrfResult": {
+    "status": "DRAWN",
+    "vrfNonce": "1",
+    "fulfilledNonce": "1",
+    "randomness": "5d629f0b02898ab295f1c55e33ac57829a3bb5476f6f9356c4fa119fd151c145",
+    "items": [
+      {
+        "slot": 1,
+        "rarity": 0,
+        "seed": "22ffa5730cb9b21c"
+      },
+      {
+        "slot": 1,
+        "rarity": 0,
+        "seed": "cdc0672971486eb6"
+      },
+      {
+        "slot": 0,
+        "rarity": 2,
+        "seed": "05566ef4fc2c6898"
+      }
+    ],
+    "latencyMs": 2502,
+    "latencyAfterRequestRpcMs": 1347,
+    "clientDerivationMatches": [
+      {
+        "slot": 1,
+        "rarity": 0,
+        "seed": "22ffa5730cb9b21c"
+      },
+      {
+        "slot": 1,
+        "rarity": 0,
+        "seed": "cdc0672971486eb6"
+      },
+      {
+        "slot": 0,
+        "rarity": 2,
+        "seed": "05566ef4fc2c6898"
+      }
+    ],
+    "clientDerivationOk": true
+  },
+  "derived": {
+    "mints": [
+      "C4BRhRWVKCRySVZfQN2sZYDacYWRfYcCKXporG3F3nh6",
+      "zi2L6LQXqgzbfZQ7eGUjnvzQYxHKyWVADgDwNqdAmSN",
+      "CiKmBdYTibCkDxzpVcEuPPFrrzRECP5Fu8TLMugNW1XA"
+    ],
+    "ownerAtas": [
+      "3696P7kRS3kTXqs8D8kJkFvvQyCrodwHi6oPMmahWYo7",
+      "CLz5FCAxskqrx2ya8k37Dwu4RnbhT15GTLDaFzHQMwCX",
+      "FcV6s9Ro1WFAwm5Gd2JtpDiYfqDMGz2Tcm3XLqTbpZ1e"
+    ]
+  },
+  "afterClaim": {
+    "draw": {
+      "status": "CLAIMED",
+      "mints": [
+        "C4BRhRWVKCRySVZfQN2sZYDacYWRfYcCKXporG3F3nh6",
+        "zi2L6LQXqgzbfZQ7eGUjnvzQYxHKyWVADgDwNqdAmSN",
+        "CiKmBdYTibCkDxzpVcEuPPFrrzRECP5Fu8TLMugNW1XA"
+      ]
+    },
+    "collectionTotalMinted": "3",
+    "mints": [
+      {
+        "address": "C4BRhRWVKCRySVZfQN2sZYDacYWRfYcCKXporG3F3nh6",
+        "mintAuthority": "5ZKGPx7LRiZpQ1tnDpTeaG3Nsj7pYqT79Ud5jRoXJEtX",
+        "supply": "1",
+        "decimals": 0,
+        "isInitialized": true,
+        "dataLen": 82,
+        "owner": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+      },
+      {
+        "address": "zi2L6LQXqgzbfZQ7eGUjnvzQYxHKyWVADgDwNqdAmSN",
+        "mintAuthority": "5ZKGPx7LRiZpQ1tnDpTeaG3Nsj7pYqT79Ud5jRoXJEtX",
+        "supply": "1",
+        "decimals": 0,
+        "isInitialized": true,
+        "dataLen": 82,
+        "owner": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+      },
+      {
+        "address": "CiKmBdYTibCkDxzpVcEuPPFrrzRECP5Fu8TLMugNW1XA",
+        "mintAuthority": "5ZKGPx7LRiZpQ1tnDpTeaG3Nsj7pYqT79Ud5jRoXJEtX",
+        "supply": "1",
+        "decimals": 0,
+        "isInitialized": true,
+        "dataLen": 82,
+        "owner": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+      }
+    ],
+    "ownerAtas": [
+      {
+        "address": "3696P7kRS3kTXqs8D8kJkFvvQyCrodwHi6oPMmahWYo7",
+        "mint": "C4BRhRWVKCRySVZfQN2sZYDacYWRfYcCKXporG3F3nh6",
+        "owner": "8jKT7SNagJ84SbMA9e2VFzruG6kw6EXTh58HZomhzWRf",
+        "amount": 1
+      },
+      {
+        "address": "CLz5FCAxskqrx2ya8k37Dwu4RnbhT15GTLDaFzHQMwCX",
+        "mint": "zi2L6LQXqgzbfZQ7eGUjnvzQYxHKyWVADgDwNqdAmSN",
+        "owner": "8jKT7SNagJ84SbMA9e2VFzruG6kw6EXTh58HZomhzWRf",
+        "amount": 1
+      },
+      {
+        "address": "FcV6s9Ro1WFAwm5Gd2JtpDiYfqDMGz2Tcm3XLqTbpZ1e",
+        "mint": "CiKmBdYTibCkDxzpVcEuPPFrrzRECP5Fu8TLMugNW1XA",
+        "owner": "8jKT7SNagJ84SbMA9e2VFzruG6kw6EXTh58HZomhzWRf",
+        "amount": 1
+      }
+    ]
+  },
+  "walletTokenAccounts": [
+    {
+      "pubkey": "3696P7kRS3kTXqs8D8kJkFvvQyCrodwHi6oPMmahWYo7",
+      "mint": "C4BRhRWVKCRySVZfQN2sZYDacYWRfYcCKXporG3F3nh6",
+      "amount": "1",
+      "decimals": 0,
+      "owner": "8jKT7SNagJ84SbMA9e2VFzruG6kw6EXTh58HZomhzWRf"
+    },
+    {
+      "pubkey": "CLz5FCAxskqrx2ya8k37Dwu4RnbhT15GTLDaFzHQMwCX",
+      "mint": "zi2L6LQXqgzbfZQ7eGUjnvzQYxHKyWVADgDwNqdAmSN",
+      "amount": "1",
+      "decimals": 0,
+      "owner": "8jKT7SNagJ84SbMA9e2VFzruG6kw6EXTh58HZomhzWRf"
+    },
+    {
+      "pubkey": "FcV6s9Ro1WFAwm5Gd2JtpDiYfqDMGz2Tcm3XLqTbpZ1e",
+      "mint": "CiKmBdYTibCkDxzpVcEuPPFrrzRECP5Fu8TLMugNW1XA",
+      "amount": "1",
+      "decimals": 0,
+      "owner": "8jKT7SNagJ84SbMA9e2VFzruG6kw6EXTh58HZomhzWRf"
+    }
+  ],
+  "walletShowsClaimedMints": true,
+  "explorer": [
+    {
+      "mint": "C4BRhRWVKCRySVZfQN2sZYDacYWRfYcCKXporG3F3nh6",
+      "solanaFmUrl": "https://solana.fm/address/C4BRhRWVKCRySVZfQN2sZYDacYWRfYcCKXporG3F3nh6?cluster=devnet-solana",
+      "solanaFmHttpStatus": 200,
+      "explorerUrl": "https://explorer.solana.com/address/C4BRhRWVKCRySVZfQN2sZYDacYWRfYcCKXporG3F3nh6?cluster=devnet",
+      "explorerHttpStatus": 429,
+      "note": "solana.fm address page reachable (200); explorer.solana.com rate-limited automated fetch (429), open in browser to view"
+    },
+    {
+      "mint": "zi2L6LQXqgzbfZQ7eGUjnvzQYxHKyWVADgDwNqdAmSN",
+      "solanaFmUrl": "https://solana.fm/address/zi2L6LQXqgzbfZQ7eGUjnvzQYxHKyWVADgDwNqdAmSN?cluster=devnet-solana",
+      "solanaFmHttpStatus": 200,
+      "explorerUrl": "https://explorer.solana.com/address/zi2L6LQXqgzbfZQ7eGUjnvzQYxHKyWVADgDwNqdAmSN?cluster=devnet",
+      "explorerHttpStatus": 429,
+      "note": "solana.fm address page reachable (200); explorer.solana.com rate-limited automated fetch (429), open in browser to view"
+    },
+    {
+      "mint": "CiKmBdYTibCkDxzpVcEuPPFrrzRECP5Fu8TLMugNW1XA",
+      "solanaFmUrl": "https://solana.fm/address/CiKmBdYTibCkDxzpVcEuPPFrrzRECP5Fu8TLMugNW1XA?cluster=devnet-solana",
+      "solanaFmHttpStatus": 200,
+      "explorerUrl": "https://explorer.solana.com/address/CiKmBdYTibCkDxzpVcEuPPFrrzRECP5Fu8TLMugNW1XA?cluster=devnet",
+      "explorerHttpStatus": 429,
+      "note": "solana.fm address page reachable (200); explorer.solana.com rate-limited automated fetch (429), open in browser to view"
+    }
+  ],
+  "secondClaim": {
+    "ok": false,
+    "error": "AnchorError thrown in programs/phase0_spike/src/lib.rs:724. Error Code: InvalidPackStatus. Error Number: 6006. Error Message: Pack draw is not in the required state. | logs: [\"Program BicwpNKWVSkYtAX6NjrqfxzQbpj9d3vrLw2SH7BuoixM invoke [1]\",\"Program log: Instruction: ClaimPack\",\"Program log: AnchorError thrown in programs/phase0_spike/src/lib.rs:724. Error Code: InvalidPackStatus. Error Number: 6006. Error Message: Pack draw is not in the required state.\",\"Program BicwpNKWVSkYtAX6NjrqfxzQbpj9d3vrLw2SH7BuoixM consumed 25951 of 200000 compute units\",\"Program BicwpNKWVSkYtAX6NjrqfxzQbpj9d3vrLw2SH7BuoixM failed: custom program error: 0x1776\"]",
+    "collectionBefore": "3",
+    "collectionAfter": "3",
+    "mintLamportsUnchanged": true,
+    "suppliesAfter": [
+      "1",
+      "1",
+      "1"
+    ],
+    "mintsNothing": true
+  },
+  "listing": {
+    "listing": "jgLg1LaJbfP3wjJqxzSYStczL3p43y4fnXjzYPh1dJU",
+    "mint": "C4BRhRWVKCRySVZfQN2sZYDacYWRfYcCKXporG3F3nh6",
+    "sellerAta": "3696P7kRS3kTXqs8D8kJkFvvQyCrodwHi6oPMmahWYo7",
+    "escrowAta": "5Xt8TBrkqi5VsXwg3225RCh9JgGjbV7J5Vkn3CCYB6K9",
+    "priceLamports": 10000000
+  },
+  "afterList": {
+    "listing": {
+      "seller": "8jKT7SNagJ84SbMA9e2VFzruG6kw6EXTh58HZomhzWRf",
+      "mint": "C4BRhRWVKCRySVZfQN2sZYDacYWRfYcCKXporG3F3nh6",
+      "price": "10000000",
+      "escrow": "5Xt8TBrkqi5VsXwg3225RCh9JgGjbV7J5Vkn3CCYB6K9",
+      "active": true
+    },
+    "sellerAta": {
+      "address": "3696P7kRS3kTXqs8D8kJkFvvQyCrodwHi6oPMmahWYo7",
+      "mint": "C4BRhRWVKCRySVZfQN2sZYDacYWRfYcCKXporG3F3nh6",
+      "owner": "8jKT7SNagJ84SbMA9e2VFzruG6kw6EXTh58HZomhzWRf",
+      "amount": 0
+    },
+    "escrowAta": {
+      "address": "5Xt8TBrkqi5VsXwg3225RCh9JgGjbV7J5Vkn3CCYB6K9",
+      "mint": "C4BRhRWVKCRySVZfQN2sZYDacYWRfYcCKXporG3F3nh6",
+      "owner": "jgLg1LaJbfP3wjJqxzSYStczL3p43y4fnXjzYPh1dJU",
+      "amount": 1
+    }
+  },
+  "buy": {
+    "sig": "2RVzZGwjACLz2LFt2sYf5fF72ehdkVf35xHQNxKpooSgDCW8zFStMZ5CYrmjdijd5GvBSmtRg9p5LjBbvnhwx2KT",
+    "ms": 1382,
+    "sellerBefore": 8209973935,
+    "sellerAfter": 8219973935,
+    "sellerDelta": 10000000,
+    "buyerBefore": 200000000,
+    "buyerAfter": 189240525,
+    "buyerDelta": -10759475,
+    "listingActive": false,
+    "sellerAtaAfter": {
+      "address": "3696P7kRS3kTXqs8D8kJkFvvQyCrodwHi6oPMmahWYo7",
+      "mint": "C4BRhRWVKCRySVZfQN2sZYDacYWRfYcCKXporG3F3nh6",
+      "owner": "8jKT7SNagJ84SbMA9e2VFzruG6kw6EXTh58HZomhzWRf",
+      "amount": 0
+    },
+    "escrowAtaAfter": {
+      "address": "5Xt8TBrkqi5VsXwg3225RCh9JgGjbV7J5Vkn3CCYB6K9",
+      "mint": "C4BRhRWVKCRySVZfQN2sZYDacYWRfYcCKXporG3F3nh6",
+      "owner": "jgLg1LaJbfP3wjJqxzSYStczL3p43y4fnXjzYPh1dJU",
+      "amount": 0
+    },
+    "buyerAtaAfter": {
+      "address": "Gmxova7NmLR5KpgxBnEw9ze9PcbwVSyrWpc2U9qNtJ97",
+      "mint": "C4BRhRWVKCRySVZfQN2sZYDacYWRfYcCKXporG3F3nh6",
+      "owner": "EBmvkgF4vLPNL2qchVTLrQMVk2AZrVJCPkj1FZtZANDc",
+      "amount": 1
+    },
+    "buyerWalletTokenAccounts": [
+      {
+        "pubkey": "Gmxova7NmLR5KpgxBnEw9ze9PcbwVSyrWpc2U9qNtJ97",
+        "mint": "C4BRhRWVKCRySVZfQN2sZYDacYWRfYcCKXporG3F3nh6",
+        "amount": "1",
+        "decimals": 0
+      }
+    ]
+  },
+  "secondBuy": {
+    "ok": false,
+    "error": "AnchorError thrown in programs/phase0_spike/src/lib.rs:897. Error Code: ListingInactive. Error Number: 6009. Error Message: Listing is not active. | logs: [\"Program BicwpNKWVSkYtAX6NjrqfxzQbpj9d3vrLw2SH7BuoixM invoke [1]\",\"Program log: Instruction: BuyItem\",\"Program log: AnchorError thrown in programs/phase0_spike/src/lib.rs:897. Error Code: ListingInactive. Error Number: 6009. Error Message: Listing is not active.\",\"Program BicwpNKWVSkYtAX6NjrqfxzQbpj9d3vrLw2SH7BuoixM consumed 11568 of 200000 compute units\",\"Program BicwpNKWVSkYtAX6NjrqfxzQbpj9d3vrLw2SH7BuoixM failed: custom program error: 0x1779\"]",
+    "buyerDelta": 0,
+    "buyerAtaAfter": {
+      "address": "Gmxova7NmLR5KpgxBnEw9ze9PcbwVSyrWpc2U9qNtJ97",
+      "mint": "C4BRhRWVKCRySVZfQN2sZYDacYWRfYcCKXporG3F3nh6",
+      "owner": "EBmvkgF4vLPNL2qchVTLrQMVk2AZrVJCPkj1FZtZANDc",
+      "amount": 1
+    }
+  },
+  "passChecks": {
+    "mintOk": true,
+    "walletOk": true,
+    "claimOnceOk": true,
+    "escrowOk": true,
+    "transferOk": true,
+    "secondBuyOk": true
+  },
+  "pass": true,
+  "explorerNote": "Asset visibility verified programmatically via RPC getParsedTokenAccountsByOwner (owner and buyer) and SPL Mint layout decode (decimals 0, supply 1, mint authority PDA). Solana FM address pages returned HTTP 200; explorer.solana.com returned 429 to automated fetch (rate limit) so visual explorer check is URL-only."
+}

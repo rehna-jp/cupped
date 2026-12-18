@@ -1,9 +1,9 @@
 # STATUS
 
-Last updated: 2026-12-18 (Step 0 complete, Phase 0 spikes A-E passed)
+Last updated: 2026-12-18 (Phase 0 spikes A-F complete — awaiting human checkpoint)
 
 ## Current phase
-Phase 0: tool check DONE; risk spikes A-F in progress (A, B, C, D, E passed; see `docs/PHASE0_SPIKES.md`).
+Phase 0: tool check DONE; risk spikes A-F COMPLETE (all PASS; see `docs/PHASE0_SPIKES.md`). Checkpoint: waiting for human go-ahead before Phase 1.
 
 ## Done
 - Step 0 tool check: MagicBlock Dev Skill verified present (v0.5.3, commit `96cf2c4...`,
@@ -26,6 +26,8 @@ Phase 0: tool check DONE; risk spikes A-F in progress (A, B, C, D, E passed; see
   Evidence: `spikes/phase0/evidence/spike-d.json`.
 - Spike E (operational limits / Magic Actions) PASS: raw ER send confirm 1633 ms vs Anchor `.rpc()` 2664 ms; Magic Action commit+`settle_action` landed atomically in base v1 tx `4agR47cBhNA6Uy5YtMKtRXrv3WNk1krpzmZJbuBFPozdbSYhs3d3dbgCiz36rF4sP5WJ6VHWFfhbGHDgpV2Byhkb` (leaderboard `settle_count=1`, `high_score=9`); direct call rejected; 11th plain commit rejected `0xa0000000`; undelegate after 10 commits exempt and preserved count; deposit 3,118,080 lamports fully consumed by cleanup (payer refund 0).
   Evidence: `spikes/phase0/evidence/spike-e.json`.
+- Spike F (assets/marketplace, SPL Token 0 decimals) PASS: base VRF pack draw -> 3 supply-1 mints (decimals 0) to owner ATAs, visible in wallet RPC; second claim rejected 6006 and minted nothing; list_item escrow -> buy_item paid seller 0.01 SOL and transferred token; second buy rejected 6009. Mints: C4BRhRWVKCRySVZfQN2sZYDacYWRfYcCKXporG3F3nh6, zi2L6LQXqgzbfZQ7eGUjnvzQYxHKyWVADgDwNqdAmSN, CiKmBdYTibCkDxzpVcEuPPFrrzRECP5Fu8TLMugNW1XA.
+  Evidence: `spikes/phase0/evidence/spike-f.json`.
 - Dev Skill: `.agents/skills/magicblock/SKILL.md`, `VERSION` = 0.5.3, `skills-lock.json` commit
   `96cf2c4ad76ef3673032e60c8ca87bac43257f0a`.
 - `https://docs.magicblock.gg/llms.txt` fetched (216 lines); docs search endpoint returned results for
@@ -33,7 +35,7 @@ Phase 0: tool check DONE; risk spikes A-F in progress (A, B, C, D, E passed; see
 - `https://status.magicblock.app/api/services`: all devnet ER/router/pricing/vrf live=true
   (including devnet tee: er=true, pricing_oracle=true, vrf_oracle=true).
 - Devnet balance: 18.311733625 SOL (`solana --url https://rpc.magicblock.app/devnet balance`).
-- (Spike F evidence will be appended when complete.)
+- (All Phase 0 spikes complete; final report below.)
 
 ## Broken or risky
 - Devnet requires SBPFv3 binaries (cluster 4.5.0). Must build with Solana 4.4.2 CLI/cargo-build-sbf
@@ -62,8 +64,24 @@ Phase 0: tool check DONE; risk spikes A-F in progress (A, B, C, D, E passed; see
 - (nothing yet)
 
 ## Next step
-Run Phase 0 Spike F (pack VRF draw, claim mint idempotency, marketplace escrow), then finalize Phase 0 report and stop for checkpoint.
+Phase 0 complete locally. Report to human and STOP for explicit go-ahead before Phase 1 (AGENTS.md rule 2b checkpoint a).
 
-## Questions for the human
-- Deadline exact hour/timezone in `docs/ROADMAP.md` is blank; will try to read it from
-  `https://build.magicblock.app/?stage=blitz#submit` or ask at end of Phase 0.
+## Phase 0 final summary (checkpoint a)
+- All six spikes A-F PASS on devnet (evidence in `spikes/phase0/evidence/` and `docs/PHASE0_SPIKES.md`).
+- Key architecture confirmations:
+  - Public ER (devnet-as, validator 2.1.3) supports delegate/mutate/commit/undelegate, VRF callback, Magic Actions, and base commit cap (10 plain commits, 11th `0xa0000000`).
+  - Private ER (TEE `MTEWGuqx...`) enforces owner-only reads via ER-local EphemeralPermission; VRF callback can write private Hand + public PublicRoll commitment; owner reads dice, others/unauth get null; router doesn't list TEE (connect directly to `https://devnet-tee.magicblock.app` with auth token).
+  - Asset standard: SPL Token 0 decimals supply 1; claim-once and escrow/marketplace work on base with PDA mint authority and listing-owned ATA.
+- Risks/decisions to discuss at checkpoint:
+  1. Hand privacy lifecycle: never commit/undelegate a private Hand with dice (would write plaintext to base); keep on TEE and scrub/close. Need to decide match cleanup lifecycle in Phase 1/2.
+  2. TEE routing: router `getRoutes`/`getDelegationStatus` does not track TEE; clients must detect via base delegation record authority and connect directly with auth token (we have helper code).
+  3. Latency: ~1.6 s per ER tx (raw send + poll), ~2.2-2.9 s via Anchor `.rpc()`, VRF callback ~0.4-1.4 s after confirm. Propose optimistic UI for bids/moves.
+  4. Commit cap 10 plain commits per delegated account (unless fee vault/redelegate). Need to shape account/commit strategy so a match does not exceed commit limit.
+  5. Undelegation after >=2 commits consumes ~3.12M lamport deposit (no refund); re-delegate costs ~3.12M; budget devnet SOL and avoid churn.
+  6. Magic Actions handler must accept Delegation Program owner on plain commit and be idempotent; action failure causes commit-only retry.
+  7. Explorer visual check was rate-limited (HTTP 429 on explorer.solana.com); solana.fm HTTP 200 and RPC wallet checks passed.
+  8. `AGENTS.md` modified by user is uncommitted; not touched.
+- Nothing pushed yet; commits local through Spike F.
+- Questions for the human:
+  - Deadline exact hour/timezone in `docs/ROADMAP.md` is blank; please confirm.
+  - Explicit go-ahead to start Phase 1?
