@@ -52,4 +52,14 @@ Check whether a Hydra crank can trigger `claim_timeout` automatically, so timeou
 - Latency too high for real-time feel: propose mitigations (pre-rolling, optimistic UI) and report.
 
 ## Results
-(Agent fills in: spike, date, evidence links, notes.)
+
+### Spike A: Delegate round trip — PASS (2026-12-18)
+- Program: `BicwpNKWVSkYtAX6NjrqfxzQbpj9d3vrLw2SH7BuoixM` (deployed devnet tx `42JNwVNHwQLCrFwrJa4ctpQtbENcZ8WSqTdJhBqcGmsPj9Fq3oNmcYSdwqRFZyjnjDCnBMENJkK8FvaFfV7TyLHep`).
+- Script/evidence: `spikes/phase0/scripts/spike-a.ts`, `spikes/phase0/evidence/spike-a.json`.
+- Base txs: init_toy `3ccbt6HSBtqfdBx3t7At7nxrC1SsdEQdD2jdvZCoJ1nYvyybnvaq8vTCHT2ViGeqbgT1n4qrVpCKR5fbHopPrRjv`; init_leaderboard `2SPwi2hTMiGT2r6dh5oU8u1qTBiCNXm7RzQGcHS8jCZuRTVcJU56iyFbvycTmaHsw452wbNdevm5NkoWkSPwBjCz`; delegate_toy `5Drac2uVhdrfDFPUukdV1kTaKrjp1XshQRcHAhCfsHhprLiABWsjZz7qGoCsFTZmXvAAsYDPNdahj9px51KckThn`.
+- Router status: delegated to `https://devnet-as.magicblock.app/` (validator `MAS1Dt9qreoRMQ14YQuhg8UTZMMzDdKhmkZMECCzk57`), base owner `DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh`.
+- 5 ER increments: ~2359–2969 ms wall time each via Anchor `.rpc()` (includes confirm); ER count reached 5.
+- ER commit: ER sig `3rMKz9edLuG1kSsAZF1183TB8ucGx6aS85DZfsLRybe5YQgX4MeVzif7gLWQxNi6hnwnvkdwHXUoUDoJYnJRXB5c`, 2506 ms; `GetCommitmentSignature` returned base sig `5h8n4gb2fNW8n5PJt9XnGV2qzwUPnBbyJ3S561533kJaxAy6eYHwz3tbCEZcRBvJt6998WoxiAsRfSbMRkCF8apb` (confirmed).
+- ER commit-and-undelegate: ER sig `5gj2uA8GX7pSnEyQcRzPtYuBQVWLG1AdCNDUz54iyTkiGCqL5FwZZetcvqcKdCiUaRdoUE6t1gZJjq8j7Lp3uFpD`, 2330 ms; base sig `FqKVFRjkmBub8Xk5bDQ5YAD1FvNfdYbt1Ggabr3QeDdEWwYGypGVZSeho3eMoD7hwMDTGhC7ngLBTC5qv26gNDR`.
+- Final base Toy state: `count = 5`, owner restored to program, router `isDelegated=false`.
+- Tooling note: devnet now reports `solana-core 4.5.0` and only accepts SBPFv3 binaries; built with Agave 4.4.2 `cargo-build-sbf` (platform-tools v1.57, default `--arch v3`). Older Solana 2.3 CLI builds v0/v1/v2 which fail deployment with `Detected sbpf_version required by the executable which are not enabled`.

@@ -1,0 +1,194 @@
+{
+  "spike": "A",
+  "date": "2026-12-18T04:33:58.527Z",
+  "programId": "BicwpNKWVSkYtAX6NjrqfxzQbpj9d3vrLw2SH7BuoixM",
+  "authority": "8jKT7SNagJ84SbMA9e2VFzruG6kw6EXTh58HZomhzWRf",
+  "toy": "CiYuP8ifjYTdYG2nh6k4x2U2cVegFWePaMc7huxZvjz7",
+  "validator": "MAS1Dt9qreoRMQ14YQuhg8UTZMMzDdKhmkZMECCzk57",
+  "steps": [
+    {
+      "name": "init_toy",
+      "at": "2026-12-18T04:34:00.694Z",
+      "sig": "3ccbt6HSBtqfdBx3t7At7nxrC1SsdEQdD2jdvZCoJ1nYvyybnvaq8vTCHT2ViGeqbgT1n4qrVpCKR5fbHopPrRjv",
+      "ms": 1371
+    },
+    {
+      "name": "init_leaderboard",
+      "at": "2026-12-18T04:34:02.254Z",
+      "sig": "2SPwi2hTMiGT2r6dh5oU8u1qTBiCNXm7RzQGcHS8jCZuRTVcJU56iyFbvycTmaHsw452wbNdevm5NkoWkSPwBjCz",
+      "ms": 1273
+    },
+    {
+      "name": "delegate_toy_base",
+      "at": "2026-12-18T04:34:04.800Z",
+      "sig": "5Drac2uVhdrfDFPUukdV1kTaKrjp1XshQRcHAhCfsHhprLiABWsjZz7qGoCsFTZmXvAAsYDPNdahj9px51KckThn",
+      "ms": 1499
+    },
+    {
+      "name": "delegated",
+      "at": "2026-12-18T04:34:05.346Z",
+      "fqdn": "https://devnet-as.magicblock.app/",
+      "baseOwner": "DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh"
+    },
+    {
+      "name": "er_initial_state",
+      "at": "2026-12-18T04:34:08.320Z",
+      "count": "0",
+      "vrfNonce": "0"
+    },
+    {
+      "name": "er_increment_1",
+      "at": "2026-12-18T04:34:11.289Z",
+      "sig": "5yKPSq6K68rg1yM1m25rcwpT9Rstrgyrz8z2dBhJZYPeu9r9irAzVSsz8CtT494h7eAgSs1uuj4o9Sv1Tu7Ui2EQ",
+      "ms": 2969
+    },
+    {
+      "name": "er_increment_2",
+      "at": "2026-12-18T04:34:13.745Z",
+      "sig": "5XDS9PCwcNh6RYJX71Dei8VKhnZ9PB37N2PwagtVRd4NSBLvzVEnnTjHWegDatq6sTP2z3WisyZGWweEPZqmqybn",
+      "ms": 2455
+    },
+    {
+      "name": "er_increment_3",
+      "at": "2026-12-18T04:34:16.377Z",
+      "sig": "2DHJbyiGFS4uLX55SaQuMAP7HaxDN1mCG3moDjfaE972EuL9kRjTgKTKjQhQtWer3V1fEW5rM7X9NmZzZrKdRFM9",
+      "ms": 2632
+    },
+    {
+      "name": "er_increment_4",
+      "at": "2026-12-18T04:34:18.736Z",
+      "sig": "3Hg3NsFyKVk2D2SviTWHxETece8wJgRZGLuhMKTponjDxAJkLcQ9bsn743NYEw3dUndzfikyNrZ8SiWFgyKofUHH",
+      "ms": 2359
+    },
+    {
+      "name": "er_increment_5",
+      "at": "2026-12-18T04:34:21.213Z",
+      "sig": "2mATBAZxH9gRu986YJGQ4qktoeqVx7MLoymANVj7bxirxCTWEEHvv7huH73hP9GAqLdA6Tj4mWjmfJnhCsfGQPWG",
+      "ms": 2476
+    },
+    {
+      "name": "er_state_after_increments",
+      "at": "2026-12-18T04:34:21.584Z",
+      "count": "5"
+    },
+    {
+      "name": "commit_toy",
+      "at": "2026-12-18T04:34:25.603Z",
+      "erSig": "3rMKz9edLuG1kSsAZF1183TB8ucGx6aS85DZfsLRybe5YQgX4MeVzif7gLWQxNi6hnwnvkdwHXUoUDoJYnJRXB5c",
+      "ms": 2506,
+      "baseSig": "5h8n4gb2fNW8n5PJt9XnGV2qzwUPnBbyJ3S561533kJaxAy6eYHwz3tbCEZcRBvJt6998WoxiAsRfSbMRkCF8apb",
+      "baseErr": null
+    },
+    {
+      "name": "undelegate_toy",
+      "at": "2026-12-18T04:34:29.496Z",
+      "erSig": "5gj2uA8GX7pSnEyQcRzPtYuBQVWLG1AdCNDUz54iyTkiGCqL5FwZZetcvqcKdCiUaRdoUE6t1gZJjq8j7Lp3uFpD",
+      "ms": 2330,
+      "baseSig": "FqKVFRjkmBub8Xk5bDQ5YAD1FvNfdYbt1Ggabr3QeDdEWwYGypGVZSeho3eMoD7hwMDTGhC7ngLBTC5qv26gNDR",
+      "baseErr": null
+    },
+    {
+      "name": "final_base_state",
+      "at": "2026-12-18T04:34:30.254Z",
+      "finalToy": {
+        "authority": "8jKT7SNagJ84SbMA9e2VFzruG6kw6EXTh58HZomhzWRf",
+        "count": "5",
+        "vrfNonce": "0",
+        "fulfilledNonce": "0"
+      },
+      "pass": true
+    }
+  ],
+  "latenciesMs": {
+    "commitToy": 2506,
+    "undelegate": 2330
+  },
+  "tx": {
+    "initToy": "3ccbt6HSBtqfdBx3t7At7nxrC1SsdEQdD2jdvZCoJ1nYvyybnvaq8vTCHT2ViGeqbgT1n4qrVpCKR5fbHopPrRjv",
+    "initLeaderboard": "2SPwi2hTMiGT2r6dh5oU8u1qTBiCNXm7RzQGcHS8jCZuRTVcJU56iyFbvycTmaHsw452wbNdevm5NkoWkSPwBjCz",
+    "delegateToy": "5Drac2uVhdrfDFPUukdV1kTaKrjp1XshQRcHAhCfsHhprLiABWsjZz7qGoCsFTZmXvAAsYDPNdahj9px51KckThn",
+    "commitToyEr": "3rMKz9edLuG1kSsAZF1183TB8ucGx6aS85DZfsLRybe5YQgX4MeVzif7gLWQxNi6hnwnvkdwHXUoUDoJYnJRXB5c",
+    "undelegateToyEr": "5gj2uA8GX7pSnEyQcRzPtYuBQVWLG1AdCNDUz54iyTkiGCqL5FwZZetcvqcKdCiUaRdoUE6t1gZJjq8j7Lp3uFpD"
+  },
+  "delegatedRouterStatus": {
+    "isDelegated": true,
+    "fqdn": "https://devnet-as.magicblock.app/",
+    "delegationRecord": {
+      "authority": "MAS1Dt9qreoRMQ14YQuhg8UTZMMzDdKhmkZMECCzk57",
+      "owner": "BicwpNKWVSkYtAX6NjrqfxzQbpj9d3vrLw2SH7BuoixM",
+      "delegationSlot": 534301786,
+      "lamports": 576800
+    }
+  },
+  "delegatedBaseAccount": {
+    "owner": "DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh",
+    "lamports": 576800,
+    "dataLen": 96,
+    "dataBase64": "EicG5MotEiJy2RBs4Wi89aad2r1ElIPvG5+UjCwDDBDq8Q8hTVv9EgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "dataHexPrefix": "122706e4ca2d122272d9106ce168bcf5a69ddabd449483ef1b9f948c2c030c10eaf10f214d5bfd12000000000000000000000000000000000000000000000000"
+  },
+  "erIncrementTxs": [
+    {
+      "index": 1,
+      "sig": "5yKPSq6K68rg1yM1m25rcwpT9Rstrgyrz8z2dBhJZYPeu9r9irAzVSsz8CtT494h7eAgSs1uuj4o9Sv1Tu7Ui2EQ",
+      "ms": 2969
+    },
+    {
+      "index": 2,
+      "sig": "5XDS9PCwcNh6RYJX71Dei8VKhnZ9PB37N2PwagtVRd4NSBLvzVEnnTjHWegDatq6sTP2z3WisyZGWweEPZqmqybn",
+      "ms": 2455
+    },
+    {
+      "index": 3,
+      "sig": "2DHJbyiGFS4uLX55SaQuMAP7HaxDN1mCG3moDjfaE972EuL9kRjTgKTKjQhQtWer3V1fEW5rM7X9NmZzZrKdRFM9",
+      "ms": 2632
+    },
+    {
+      "index": 4,
+      "sig": "3Hg3NsFyKVk2D2SviTWHxETece8wJgRZGLuhMKTponjDxAJkLcQ9bsn743NYEw3dUndzfikyNrZ8SiWFgyKofUHH",
+      "ms": 2359
+    },
+    {
+      "index": 5,
+      "sig": "2mATBAZxH9gRu986YJGQ4qktoeqVx7MLoymANVj7bxirxCTWEEHvv7huH73hP9GAqLdA6Tj4mWjmfJnhCsfGQPWG",
+      "ms": 2476
+    }
+  ],
+  "erCountAfterIncrements": "5",
+  "commit": {
+    "erSig": "3rMKz9edLuG1kSsAZF1183TB8ucGx6aS85DZfsLRybe5YQgX4MeVzif7gLWQxNi6hnwnvkdwHXUoUDoJYnJRXB5c",
+    "ms": 2506,
+    "baseSig": "5h8n4gb2fNW8n5PJt9XnGV2qzwUPnBbyJ3S561533kJaxAy6eYHwz3tbCEZcRBvJt6998WoxiAsRfSbMRkCF8apb",
+    "baseErr": null
+  },
+  "baseAccountAfterCommit": {
+    "owner": "DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh",
+    "lamports": 576800,
+    "dataLen": 96,
+    "dataBase64": "EicG5MotEiJy2RBs4Wi89aad2r1ElIPvG5+UjCwDDBDq8Q8hTVv9EgUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "dataHexPrefix": "122706e4ca2d122272d9106ce168bcf5a69ddabd449483ef1b9f948c2c030c10eaf10f214d5bfd12050000000000000000000000000000000000000000000000"
+  },
+  "undelegate": {
+    "erSig": "5gj2uA8GX7pSnEyQcRzPtYuBQVWLG1AdCNDUz54iyTkiGCqL5FwZZetcvqcKdCiUaRdoUE6t1gZJjq8j7Lp3uFpD",
+    "ms": 2330,
+    "baseSig": "FqKVFRjkmBub8Xk5bDQ5YAD1FvNfdYbt1Ggabr3QeDdEWwYGypGVZSeho3eMoD7hwMDTGhC7ngLBTC5qv26gNDR",
+    "baseErr": null
+  },
+  "undelegatedRouterStatus": {
+    "isDelegated": false
+  },
+  "finalBaseAccount": {
+    "owner": "BicwpNKWVSkYtAX6NjrqfxzQbpj9d3vrLw2SH7BuoixM",
+    "lamports": 576800,
+    "dataLen": 96,
+    "dataBase64": "EicG5MotEiJy2RBs4Wi89aad2r1ElIPvG5+UjCwDDBDq8Q8hTVv9EgUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "dataHexPrefix": "122706e4ca2d122272d9106ce168bcf5a69ddabd449483ef1b9f948c2c030c10eaf10f214d5bfd12050000000000000000000000000000000000000000000000"
+  },
+  "finalToy": {
+    "authority": "8jKT7SNagJ84SbMA9e2VFzruG6kw6EXTh58HZomhzWRf",
+    "count": "5",
+    "vrfNonce": "0",
+    "fulfilledNonce": "0"
+  },
+  "pass": true
+}

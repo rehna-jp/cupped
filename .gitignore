@@ -5,6 +5,7 @@
 
 # Keypairs (never commit)
 *.keypair.json
+*-keypair.json
 **/keypairs/
 **/.keys/
 id.json
