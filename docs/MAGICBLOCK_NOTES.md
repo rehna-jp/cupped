@@ -132,7 +132,11 @@ Last updated: 2026-12-18 (Phase 0 spikes A-C verified)
    - Enforcement is query filtering: owner-auth `getAccountInfo` returns the Hand; a different wallet's valid token and unauthenticated `getAccountInfo` both return HTTP 200 `result.value = null` (no explicit error). Anchor fetch fails with "Account does not exist or has no data".
    - No base-layer permission account exists in this flow (ER-local only); base Hand account stays at its pre-delegation plaintext (zeros) while on TEE.
    - Risk: committing/undelegating a Hand holding dice would write plaintext dice/salt to base; keep hands delegated on TEE and never commit them (scrub/close or per-match lifecycle).
-2. Can a VRF callback write to a permissioned account directly? -> (pending Spike D)
+2. Can a VRF callback write to a permissioned account directly? -> **YES, verified Spike D (2026-12-18).**
+   - On the TEE, `request_hand_roll` from the owner-auth connection requested VRF from the delegated ephemeral queue; the VRF callback (scoped VRF identity `315kwngF...`) wrote dice/salt directly into the private Hand (permissioned, owner-only) and updated the public PublicRoll commitment. Latency: 3040 ms from request start, 707 ms after request confirm.
+   - Opponent/unauth reads of Hand stayed null; PublicRoll was public to all.
+   - TEE hides callback tx from `getSignaturesForAddress` for Hand/Roll/VRF identity; proof is state + commitment. Unauthenticated `getTransaction` returns redacted tx (0 keys, no logs).
+   - Production caveat: never commit/undelegate a private Hand holding dice (would write plaintext to base). Only commit public accounts (e.g. PublicRoll).
 3. Timeout mechanism (client `claim_timeout`, crank, scheduled tasks) -> (pending, Spike G optional)
 4. Commit/undelegate latency; Magic Actions support "paid instantly" -> (pending Spike E)
 5. Session keys with ER transactions -> (pending notes / Spike E)

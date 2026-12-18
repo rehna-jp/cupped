@@ -1,9 +1,9 @@
 # STATUS
 
-Last updated: 2026-12-18 (Step 0 complete, Phase 0 spikes A-C passed)
+Last updated: 2026-12-18 (Step 0 complete, Phase 0 spikes A-D passed)
 
 ## Current phase
-Phase 0: tool check DONE; risk spikes A-F in progress (A, B, C passed; see `docs/PHASE0_SPIKES.md`).
+Phase 0: tool check DONE; risk spikes A-F in progress (A, B, C, D passed; see `docs/PHASE0_SPIKES.md`).
 
 ## Done
 - Step 0 tool check: MagicBlock Dev Skill verified present (v0.5.3, commit `96cf2c4...`,
@@ -22,6 +22,8 @@ Phase 0: tool check DONE; risk spikes A-F in progress (A, B, C passed; see `docs
   Evidence: `spikes/phase0/evidence/spike-b.json`.
 - Spike C (private account on TEE) PASS: Hand delegated to TEE validator `MTEWGuqx...`; ER-local permission created on `https://devnet-tee.magicblock.app`; owner read dice `[2,5,1,6,3]`; opponent token + unauthenticated reads return `value: null`; base-layer Hand has only zeros. Router `getDelegationStatus` returns -32604 "unknown ER node" for TEE delegations (use TEE endpoint directly).
   Evidence: `spikes/phase0/evidence/spike-c.json`.
+- Spike D (VRF into private state) PASS: VRF callback wrote dice `[5,3,4,6,1]` to TEE-private Hand and commitment `1765a986...3c65` to public PublicRoll; owner reads dice, opponent/unauth reads return null, client SHA-256 matches on TEE and after commit_roll base sig `5QG8fbBKVHA1bcXRRx7znG22bPmWxu1ruSZEFcmq55roDNXAT7JEVh8ZfZSatAJKjokoVdFbyRGSzChQxBSiyHbd`; callback landed 707 ms after request confirm.
+  Evidence: `spikes/phase0/evidence/spike-d.json`.
 - Dev Skill: `.agents/skills/magicblock/SKILL.md`, `VERSION` = 0.5.3, `skills-lock.json` commit
   `96cf2c4ad76ef3673032e60c8ca87bac43257f0a`.
 - `https://docs.magicblock.gg/llms.txt` fetched (216 lines); docs search endpoint returned results for
@@ -29,7 +31,7 @@ Phase 0: tool check DONE; risk spikes A-F in progress (A, B, C passed; see `docs
 - `https://status.magicblock.app/api/services`: all devnet ER/router/pricing/vrf live=true
   (including devnet tee: er=true, pricing_oracle=true, vrf_oracle=true).
 - Devnet balance: 18.311733625 SOL (`solana --url https://rpc.magicblock.app/devnet balance`).
-- (Spikes D-F evidence will be appended as each completes.)
+- (Spikes E-F evidence will be appended as each completes.)
 
 ## Broken or risky
 - Devnet requires SBPFv3 binaries (cluster 4.5.0). Must build with Solana 4.4.2 CLI/cargo-build-sbf
@@ -47,7 +49,7 @@ Phase 0: tool check DONE; risk spikes A-F in progress (A, B, C passed; see `docs
 - (nothing yet)
 
 ## Next step
-Run Phase 0 Spike D (VRF into private state on TEE), then E-F.
+Run Phase 0 Spike E (operational limits, commit fees, Magic Actions settlement), then F.
 
 ## Questions for the human
 - Deadline exact hour/timezone in `docs/ROADMAP.md` is blank; will try to read it from

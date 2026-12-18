@@ -185,7 +185,8 @@
   ],
   "tx": {
     "requestHandRoll": "SgeFfPToho5KqcF6WKgpp3tN9xHE2ML2GoTPNzV8g5XpybnytEHKcpHMnSDt6Ti1LHXcng7Rr4vjoEgZWvqeMJu",
-    "commitRoll": "5pVmUd5K49HyGpjw6GDM2CRRt2n1D193FWv57fip9T1fS4dCbi3qQ6FL6XQstUTLJjHer2HAnuZCTLb9MBmhxYW6"
+    "commitRoll": "5pVmUd5K49HyGpjw6GDM2CRRt2n1D193FWv57fip9T1fS4dCbi3qQ6FL6XQstUTLJjHer2HAnuZCTLb9MBmhxYW6",
+    "delegateRoll": "67ZxQPX5h9wAQrDDoUzLF5KnTQXG6HxN6vGMbVj6mGziLENYN5ymxZcJcDaLkpuWgo6gLA2JqNf74V8tRMkz5wZd"
   },
   "rollDelegationRecord": {
     "pda": "7sKi4N2nRf3LnV2wRH3RGVCFFd4mRjA5L2Tdqac5bpHT",
@@ -349,5 +350,6 @@
     "saltHexPresent": false,
     "diceArrayPresent": false
   },
-  "callbackTxNote": "TEE RPC does not expose the VRF callback tx in getSignaturesForAddress for Hand/Roll/VRF identity; fulfillment is proven by fulfilledNonce=1, new dice/salt on private Hand (owner auth), and matching public commitment on PublicRoll. Program callback logs only nonce/round/commitment (no dice/salt; see lib.rs)."
+  "callbackTxNote": "TEE RPC does not expose the VRF callback tx in getSignaturesForAddress for Hand/Roll/VRF identity; fulfillment is proven by fulfilledNonce=1, new dice/salt on private Hand (owner auth), and matching public commitment on PublicRoll. Program callback logs only nonce/round/commitment (no dice/salt; see lib.rs).",
+  "note": "delegateRoll tx occurred on the first script invocation; subsequent invocation skipped it (already delegated). The spike-d step list from the final run starts at roll_delegated; the sig is recorded from the first run output."
 }
