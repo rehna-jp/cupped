@@ -1,6 +1,6 @@
 # MAGICBLOCK NOTES
 
-Last updated: 2026-12-18 (Phase 0 spikes A-C verified)
+Last updated: 2026-12-18 (Phase 0 spikes A-E verified)
 
 ## Step 0: tool check result
 
@@ -138,7 +138,11 @@ Last updated: 2026-12-18 (Phase 0 spikes A-C verified)
    - TEE hides callback tx from `getSignaturesForAddress` for Hand/Roll/VRF identity; proof is state + commitment. Unauthenticated `getTransaction` returns redacted tx (0 keys, no logs).
    - Production caveat: never commit/undelegate a private Hand holding dice (would write plaintext to base). Only commit public accounts (e.g. PublicRoll).
 3. Timeout mechanism (client `claim_timeout`, crank, scheduled tasks) -> (pending, Spike G optional)
-4. Commit/undelegate latency; Magic Actions support "paid instantly" -> (pending Spike E)
-5. Session keys with ER transactions -> (pending notes / Spike E)
-6. Spectator subscription to public ER state -> (pending notes; test in Phase 6)
+4. Commit/undelegate latency; Magic Actions support "paid instantly" -> **verified Spike E (2026-12-18).**
+   - ER tx latency: raw `sendRawTransaction` ~1.2 s, confirmation polled ~1.6 s; Anchor `.rpc()` ~2.4-2.7 s (public ER) / ~2.2-2.9 s (TEE). Commit-with-action ER `.rpc()` 3.5 s; base settlement confirmed via `GetCommitmentSignature` + base `getSignatureStatus`. `commit_and_undelegate` ER `.rpc()` 2.6-2.75 s. VRF callback after request confirm ~707 ms (TEE, Spike D) / ~368 ms (public ER, Spike B).
+   - Magic Actions CAN execute a base-layer settlement/payout atomically with the commit: `commit_toy_with_action` produced a single base v1 tx with DLP commit + `settle_action` updating a leaderboard (`SettleAction: toy_count=9 high_score=9 settle_count=1`). Direct calls are rejected by the escrow signer check (`Missing signature for public key 6GqEUavg...`). "Paid instantly" via an SPL token transfer in the same action is the same mechanism (not live-tested with tokens here; token payout logic is Spike F).
+   - Failure semantics reproduced: an action error (`Unauthorized`, because base account owner was still Delegation Program on plain commit) reverted the base tx; committor retried commit-only and dropped the action. Always observe base effect and reconcile; accept both program and Delegation Program owners for committed-but-still-delegated accounts.
+   - Economics (validator 2.1.3): plain commits 1-10 succeed, 11th fails `0xa0000000` at scheduling; commit-and-undelegate exempt. Delegation deposit = 3,118,080 lamports (record + metadata 1,559,040 each); undelegate cleanup charge `3,000,000 + 1,000,000*max(last_commit_id-1,0)` capped by deposit -> after 2+ commits entire deposit consumed (payer refund 0). Re-delegate payer delta -3,123,080 lamports.
+5. Session keys with ER transactions -> **supported by docs + SDK/crate, not live-tested in Phase 0.** Skill `references/session-keys.md`: SessionTokenV2, seed `session_token_v2`, client `@magicblock-labs/gum-sdk`, program `session-keys = "=3.1.1"`, app must validate token expiry/target program/instruction limits; SPL token delegate approval is separate. Spike program has no session instruction; defer to Phase 2+ if UX needs fewer wallet prompts.
+6. Spectator subscription to public ER state -> **not live-tested yet; recommended approach from docs: direct ER RPC polling/subscription + public base commits.** On TEE, non-member reads of private Hand return `value: null`, while public PublicRoll is readable by any authenticated or unauthenticated client. For spectators in Phase 6, read public PublicRoll/match accounts from the ER (or base after commit); TEE blocks `getTransaction` logs without auth (redacted: 0 keys/no logs), so do not rely on TEE tx logs for public feed. Verify WebSocket `accountSubscribe` support on devnet-as during Phase 6.
 7. Cleanest asset standard for minting at settlement and marketplace escrow -> (pending Spike F)

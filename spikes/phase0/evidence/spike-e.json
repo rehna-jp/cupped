@@ -1,0 +1,522 @@
+{
+  "spike": "E",
+  "date": "2026-12-18T04:54:13.952Z",
+  "programId": "BicwpNKWVSkYtAX6NjrqfxzQbpj9d3vrLw2SH7BuoixM",
+  "payer": "8jKT7SNagJ84SbMA9e2VFzruG6kw6EXTh58HZomhzWRf",
+  "toy": "CiYuP8ifjYTdYG2nh6k4x2U2cVegFWePaMc7huxZvjz7",
+  "leaderboard": "FLHvuouGTeoYztcAUxJbRdkRJGZbeoMYRUR9fTT9E3Tr",
+  "validator": "MAS1Dt9qreoRMQ14YQuhg8UTZMMzDdKhmkZMECCzk57",
+  "steps": [
+    {
+      "name": "versions",
+      "at": "2026-12-18T04:54:16.573Z",
+      "base": {
+        "feature-set": 1114245175,
+        "solana-core": "4.5.0"
+      },
+      "erAs": {
+        "core": "2.1.3",
+        "solana-core": "4.2.2",
+        "feature-set": 565236538,
+        "git-commit": "v2.1.3"
+      },
+      "tee": {
+        "core": "2.1.3",
+        "solana-core": "4.2.2",
+        "feature-set": 565236538,
+        "git-commit": "v2.1.3"
+      }
+    },
+    {
+      "name": "before",
+      "at": "2026-12-18T04:54:18.504Z",
+      "toyCountOnEr": "7",
+      "leaderboardOnBase": {
+        "highScore": "0",
+        "lastToy": "11111111111111111111111111111111",
+        "settleCount": "0"
+      },
+      "delegation": {
+        "recordPda": "4eRsuG2jg3S11MoH33Xjgsp2Mm3fFxEjmbmp2r9itM5c",
+        "recordDataLen": 96,
+        "recordLamports": 1559040,
+        "metadataPda": "7LhsQ86LdmaFyFKLzhb9LVKWNyFbx3Y3es5ZgPr6Ywmq",
+        "metadataDataLen": 96,
+        "metadataLamports": 1559040,
+        "combinedDepositLamports": 3118080
+      },
+      "payerBalance": 8220244915
+    },
+    {
+      "name": "raw_increment_toy",
+      "at": "2026-12-18T04:54:20.539Z",
+      "sig": "fVHtWTnpvk67KrnV2L9zbuCsJ9atdGTXZuvP4qAxHmbNPSM1X8WxG87UYNACrtRbM2XdouKPPdgdH8xMGR9412U",
+      "sendRawTransactionMs": 1225,
+      "confirmedMs": 1633,
+      "slot": 1359322567,
+      "note": "sendRawTransaction returns after the ER accepts the tx; confirmedMs measured by 50ms getSignatureStatuses polling."
+    },
+    {
+      "name": "rpc_increment_toy",
+      "at": "2026-12-18T04:54:23.203Z",
+      "sig": "5zndDUVVXxAuPtL3tg1CpWUAQ9hUScihN1QesR18jnVfGGMW27qmMb5zbvbdBSWTi1UpJpwe2HKwcvWbiLRj4aEN",
+      "ms": 2664
+    },
+    {
+      "name": "er_count_before_action",
+      "at": "2026-12-18T04:54:23.612Z",
+      "count": "9"
+    },
+    {
+      "name": "commit_toy_with_action",
+      "at": "2026-12-18T04:54:28.711Z",
+      "erSig": "8CHpZKvWBmLebnPFceoYft5kydBeucakdeZzmQbSA5KCKNTLdShKiJCqF7FTo5Sx17W5NMyrYepue816hoZspiK",
+      "ms": 3492,
+      "baseSig": "4agR47cBhNA6Uy5YtMKtRXrv3WNk1krpzmZJbuBFPozdbSYhs3d3dbgCiz36rF4sP5WJ6VHWFfhbGHDgpV2Byhkb",
+      "baseErr": null
+    },
+    {
+      "name": "after_action",
+      "at": "2026-12-18T04:54:29.401Z",
+      "leaderboardOnBase": {
+        "highScore": "9",
+        "lastToy": "CiYuP8ifjYTdYG2nh6k4x2U2cVegFWePaMc7huxZvjz7",
+        "settleCount": "1"
+      },
+      "baseToy": {
+        "count": "9",
+        "vrfNonce": "1"
+      },
+      "baseToyOwner": "DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh"
+    },
+    {
+      "name": "direct_settle_action_attempt",
+      "at": "2026-12-18T04:54:29.575Z",
+      "success": false,
+      "error": "Signature verification failed.\nMissing signature for public key [`6GqEUavgZ6AmfWymFLyd5ZP13zR9rYJtPqRFDKzbnedc`]."
+    },
+    {
+      "name": "undelegate_after_action",
+      "at": "2026-12-18T04:54:35.974Z",
+      "erSig": "5d2uu38AHubqGBjf1DyAQPhZcfg5KWAoVJUjW6Bf2AEwMR99tYxEs4CLzqxqq6xoaw4YBAPDrq6D5q8iAPW1Mkp",
+      "ms": 2582,
+      "baseSig": "4JjPPFMwnGPNmVwEuVahMFgWfaRQwp7DguyPNzQkW8VSnp4gDJy7Xqj97EtN9P9vA5cjjfsBUXZfdbaZ2dGUBCL8",
+      "baseErr": null,
+      "payerBefore": 8220244915,
+      "payerAfter": 8220244915,
+      "payerDelta": 0,
+      "delegationBefore": {
+        "recordPda": "4eRsuG2jg3S11MoH33Xjgsp2Mm3fFxEjmbmp2r9itM5c",
+        "recordDataLen": 96,
+        "recordLamports": 1559040,
+        "metadataPda": "7LhsQ86LdmaFyFKLzhb9LVKWNyFbx3Y3es5ZgPr6Ywmq",
+        "metadataDataLen": 96,
+        "metadataLamports": 1559040,
+        "combinedDepositLamports": 3118080
+      },
+      "delegationAfter": {
+        "recordPda": "4eRsuG2jg3S11MoH33Xjgsp2Mm3fFxEjmbmp2r9itM5c",
+        "recordDataLen": null,
+        "recordLamports": 0,
+        "metadataPda": "7LhsQ86LdmaFyFKLzhb9LVKWNyFbx3Y3es5ZgPr6Ywmq",
+        "metadataDataLen": null,
+        "metadataLamports": 0,
+        "combinedDepositLamports": 0
+      },
+      "toyCountOnBase": "9",
+      "cleanupNote": "Delegation cleanup request = 3,000,000 + 1,000,000 * max(last_commit_id - 1, 0), capped by deposit; refund = deposit - charge to rent payer."
+    },
+    {
+      "name": "redelegate_for_commit_limit",
+      "at": "2026-12-18T04:54:38.117Z",
+      "sig": "4K5Rh1L8MHCoUbKxx3m4axCkQLmxw5dUpypvNekc6gVb2ANA1ugUc45p4rDJ9AdGtvf3atiMeKWDmmbNrp3xtPgs",
+      "ms": 1248,
+      "payerBefore": 8220244915,
+      "payerAfter": 8217121835,
+      "payerDelta": -3123080,
+      "delegation": {
+        "recordPda": "4eRsuG2jg3S11MoH33Xjgsp2Mm3fFxEjmbmp2r9itM5c",
+        "recordDataLen": 96,
+        "recordLamports": 1559040,
+        "metadataPda": "7LhsQ86LdmaFyFKLzhb9LVKWNyFbx3Y3es5ZgPr6Ywmq",
+        "metadataDataLen": 96,
+        "metadataLamports": 1559040,
+        "combinedDepositLamports": 3118080
+      }
+    },
+    {
+      "name": "plain_commit_1",
+      "at": "2026-12-18T04:54:43.204Z",
+      "ok": true,
+      "sig": "2gQrtwH8SpMDQXftNg719dY7b5RT8c1ov2NvVweCQ8Rxo6fatAFSxHDzW9ozGDtbtP3bZb9SRV3NYrH7g6poNKrR",
+      "ms": 3516
+    },
+    {
+      "name": "plain_commit_2",
+      "at": "2026-12-18T04:54:46.705Z",
+      "ok": true,
+      "sig": "3W3WFqapY68G38ZqycjjJ1FsTFzdc9z7zzucn53HQTzXvqbiMJpUUc4DGrjSHGma3qv6M3LXmaizLov6PPLCBJ9y",
+      "ms": 3500
+    },
+    {
+      "name": "plain_commit_3",
+      "at": "2026-12-18T04:54:49.267Z",
+      "ok": true,
+      "sig": "5FnRnNHxny1Beei4cgotMdUgwKtQSjNGwcK6PKktJBr9uRrJNmKXuLCmz48i3FoLXmwNTE3UaQizgQRAMxKgoBcG",
+      "ms": 2562
+    },
+    {
+      "name": "plain_commit_4",
+      "at": "2026-12-18T04:54:51.744Z",
+      "ok": true,
+      "sig": "5AfAZiTLrF3BtL98zQ2nLNSrmMeEKjNjeQPh9uBkMNnUpRW63CZ3W2Zwtv7g4gJ63LsVmUGWoypJVjrAPF5PfMqA",
+      "ms": 2476
+    },
+    {
+      "name": "plain_commit_5",
+      "at": "2026-12-18T04:54:54.257Z",
+      "ok": true,
+      "sig": "yc2jgKyM5djy77Tg5rAMZMMWebAs4hFCH5tAq5N2dV6MSjeAcrdd3eGK7K7BAWzy55KYHT6gexfXqikSoakJqL1",
+      "ms": 2513
+    },
+    {
+      "name": "plain_commit_6",
+      "at": "2026-12-18T04:54:57.770Z",
+      "ok": true,
+      "sig": "53yHFjgDJ565eFjfBTYvzcxJQmhdRbmGeYLVrf8XVBHxWTrj7Lyommaad1RVjBwqDaFCNgVh5xWDBXiL2RCKTLHj",
+      "ms": 3512
+    },
+    {
+      "name": "plain_commit_7",
+      "at": "2026-12-18T04:55:00.423Z",
+      "ok": true,
+      "sig": "4tjzexRiRKhnVnoLy3gaD4pVccRo3XaP9Y4AeS7QmsZXTBapwBhX9R8A3Rv1MTSepogpFKt3Ri9Hxuf223TcJiKT",
+      "ms": 2654
+    },
+    {
+      "name": "plain_commit_8",
+      "at": "2026-12-18T04:55:02.835Z",
+      "ok": true,
+      "sig": "58jFAiZhGdcf5tP7PMDPqpUngAdZxRPsNJpxvV745LfLxNFyzAcet1FPwrGq3JLj3KsTZXv1vnW54JZkeMLtn5Db",
+      "ms": 2412
+    },
+    {
+      "name": "plain_commit_9",
+      "at": "2026-12-18T04:55:06.003Z",
+      "ok": true,
+      "sig": "3dEWGjv8uzZ1WRJgmP4JgLjiEcnwzcMGYXTSGJanFftMQ7ovSCh2M87JeMPb9RK1UrvguAjab24suZtwkStZJw1p",
+      "ms": 3168
+    },
+    {
+      "name": "plain_commit_10",
+      "at": "2026-12-18T04:55:08.430Z",
+      "ok": true,
+      "sig": "3g51rAr4MHtuzEt44ndDPim4Z3vzBH7xiQJW3Yx8FP6qFx9c6LSKaxp8YfCknTkqXUsDRS5JbmHoz6E1fRtTHe8w",
+      "ms": 2427
+    },
+    {
+      "name": "commit_limit_eleventh",
+      "at": "2026-12-18T04:55:09.388Z",
+      "accepted": 10,
+      "eleventhOk": false,
+      "err": "Simulation failed. \nMessage: transaction verification error: Error processing Instruction 0: custom program error: 0xa0000000. \n\nCatch the `SendTransactionError` and call `getLogs()` on it for full details."
+    },
+    {
+      "name": "undelegate_after_ten_commits",
+      "at": "2026-12-18T04:55:15.988Z",
+      "erSig": "awJf5AcHWTqdFm4jeyafyxUqBxJwqYA48BodSbqW75dNNy96Mza1abarFSjbdtjTLQ8yJFpF1Y1BFSUkYUxUkAq",
+      "ms": 2749,
+      "baseSig": "3TDNSc2ToABsr5PbFwNTqC4Q78dzV1WxehC1qVuHWP4WEzo4QkZi7WcRGVdPQUwoFsYA7iJnNpNZSzWoaEByTpNK",
+      "baseErr": null,
+      "payerBefore": 8217121835,
+      "payerAfter": 8217121835,
+      "payerDelta": 0,
+      "delegationBefore": {
+        "recordPda": "4eRsuG2jg3S11MoH33Xjgsp2Mm3fFxEjmbmp2r9itM5c",
+        "recordDataLen": 96,
+        "recordLamports": 1559040,
+        "metadataPda": "7LhsQ86LdmaFyFKLzhb9LVKWNyFbx3Y3es5ZgPr6Ywmq",
+        "metadataDataLen": 96,
+        "metadataLamports": 1559040,
+        "combinedDepositLamports": 3118080
+      },
+      "delegationAfter": {
+        "recordPda": "4eRsuG2jg3S11MoH33Xjgsp2Mm3fFxEjmbmp2r9itM5c",
+        "recordDataLen": null,
+        "recordLamports": 0,
+        "metadataPda": "7LhsQ86LdmaFyFKLzhb9LVKWNyFbx3Y3es5ZgPr6Ywmq",
+        "metadataDataLen": null,
+        "metadataLamports": 0,
+        "combinedDepositLamports": 0
+      },
+      "toyCountOnBase": "9"
+    },
+    {
+      "name": "result",
+      "at": "2026-12-18T04:55:15.988Z",
+      "passChecks": {
+        "actionRan": true,
+        "commitCap": true,
+        "exitWorked": true
+      },
+      "pass": true
+    }
+  ],
+  "tx": {
+    "commitToyWithAction": "8CHpZKvWBmLebnPFceoYft5kydBeucakdeZzmQbSA5KCKNTLdShKiJCqF7FTo5Sx17W5NMyrYepue816hoZspiK",
+    "redelegateToyForLimit": "4K5Rh1L8MHCoUbKxx3m4axCkQLmxw5dUpypvNekc6gVb2ANA1ugUc45p4rDJ9AdGtvf3atiMeKWDmmbNrp3xtPgs"
+  },
+  "versions": {
+    "base": {
+      "feature-set": 1114245175,
+      "solana-core": "4.5.0"
+    },
+    "erAs": {
+      "core": "2.1.3",
+      "solana-core": "4.2.2",
+      "feature-set": 565236538,
+      "git-commit": "v2.1.3"
+    },
+    "tee": {
+      "core": "2.1.3",
+      "solana-core": "4.2.2",
+      "feature-set": 565236538,
+      "git-commit": "v2.1.3"
+    }
+  },
+  "erEndpoint": "https://devnet-as.magicblock.app",
+  "before": {
+    "toyCountOnEr": "7",
+    "leaderboardOnBase": {
+      "highScore": "0",
+      "lastToy": "11111111111111111111111111111111",
+      "settleCount": "0"
+    },
+    "delegation": {
+      "recordPda": "4eRsuG2jg3S11MoH33Xjgsp2Mm3fFxEjmbmp2r9itM5c",
+      "recordDataLen": 96,
+      "recordLamports": 1559040,
+      "metadataPda": "7LhsQ86LdmaFyFKLzhb9LVKWNyFbx3Y3es5ZgPr6Ywmq",
+      "metadataDataLen": 96,
+      "metadataLamports": 1559040,
+      "combinedDepositLamports": 3118080
+    },
+    "payerBalance": 8220244915
+  },
+  "rawSendLatency": {
+    "sig": "fVHtWTnpvk67KrnV2L9zbuCsJ9atdGTXZuvP4qAxHmbNPSM1X8WxG87UYNACrtRbM2XdouKPPdgdH8xMGR9412U",
+    "sendRawTransactionMs": 1225,
+    "confirmedMs": 1633,
+    "slot": 1359322567,
+    "note": "sendRawTransaction returns after the ER accepts the tx; confirmedMs measured by 50ms getSignatureStatuses polling."
+  },
+  "rpcIncrementLatency": {
+    "sig": "5zndDUVVXxAuPtL3tg1CpWUAQ9hUScihN1QesR18jnVfGGMW27qmMb5zbvbdBSWTi1UpJpwe2HKwcvWbiLRj4aEN",
+    "ms": 2664
+  },
+  "toyCountBeforeAction": "9",
+  "commitWithAction": {
+    "erSig": "8CHpZKvWBmLebnPFceoYft5kydBeucakdeZzmQbSA5KCKNTLdShKiJCqF7FTo5Sx17W5NMyrYepue816hoZspiK",
+    "ms": 3492,
+    "baseSig": "4agR47cBhNA6Uy5YtMKtRXrv3WNk1krpzmZJbuBFPozdbSYhs3d3dbgCiz36rF4sP5WJ6VHWFfhbGHDgpV2Byhkb",
+    "baseErr": null
+  },
+  "baseSettlementTx": {
+    "sig": "4agR47cBhNA6Uy5YtMKtRXrv3WNk1krpzmZJbuBFPozdbSYhs3d3dbgCiz36rF4sP5WJ6VHWFfhbGHDgpV2Byhkb",
+    "slot": 534306900,
+    "err": null,
+    "version": 1,
+    "computeUnitsConsumed": 36414,
+    "settleLogs": [
+      "Program log: Instruction: SettleAction",
+      "Program log: SettleAction: toy_count=9 high_score=9 settle_count=1"
+    ],
+    "allLogs": [
+      "Program DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh invoke [1]",
+      "Program DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh consumed 1191 of 320000 compute units",
+      "Program DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh success",
+      "Program DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh invoke [1]",
+      "Program BicwpNKWVSkYtAX6NjrqfxzQbpj9d3vrLw2SH7BuoixM invoke [2]",
+      "Program log: Instruction: SettleAction",
+      "Program log: SettleAction: toy_count=9 high_score=9 settle_count=1",
+      "Program BicwpNKWVSkYtAX6NjrqfxzQbpj9d3vrLw2SH7BuoixM consumed 10711 of 295268 compute units",
+      "Program BicwpNKWVSkYtAX6NjrqfxzQbpj9d3vrLw2SH7BuoixM success",
+      "Program DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh consumed 35223 of 318809 compute units",
+      "Program DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh success"
+    ],
+    "numAccountKeys": 11
+  },
+  "afterAction": {
+    "leaderboardOnBase": {
+      "highScore": "9",
+      "lastToy": "CiYuP8ifjYTdYG2nh6k4x2U2cVegFWePaMc7huxZvjz7",
+      "settleCount": "1"
+    },
+    "baseToy": {
+      "count": "9",
+      "vrfNonce": "1"
+    },
+    "baseToyOwner": "DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh"
+  },
+  "directActionEscrow": "6GqEUavgZ6AmfWymFLyd5ZP13zR9rYJtPqRFDKzbnedc",
+  "directSettleAction": {
+    "success": false,
+    "error": "Signature verification failed.\nMissing signature for public key [`6GqEUavgZ6AmfWymFLyd5ZP13zR9rYJtPqRFDKzbnedc`]."
+  },
+  "undelegateAfterAction": {
+    "erSig": "5d2uu38AHubqGBjf1DyAQPhZcfg5KWAoVJUjW6Bf2AEwMR99tYxEs4CLzqxqq6xoaw4YBAPDrq6D5q8iAPW1Mkp",
+    "ms": 2582,
+    "baseSig": "4JjPPFMwnGPNmVwEuVahMFgWfaRQwp7DguyPNzQkW8VSnp4gDJy7Xqj97EtN9P9vA5cjjfsBUXZfdbaZ2dGUBCL8",
+    "baseErr": null,
+    "payerBefore": 8220244915,
+    "payerAfter": 8220244915,
+    "payerDelta": 0,
+    "delegationBefore": {
+      "recordPda": "4eRsuG2jg3S11MoH33Xjgsp2Mm3fFxEjmbmp2r9itM5c",
+      "recordDataLen": 96,
+      "recordLamports": 1559040,
+      "metadataPda": "7LhsQ86LdmaFyFKLzhb9LVKWNyFbx3Y3es5ZgPr6Ywmq",
+      "metadataDataLen": 96,
+      "metadataLamports": 1559040,
+      "combinedDepositLamports": 3118080
+    },
+    "delegationAfter": {
+      "recordPda": "4eRsuG2jg3S11MoH33Xjgsp2Mm3fFxEjmbmp2r9itM5c",
+      "recordDataLen": null,
+      "recordLamports": 0,
+      "metadataPda": "7LhsQ86LdmaFyFKLzhb9LVKWNyFbx3Y3es5ZgPr6Ywmq",
+      "metadataDataLen": null,
+      "metadataLamports": 0,
+      "combinedDepositLamports": 0
+    },
+    "toyCountOnBase": "9",
+    "cleanupNote": "Delegation cleanup request = 3,000,000 + 1,000,000 * max(last_commit_id - 1, 0), capped by deposit; refund = deposit - charge to rent payer."
+  },
+  "redelegate": {
+    "sig": "4K5Rh1L8MHCoUbKxx3m4axCkQLmxw5dUpypvNekc6gVb2ANA1ugUc45p4rDJ9AdGtvf3atiMeKWDmmbNrp3xtPgs",
+    "ms": 1248,
+    "payerBefore": 8220244915,
+    "payerAfter": 8217121835,
+    "payerDelta": -3123080,
+    "delegation": {
+      "recordPda": "4eRsuG2jg3S11MoH33Xjgsp2Mm3fFxEjmbmp2r9itM5c",
+      "recordDataLen": 96,
+      "recordLamports": 1559040,
+      "metadataPda": "7LhsQ86LdmaFyFKLzhb9LVKWNyFbx3Y3es5ZgPr6Ywmq",
+      "metadataDataLen": 96,
+      "metadataLamports": 1559040,
+      "combinedDepositLamports": 3118080
+    }
+  },
+  "commitLimit": {
+    "commits": [
+      {
+        "index": 1,
+        "ok": true,
+        "sig": "2gQrtwH8SpMDQXftNg719dY7b5RT8c1ov2NvVweCQ8Rxo6fatAFSxHDzW9ozGDtbtP3bZb9SRV3NYrH7g6poNKrR",
+        "ms": 3516
+      },
+      {
+        "index": 2,
+        "ok": true,
+        "sig": "3W3WFqapY68G38ZqycjjJ1FsTFzdc9z7zzucn53HQTzXvqbiMJpUUc4DGrjSHGma3qv6M3LXmaizLov6PPLCBJ9y",
+        "ms": 3500
+      },
+      {
+        "index": 3,
+        "ok": true,
+        "sig": "5FnRnNHxny1Beei4cgotMdUgwKtQSjNGwcK6PKktJBr9uRrJNmKXuLCmz48i3FoLXmwNTE3UaQizgQRAMxKgoBcG",
+        "ms": 2562
+      },
+      {
+        "index": 4,
+        "ok": true,
+        "sig": "5AfAZiTLrF3BtL98zQ2nLNSrmMeEKjNjeQPh9uBkMNnUpRW63CZ3W2Zwtv7g4gJ63LsVmUGWoypJVjrAPF5PfMqA",
+        "ms": 2476
+      },
+      {
+        "index": 5,
+        "ok": true,
+        "sig": "yc2jgKyM5djy77Tg5rAMZMMWebAs4hFCH5tAq5N2dV6MSjeAcrdd3eGK7K7BAWzy55KYHT6gexfXqikSoakJqL1",
+        "ms": 2513
+      },
+      {
+        "index": 6,
+        "ok": true,
+        "sig": "53yHFjgDJ565eFjfBTYvzcxJQmhdRbmGeYLVrf8XVBHxWTrj7Lyommaad1RVjBwqDaFCNgVh5xWDBXiL2RCKTLHj",
+        "ms": 3512
+      },
+      {
+        "index": 7,
+        "ok": true,
+        "sig": "4tjzexRiRKhnVnoLy3gaD4pVccRo3XaP9Y4AeS7QmsZXTBapwBhX9R8A3Rv1MTSepogpFKt3Ri9Hxuf223TcJiKT",
+        "ms": 2654
+      },
+      {
+        "index": 8,
+        "ok": true,
+        "sig": "58jFAiZhGdcf5tP7PMDPqpUngAdZxRPsNJpxvV745LfLxNFyzAcet1FPwrGq3JLj3KsTZXv1vnW54JZkeMLtn5Db",
+        "ms": 2412
+      },
+      {
+        "index": 9,
+        "ok": true,
+        "sig": "3dEWGjv8uzZ1WRJgmP4JgLjiEcnwzcMGYXTSGJanFftMQ7ovSCh2M87JeMPb9RK1UrvguAjab24suZtwkStZJw1p",
+        "ms": 3168
+      },
+      {
+        "index": 10,
+        "ok": true,
+        "sig": "3g51rAr4MHtuzEt44ndDPim4Z3vzBH7xiQJW3Yx8FP6qFx9c6LSKaxp8YfCknTkqXUsDRS5JbmHoz6E1fRtTHe8w",
+        "ms": 2427
+      }
+    ],
+    "numberOfAcceptedPlainCommits": 10,
+    "eleventhAttempt": {
+      "ok": false,
+      "error": "Simulation failed. \nMessage: transaction verification error: Error processing Instruction 0: custom program error: 0xa0000000. \n\nCatch the `SendTransactionError` and call `getLogs()` on it for full details."
+    },
+    "elapsedMsForAccepted": 28743
+  },
+  "undelegateAfterTenCommits": {
+    "erSig": "awJf5AcHWTqdFm4jeyafyxUqBxJwqYA48BodSbqW75dNNy96Mza1abarFSjbdtjTLQ8yJFpF1Y1BFSUkYUxUkAq",
+    "ms": 2749,
+    "baseSig": "3TDNSc2ToABsr5PbFwNTqC4Q78dzV1WxehC1qVuHWP4WEzo4QkZi7WcRGVdPQUwoFsYA7iJnNpNZSzWoaEByTpNK",
+    "baseErr": null,
+    "payerBefore": 8217121835,
+    "payerAfter": 8217121835,
+    "payerDelta": 0,
+    "delegationBefore": {
+      "recordPda": "4eRsuG2jg3S11MoH33Xjgsp2Mm3fFxEjmbmp2r9itM5c",
+      "recordDataLen": 96,
+      "recordLamports": 1559040,
+      "metadataPda": "7LhsQ86LdmaFyFKLzhb9LVKWNyFbx3Y3es5ZgPr6Ywmq",
+      "metadataDataLen": 96,
+      "metadataLamports": 1559040,
+      "combinedDepositLamports": 3118080
+    },
+    "delegationAfter": {
+      "recordPda": "4eRsuG2jg3S11MoH33Xjgsp2Mm3fFxEjmbmp2r9itM5c",
+      "recordDataLen": null,
+      "recordLamports": 0,
+      "metadataPda": "7LhsQ86LdmaFyFKLzhb9LVKWNyFbx3Y3es5ZgPr6Ywmq",
+      "metadataDataLen": null,
+      "metadataLamports": 0,
+      "combinedDepositLamports": 0
+    },
+    "toyCountOnBase": "9"
+  },
+  "notLiveTested": {
+    "feeVaultPath": "Not live-tested: needs a delegated payer PDA + validator-scoped magic_fee_vault. Docs (references/fees-and-commit-economics.md, validator 2.x): commits 1-25 no live debit; commit 26+ debits 1,000,000 lamports per committed account; Base Action 50,000 micro-lamports per CU (200k CU = 10,000 lamports); callback attach 5,000 lamports.",
+    "accountsPerDelegation": "1 data account per delegate call (+2 DLP PDAs: 96-byte delegation record, metadata ~53B + seeds; transient buffer created and closed by DLP). Multiple accounts per bundle is supported by MagicIntentBundleBuilder arrays; not live-tested here.",
+    "devnetFaucet": "Not exercised: devnet wallet already funded (~18 SOL at start). Public devnet faucet limits are out of band; use `solana airdrop`/faucet manually if balance runs low.",
+    "sessionKeys": "Supported per references/session-keys.md (SessionTokenV2, seed session_token_v2, keyspM2ss... program, gum-sdk client, session-keys crate =3.1.1). Not live-tested in Phase 0 (no session-key instruction in spike program); to be wired in Phase 2+ if UX needs it.",
+    "lamportsTopUp": "Supported per references/lamports-topup.md via SDK lamportsDelegatedTransferIx/deriveLamportsPda on base layer; 32-byte salt per request; devnet setup charge 3,000,000 lamports. Not live-tested in Phase 0."
+  },
+  "passChecks": {
+    "actionRan": true,
+    "commitCap": true,
+    "exitWorked": true
+  },
+  "pass": true
+}

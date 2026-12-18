@@ -304,7 +304,14 @@ pub mod phase0_spike {
     /// `escrow` signer pinned to the `ephemeral_balance_pda_from_payer(escrow_auth, 255)`.
     pub fn settle_action(ctx: Context<SettleAction>) -> Result<()> {
         let toy_info = ctx.accounts.toy.to_account_info();
-        require_keys_eq!(*toy_info.owner, crate::ID, SpikeError::Unauthorized);
+        // On a plain commit the account stays delegated (owner = Delegation Program) on base;
+        // after commit-and-undelegate it is owned by this program. Accept both and deserialize
+        // the committed data below (per references/magic-actions.md handler example).
+        require!(
+            *toy_info.owner == crate::ID
+                || *toy_info.owner == ephemeral_rollups_sdk::consts::DELEGATION_PROGRAM_ID,
+            SpikeError::Unauthorized
+        );
         let mut data: &[u8] = &toy_info.try_borrow_data()?;
         let toy = Toy::try_deserialize(&mut data)?;
         let leaderboard = &mut ctx.accounts.leaderboard;
