@@ -84,6 +84,19 @@
 - `finish_and_undelegate()`: marks the match `Finished`, writes winner/final ranking, scrubs every Hand, then schedules commit-and-undelegate for the scrubbed Hands and the public Match (once) with the `settle_match` Magic Action.
 - `emergency_refund` base path operates from the base Vault and a long deadline, independent of delegated Match/Hand state.
 
+## Rules package contract (Phase 1, source of truth: `packages/rules`)
+- Generic N-player (2 to 6) state machine in pure TypeScript, fixed length-6 seat arrays (`active`, `diceCount`, `timeoutStreaks`, etc.). Every reducer takes a state and returns a `Result` without mutating inputs; errors use stable `RulesErrorCode` strings.
+- Rules constants: `START_DICE = 5`, `DICE_SIDES = 6`, `TURN_SECONDS = 20`, `MAX_CONSECUTIVE_TIMEOUTS = 2`, default `feeBps = 250`, `BPS_DENOMINATOR = 10000`. `wildsEnabled` is rejected (`UNSUPPORTED_WILDS`). `split_60_30_10` requires 4+ players; third place receives the exact rounding remainder so payouts sum to net.
+- Challenge: standing bid only, never own bid, reveal validates active hand lengths against `diceCount` and inactive empty hands; bid true when `actualCount >= quantity`; loser loses one die, eliminated at 0; loser starts next round if active, else next active clockwise starts; final ranking is `[winner, ...eliminationOrder.reversed()]`.
+- Timeouts: only in round at `now >= turnDeadline`; first timeout loses one die; second consecutive timeout forfeits regardless of dice; streak resets on a successful bid or challenge, leave, or elimination. Leaving forfeits seat/stake share.
+- Canonical byte layouts (must match Rust):
+  - Hand commitment: `sha256(dice_padded[5] || round_u64_le || seat_u8 || salt[16])`, dice padded with zeros.
+  - Hand dice: `h = sha256("cupped-die-v2" || randomness[32] || round_u64_le || seat_u8 || die_index_u8)`, `die = u32_le(h[0..4]) % 6 + 1`.
+  - Hand salt: `sha256("cupped-salt-v2" || randomness[32] || round_u64_le || seat_u8)[0..16]`.
+  - Pack draw per slot `i` in `0..2`: `h = sha256(randomness[32] || "cupped-item-v2" || packType_u8 || i_u8)`, `rarityRoll = u32_le(h[0..4]) % 10000`, rarity selected by cumulative `PACK_ODDS_BPS` weights, `seed = h[4..12]`, `itemSlot = h[12] % 2` (0 Cup, 1 Dice Set).
+  - Item visual: `h = sha256("cupped-item-art-v1" || seed[8])`; adjective/noun/palette/pattern selected from curated exported tables via `u32_le` slices at offsets 0/4/8/12.
+- Golden vectors live in `packages/rules/vectors/` (`game-vectors.json`, `commitment-vectors.json`, `bot-vectors.json`, `pack-vectors.json`, `item-vectors.json`) and are replay-tested by TS. `npm run vectors` regenerates them. Rust replay is scheduled in Phase 3 per ROADMAP.
+
 ## Ownership layer
 
 > Asset standard: the agent chooses after checking the docs and the Dev Skill for what works with delegation and the ER. Leading candidates are Metaplex Core assets (one account per item, cheap) or SPL tokens with 0 decimals. Record the choice in `DECISIONS.md`.

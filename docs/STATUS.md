@@ -1,9 +1,37 @@
 # STATUS
 
-Last updated: 2026-12-18 (Phase 0 spikes A-F complete — awaiting human checkpoint)
+Last updated: 2026-12-19 (Phase 1 rules package COMPLETE; continuing to Phase 2)
 
 ## Current phase
-Phase 0: tool check DONE; risk spikes A-F COMPLETE (all PASS; see `docs/PHASE0_SPIKES.md`). **M0 achieved.** Checkpoint a: waiting for human go-ahead before Phase 1.
+Phase 1: **COMPLETE** (all unit tests, vector replays and 100,000-draw pack simulations per pack type green). Proceeding to Phase 2 (base-layer program) under the standing instruction to continue until M1 checkpoint.
+
+## Done (Phase 1)
+- `packages/rules`: pure TypeScript rules package (strict mode, workspace `@cupped/rules`):
+  - `src/constants.ts`, `errors.ts`, `types.ts`, `bytes.ts`, `sha256.ts` (pure SHA-256 verified against `node:crypto`).
+  - `src/bids.ts` and `src/game.ts`: 2–6 player state machine (`createGameState`, `startRound`, `applyBid`, `applyChallenge`, `applyTimeout`, `applyLeave`, `computePayout`) with stable error codes, immutable `Result` reducers, fixed length-6 seat arrays, challenge/reveal validation, elimination ranking, consecutive-timeout forfeit and reset, leave forfeiture, winner-takes-all and 60/30/10 split payouts with exact remainder.
+  - `src/commitment.ts`: canonical hand commitment, dice derivation and salt derivation (domain-separated).
+  - `src/bot.ts`: exact binomial tail (`chanceAtLeast`) and conditioned `probabilityBidTrue` / `probabilityBidFalse` / `challengeWinProbability`.
+  - `src/packOdds.ts`: frozen `PACK_ODDS_BPS` tables for Standard/Premium/Bot Bounty (slot 2 guaranteed Rare+) and deterministic `drawPack`.
+  - `src/itemGenerator.ts`: deterministic curated name/palette/pattern visual from 8-byte seed (no float math).
+  - `test/*.test.ts`: 48 tests across sha256, bids, game rules, commitment, bot, pack odds, item generator and vector replay.
+  - `scripts/export-vectors.ts` + `scripts/replay.ts` + `vectors/*.json`: exported golden vectors (5 game scenarios / 42 steps / 35 error cases, 3 fixed + 6 derived commitments, 8 bot cases, 12 pack draws, 20 item visuals) and replay tests.
+- Root scripts: `npm run vectors`, `npm run test:rules`, `npm run typecheck`, `npm run build`; `Makefile` `vectors` target; workspace lock updated.
+- Decisions and canonical layouts recorded in `docs/DECISIONS.md` and `docs/ARCHITECTURE.md` (rules package contract). Note: switched pack rarity roll from `u16` to `u32` modulo 10000 after a 100k-draw test exposed a real bias (72.48% vs 70.00% Common); `u32` removes the measurable skew.
+- Deferred by roadmap: Rust mirror and replay of these exact JSON vectors lands in Phase 3 before ER instructions (ROADMAP Phase 3 acceptance explicitly includes "Rust matches TS vectors").
+
+## Phase 1 evidence
+- `npm run test:rules` -> 48 tests, 48 pass, 0 fail (includes `100,000 simulated pack draws per type match the published odds within tolerance`: 100,000 deterministic draws × 3 pack types × 3 slots, 5-sigma tolerance, passed).
+- `npm run vectors` -> wrote 5 vector files under `packages/rules/vectors/`.
+- `npm run typecheck` -> clean (`@cupped/rules` tsconfig strict + root scripts).
+- `npm run build` -> clean (`packages/rules/dist` ignored by git).
+- Implementation commit: `0db3803 feat(rules): implement Phase 1 rules package, tests and JSON vectors` (+ this phase-completion commit).
+- Mocked/faked in Phase 1: none (pure deterministic rules and simulations; no network or chain calls).
+
+## Phase 0 summary (historically below; all still valid)
+Last updated: 2026-12-18 (Phase 0 spikes A-F complete — checkpoint passed by human approval to start Phase 1)
+
+## Previous current phase (Phase 0)
+Phase 0: tool check DONE; risk spikes A-F COMPLETE (all PASS; see `docs/PHASE0_SPIKES.md`). **M0 achieved.** Human approved starting Phase 1.
 
 ## Done
 - Step 0 tool check: MagicBlock Dev Skill verified present (v0.5.3, commit `96cf2c4...`,
@@ -64,7 +92,7 @@ Phase 0: tool check DONE; risk spikes A-F COMPLETE (all PASS; see `docs/PHASE0_S
 - (nothing yet)
 
 ## Next step
-Phase 0 complete locally. Report to human and STOP for explicit go-ahead before Phase 1 (AGENTS.md rule 2b checkpoint a).
+Phase 1 complete and committed locally (`phase 1: rules package complete`). Start Phase 2: base-layer Anchor program (Config, create, join, cancel, Vault accounting, settlement, emergency refund, seat arrays sized 6) with Anchor tests for payout/fee invariants and failure cases. Keep committing per task; no push without explicit approval.
 
 ## Phase 0 final summary (checkpoint a)
 - All six spikes A-F PASS on devnet (evidence in `spikes/phase0/evidence/` and `docs/PHASE0_SPIKES.md`).
