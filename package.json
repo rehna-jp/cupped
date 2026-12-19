@@ -1,0 +1,27 @@
+{
+  "name": "cupped",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc --noEmit -p tsconfig.json",
+    "test": "npm run test:rules",
+    "test:rules": "npm run test --workspace @cupped/rules",
+    "test:program": "echo 'test:program: program scaffold arrives in Phase 2' >&2 && exit 1",
+    "dev:web": "echo 'dev:web: web client scaffold arrives in Phase 4' >&2 && exit 1",
+    "dev:bot": "echo 'dev:bot: bot service scaffold arrives in Phase 5' >&2 && exit 1",
+    "deploy:devnet": "echo 'deploy:devnet: Cupped program arrives in Phase 2' >&2 && exit 1",
+    "e2e": "echo 'e2e: arrives once web client and program exist' >&2 && exit 1",
+    "budget:devnet": "tsx scripts/devnet-budget.ts",
+    "topup:devnet": "tsx scripts/topup-devnet.ts"
+  },
+  "devDependencies": {
+    "@solana/web3.js": "^1.98.4",
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}
