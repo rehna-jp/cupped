@@ -15,6 +15,8 @@ use anchor_lang::prelude::*;
 use anchor_lang::system_program::{self, Transfer as SystemTransfer};
 use anchor_lang::{AccountDeserialize, AccountSerialize};
 
+pub mod rules;
+
 declare_id!("G6vasp6BiBnCAeMSeZaCp6icRRA6jefhHh3rcsVaKpRS");
 
 pub const MAX_SEATS: usize = 6;
