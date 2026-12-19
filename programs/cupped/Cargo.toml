@@ -1,0 +1,23 @@
+[package]
+name = "cupped"
+version = "0.1.0"
+description = "Cupped: Liar's Dice with real stakes on Solana and MagicBlock Private ER"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "cupped"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build"]
+# Test-only instructions for Anchor integration tests (local validator builds only).
+test-harness = []
+
+[dependencies]
+# Same Anchor line as Phase 0 (ephemeral-rollups-sdk 0.18.2 anchor-compat range >=0.28,<1.0).
+anchor-lang = "=0.32.3"

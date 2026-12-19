@@ -32,9 +32,9 @@ export const DEFAULT_TARGET_MAIN_SOL = 12;
 
 // Account sizes used for rent estimates (bytes). Matching planned program layouts/SPL.
 export const ACCOUNT_SIZES = {
-  match: 900, // conservative; planned Match with 6-seat arrays
+  match: 900, // conservative; actual Phase 2 Match is 8 + 527 = 535 bytes
   hand: 85, // 8 discriminator + Hand::SIZE (32+5+16+8+8+8)
-  vault: 120,
+  vault: 275, // 8 discriminator + Vault::SIZE (267) in Phase 2 layout
   packDraw: 225, // 8 discriminator + PackDraw::SIZE (217)
   splMint: 82,
   splTokenAccount: 165,

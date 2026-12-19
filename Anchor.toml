@@ -1,0 +1,25 @@
+[toolchain]
+anchor_version = "0.32.1"
+
+[features]
+resolution = true
+skip-lint = false
+
+[programs.localnet]
+cupped = "G6vasp6BiBnCAeMSeZaCp6icRRA6jefhHh3rcsVaKpRS"
+
+[programs.devnet]
+cupped = "G6vasp6BiBnCAeMSeZaCp6icRRA6jefhHh3rcsVaKpRS"
+
+[registry]
+url = "https://api.apr.dev"
+
+[provider]
+cluster = "Localnet"
+wallet = "~/.config/solana/id.json"
+
+[workspace]
+members = ["programs/cupped"]
+
+[scripts]
+test = "./node_modules/.bin/tsx tests/cupped.ts"
