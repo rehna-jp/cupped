@@ -1,0 +1,35 @@
+{
+  "experiment": "tee-public-read",
+  "date": "2026-12-19T02:48:03.181Z",
+  "teeRpc": "https://devnet-tee.magicblock.app",
+  "teeWs": "wss://devnet-tee.magicblock.app",
+  "accounts": {
+    "publicRoll": "AVMW48kpv4YD8fBuw1z2f2m1kW4ZWh7scW83FsUD4QNF",
+    "privateHand": "dWjnpkqMSec5tb5te7mwDLRkYjkVTazQNADpBMtr8QB"
+  },
+  "checks": {
+    "unauthGetAccountInfo": {
+      "publicRoll": {
+        "httpStatus": 200,
+        "hasValue": true,
+        "owner": "BicwpNKWVSkYtAX6NjrqfxzQbpj9d3vrLw2SH7BuoixM",
+        "dataBase64Prefix": "/wefv1d9EKYJWoihygBWPDxFO7J+lyA267leYQprjhsaiIjthp5LlHLZEGzhaLz1",
+        "dataLength": 120
+      },
+      "privateHand": {
+        "httpStatus": 200,
+        "hasValue": false,
+        "value": null
+      }
+    },
+    "unauthWsAccountSubscribe": {
+      "ok": true,
+      "response": {
+        "jsonrpc": "2.0",
+        "result": 63306,
+        "id": 1
+      }
+    }
+  },
+  "pass": true
+}

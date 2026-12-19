@@ -44,6 +44,8 @@ export {
 };
 
 export const SCRIPTS_DIR = path.dirname(fileURLToPath(import.meta.url));
+export const bs58: { encode: (buf: Uint8Array) => string; decode: (s: string) => Uint8Array } =
+  anchor.utils.bytes.bs58;
 export const SPIKE_DIR = path.resolve(SCRIPTS_DIR, "..");
 export const REPO_ROOT = path.resolve(SPIKE_DIR, "..", "..");
 export const EVIDENCE_DIR = path.join(SPIKE_DIR, "evidence");

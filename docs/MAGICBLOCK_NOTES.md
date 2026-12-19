@@ -17,10 +17,19 @@ Last updated: 2026-12-18 (Phase 0 spikes A-F verified)
 |---|---|
 | Node | v24.20.0 |
 | npm / pnpm / yarn | npm 11.x (bundled), pnpm + yarn on PATH |
-| Solana CLI (active) | 2.1.0 (Agave) |
+| Solana CLI (active) | 2.1.0 (Agave); build must use Agave 4.4.2 `cargo-build-sbf` — see SBPFv3 build note below |
 | Anchor CLI (active) | 0.31.1 (avm also has 0.32.1 installed) |
 | Rust / Cargo | rustc 1.98.0 / cargo 1.98.0 |
-| Devnet wallet | `~/.config/solana/id.json` (18.31 SOL on devnet, pubkey in local `.env`, never committed) |
+| Devnet wallet | `~/.config/solana/id.json` (funded devnet wallet, pubkey in local `.env`, never committed) |
+
+## SBPFv3 / Agave 4.4.2 build note (keep)
+
+Devnet reports `solana-core 4.5.0` and **only accepts SBPFv3 binaries**. Build Anchor programs with
+**Agave 4.4.2** `cargo-build-sbf` (platform-tools **v1.57**, default `--arch v3`). Building with the
+Solana 2.3 CLI / platform-tools v1.56 produces v0/v1/v2 SBPF and deployment fails with
+`Detected sbpf_version required by the executable which are not enabled`. Do not use the active
+Solana 2.1/2.3 CLI's `cargo build-sbf` for deployable artifacts; use the Agave 4.4.2 toolchain that
+was used for the Phase 0 spikes. (Verified in Phase 0 Spike A, see `docs/PHASE0_SPIKES.md`.)
 
 ## Package versions observed (2026-12-18)
 
@@ -131,12 +140,12 @@ Last updated: 2026-12-18 (Phase 0 spikes A-F verified)
    - ER-local `EphemeralPermission` (PDA `[b"permission:", account]` under `ACLseoPoyC3cBqoUtkbjZ4aDrkurZW86v19pXz2XQnp1`) is created on the TEE by the delegated PDA via `CreateEphemeralPermissionCpi`; starts public (`is_private=false`), opponent token could read it. `UpdateEphemeralPermissionCpi` with `is_private=true` and member `{pubkey: owner, flags: TX_LOGS_FLAG|TX_MESSAGE_FLAG|TX_BALANCES_FLAG}` restricts reads.
    - Enforcement is query filtering: owner-auth `getAccountInfo` returns the Hand; a different wallet's valid token and unauthenticated `getAccountInfo` both return HTTP 200 `result.value = null` (no explicit error). Anchor fetch fails with "Account does not exist or has no data".
    - No base-layer permission account exists in this flow (ER-local only); base Hand account stays at its pre-delegation plaintext (zeros) while on TEE.
-   - Risk: committing/undelegating a Hand holding dice would write plaintext dice/salt to base; keep hands delegated on TEE and never commit them (scrub/close or per-match lifecycle).
+   - Risk: committing/undelegating a Hand holding dice would write plaintext dice/salt to base; keep hands delegated on TEE and never commit them with plaintext. **Approved lifecycle:** inside the TEE scrub dice/salt/round/nonces to zeros, then `commit_and_undelegate` the zeroed Hand; test asserts base Hand is zeroed after settlement. No per-round commits; single terminal commit at match end.
 2. Can a VRF callback write to a permissioned account directly? -> **YES, verified Spike D (2026-12-18).**
    - On the TEE, `request_hand_roll` from the owner-auth connection requested VRF from the delegated ephemeral queue; the VRF callback (scoped VRF identity `315kwngF...`) wrote dice/salt directly into the private Hand (permissioned, owner-only) and updated the public PublicRoll commitment. Latency: 3040 ms from request start, 707 ms after request confirm.
    - Opponent/unauth reads of Hand stayed null; PublicRoll was public to all.
    - TEE hides callback tx from `getSignaturesForAddress` for Hand/Roll/VRF identity; proof is state + commitment. Unauthenticated `getTransaction` returns redacted tx (0 keys, no logs).
-   - Production caveat: never commit/undelegate a private Hand holding dice (would write plaintext to base). Only commit public accounts (e.g. PublicRoll).
+   - Production caveat: never commit/undelegate a private Hand holding dice (would write plaintext to base). Only commit public accounts (e.g. PublicRoll), or scrub a Hand to zeros inside the TEE first and then undelegate it (approved lifecycle; test base Hand is zeroed after settlement).
 3. Timeout mechanism (client `claim_timeout`, crank, scheduled tasks) -> **recommend client-triggered `claim_timeout` for Phase 1-2; Hydra crank supported for automation (not live-tested).** Skill `references/cranks.md`: Hydra ephemeral program `eHyd5BU8QffvHi4GnXwxrK4WpS7pM2x9UGKHBWii7mf`, `require_hydra_crank` + instructions sysvar, sponsor-bound crank PDA `[b"crank", sponsor, seed]`; legacy Magic cranks deprecated. Scheduled tasks via MagicBlock are not used in this project; client `claim_timeout` is simplest and trustless if the program validates move clock/timeout, and any player or backend bot can submit it.
 4. Commit/undelegate latency; Magic Actions support "paid instantly" -> **verified Spike E (2026-12-18).**
    - ER tx latency: raw `sendRawTransaction` ~1.2 s, confirmation polled ~1.6 s; Anchor `.rpc()` ~2.4-2.7 s (public ER) / ~2.2-2.9 s (TEE). Commit-with-action ER `.rpc()` 3.5 s; base settlement confirmed via `GetCommitmentSignature` + base `getSignatureStatus`. `commit_and_undelegate` ER `.rpc()` 2.6-2.75 s. VRF callback after request confirm ~707 ms (TEE, Spike D) / ~368 ms (public ER, Spike B).
@@ -144,7 +153,10 @@ Last updated: 2026-12-18 (Phase 0 spikes A-F verified)
    - Failure semantics reproduced: an action error (`Unauthorized`, because base account owner was still Delegation Program on plain commit) reverted the base tx; committor retried commit-only and dropped the action. Always observe base effect and reconcile; accept both program and Delegation Program owners for committed-but-still-delegated accounts.
    - Economics (validator 2.1.3): plain commits 1-10 succeed, 11th fails `0xa0000000` at scheduling; commit-and-undelegate exempt. Delegation deposit = 3,118,080 lamports (record + metadata 1,559,040 each); undelegate cleanup charge `3,000,000 + 1,000,000*max(last_commit_id-1,0)` capped by deposit -> after 2+ commits entire deposit consumed (payer refund 0). Re-delegate payer delta -3,123,080 lamports.
 5. Session keys with ER transactions -> **supported by docs + SDK/crate, not live-tested in Phase 0.** Skill `references/session-keys.md`: SessionTokenV2, seed `session_token_v2`, client `@magicblock-labs/gum-sdk`, program `session-keys = "=3.1.1"`, app must validate token expiry/target program/instruction limits; SPL token delegate approval is separate. Spike program has no session instruction; defer to Phase 2+ if UX needs fewer wallet prompts.
-6. Spectator subscription to public ER state -> **not live-tested yet; recommended approach from docs: direct ER RPC polling/subscription + public base commits.** On TEE, non-member reads of private Hand return `value: null`, while public PublicRoll is readable by any authenticated or unauthenticated client. For spectators in Phase 6, read public PublicRoll/match accounts from the ER (or base after commit); TEE blocks `getTransaction` logs without auth (redacted: 0 keys/no logs), so do not rely on TEE tx logs for public feed. Verify WebSocket `accountSubscribe` support on devnet-as during Phase 6.
+6. Spectator subscription to public ER state -> **public TEE accounts are readable without auth; unauth WS subscription works (verified Phase 1, 2026-12-19).**
+   - `experiments/tee-public-read.ts` + `experiments/evidence/tee-public-read.json`: on `https://devnet-tee.magicblock.app`, unauthenticated `getAccountInfo(PublicRoll)` returned HTTP 200 with owner/data (120 bytes); unauthenticated `getAccountInfo(Hand)` returned `value: null`; unauthenticated WebSocket `accountSubscribe` on PublicRoll returned a subscription id (accepted).
+   - Therefore the future public `Match` account (no EphemeralPermission, like PublicRoll) is expected to be readable by spectators without auth. The indexer mirrors public accounts via unauth RPC/WS and joins base settlement txs. TEE `getTransaction` logs are still redacted without auth (Phase 0 Spike D), so do not rely on ER tx logs for the public feed. If the TEE later blocks unauth public reads, use the authenticated relay fallback documented in `ARCHITECTURE.md` (service token, public accounts only, never Hand permission).
+   - WebSocket vs polling latency (Phase 1, `experiments/ws-vs-poll.ts`, evidence `experiments/evidence/ws-vs-poll.json`, devnet-as, 6 ER txs): median confirmed notification via WS `signatureSubscribe` ~370 ms and `accountSubscribe` ~369 ms vs ~981 ms for 25 ms `getSignatureStatuses` polling; WS beat polling in all 6 samples (send return avg ~567 ms). Use one persistent WS connection + optimistic UI; keep polling as fallback. Copy should say "gasless, near-instant" and avoid numeric latency claims.
 7. Cleanest asset standard for minting at settlement and marketplace escrow -> **SPL Token, 0 decimals, supply 1 per item** (verified Spike F).
    - One PDA mint per (draw, index) with PDA mint authority; claim_pack creates mint + owner ATA + mints 1; status guard makes claim idempotent (second claim fails 6006, mints nothing).
    - Wallet visibility via standard SPL token accounts; Solana FM HTTP 200; explorer.solana.com rate-limited automated fetch (429).

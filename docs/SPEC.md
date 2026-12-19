@@ -19,7 +19,7 @@ The v11 theme is Entertainment Finance: users trade, collect, compete and win as
 
 ## Why it needs MagicBlock
 - **Private ER:** hidden hands, impossible on a public chain.
-- **Ephemeral Rollup:** bids land in milliseconds, so the game feels like a live app, with zero-fee moves.
+- **Ephemeral Rollup:** bids land gasless and near-instant on the TEE, so the game feels like a live app with zero-fee moves and optimistic UI, with one base-layer settlement at match end.
 - **VRF:** dice and pack draws no one can rig, including us.
 - **Base layer:** real stake escrow, settlement and asset ownership.
 

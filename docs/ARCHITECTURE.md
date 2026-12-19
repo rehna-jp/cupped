@@ -1,6 +1,6 @@
 # ARCHITECTURE: How Cupped is built
 
-> The MagicBlock-specific mechanics below are the intended design, written from general knowledge. Phase 0 must verify each one against current docs. Where reality differs, update this file and log it in `DECISIONS.md`.
+> The MagicBlock mechanics below were verified in Phase 0 (see `docs/PHASE0_SPIKES.md` and `docs/MAGICBLOCK_NOTES.md`). Where reality differs, this file and `docs/DECISIONS.md` are updated.
 
 ## System diagram
 ```
@@ -26,7 +26,7 @@
 3. **VRF.** Requested inside the ER at the start of each round. The callback writes dice into Hand accounts and commitments into Match.
 4. **Web app (Next.js or Vite, React, TypeScript).** Lobby, table, bot challenge, spectator, replay, fairness, share cards.
 5. **Bot service (Node, TypeScript).** Runs many bot identities, each a keypair plus a strategy module. Reads only its own Hand.
-6. **Indexer + API.** Subscribes to public state and transactions, stores an event log (Postgres or SQLite), serves the lobby, history, replay, fairness data and bot profiles. Also generates share images.
+6. **Indexer + API.** Subscribes to public state and transactions, stores an event log (Postgres or SQLite), serves the lobby, history, replay, fairness data and bot profiles. Also generates share images. **Verified in Phase 1:** public accounts delegated to the TEE (for example the public `Match`, analogous to the Phase 0 public `PublicRoll`) are readable without an auth token, and unauthenticated WebSocket `accountSubscribe` is accepted on the TEE (`experiments/evidence/tee-public-read.json`). The indexer reads public TEE accounts via unauthenticated RPC/WebSocket plus base-layer settlement transactions. Fallback only if the TEE later blocks public reads: run the indexer as an authenticated relay holding a service TEE token and fanning public-only account state out to spectators; it must never hold Hand access/permission.
 7. **Shared rules package.** Pure TS functions and JSON test vectors used by client, bot, indexer and tests, mirrored in Rust.
 
 ## On-chain accounts
@@ -51,13 +51,23 @@
 ### Status enum
 `Open, Funded, Delegated, AwaitingRoll, InRound, Revealing, Finished, Settled, Cancelled`.
 
+### Hand lifecycle and settlement policy (approved decision)
+- Each `Hand` is delegated to the TEE and has an ER-local `EphemeralPermission` making it readable only by its owner. It is never plain-committed while it holds dice or salt.
+- **No per-round commits.** During the match all game state (Match and Hands) lives on the TEE. Bids, challenges, VRF callbacks and reveal updates are gasless ER transactions. There is one commit per match, at match end, not after every bid or round. This stays well inside the 10 commit-per-delegation cap.
+- **Settlement sequence (inside the TEE):**
+  1. Final round resolves and the winner/ranking is written to the public `Match` (public reveal data from a challenge may be written at challenge time because it is already public at reveal).
+  2. For every seat, `scrub_hand` sets `dice = [0;5]`, `salt = [0;16]`, `round = 0` (and clears pending VRF nonces) **inside the TEE while the account is still private**.
+  3. `commit_and_undelegate` the scrubbed Hand accounts, then `commit_and_undelegate` the public `Match` once with a post-commit Magic Action `settle_match` (payout + pack grant). Hand undelegation writes only the zeroed state to base; tests must assert the base-layer Hand account has zero dice/salt and contains no dice/salt byte sequences after settlement. Never call commit on a Hand before scrubbing.
+  4. `settle_match` is idempotent and checks whether the base account owner is the program or still the Delegation Program (see Phase 0 Spike E); the indexer/UI reconciles base payout effects, not just ER signatures.
+- **Failure trade-off:** because there are no intermediate commits, an ER outage mid-match loses only live match state, not funds. Stakes stay in the base `Vault`; `emergency_refund` on base (after a long deadline) returns stakes without reading delegated Match/Hand accounts. The emergency path must be tested in Phase 2/3.
+
 ## Instructions
 
 **Base layer**
 - `initialize_config`
 - `create_match(stake, max_players)`; `join_match`; `cancel_match` (while Open, refund)
 - `start_match`: delegates Match and all Hand accounts to the ER. Requires at least 2 seated.
-- `settle_match`: after undelegation, pays out per `payout_mode`, minus fee. Idempotent guard so it runs once.
+- `settle_match`: after undelegation, pays out per `payout_mode`, minus fee. Idempotent guard so it runs once. Invoked as a Magic Action attached to the single terminal Match commit; handler accepts both program and Delegation Program base owners and is idempotent.
 - `emergency_refund`: if a match is stuck past a long deadline, refunds stakes pro rata.
 - `register_bot`, `update_bot_profile` (called from settlement)
 - `fund_bet_vault`, `settle_bets`
@@ -70,7 +80,9 @@
 - `leave_match()`: forfeits the seat.
 - `place_bet(market, choice, amount)`: spectators only, caps enforced, market must be open.
 - `resolve_markets()`
-- `finish_and_undelegate()`
+- `scrub_hand()`: inside the TEE, zeroes `dice` and `salt` (and round/nonce fields) on a Hand before terminal undelegation.
+- `finish_and_undelegate()`: marks the match `Finished`, writes winner/final ranking, scrubs every Hand, then schedules commit-and-undelegate for the scrubbed Hands and the public Match (once) with the `settle_match` Magic Action.
+- `emergency_refund` base path operates from the base Vault and a long deadline, independent of delegated Match/Hand state.
 
 ## Ownership layer
 
@@ -97,7 +109,9 @@
 ### Flow notes
 - **Where each step runs:** the pack draw can use the same VRF path as dice. Minting and marketplace actions happen on the base layer, because asset ownership lives there. Verify in Phase 0 (Spike F).
 - **Magic Actions:** the Dev Skill describes scheduling base-layer instructions that run atomically after an ER commit. Use this to chain `settle_match` and `grant_pack` to the final commit, so "paid the moment the round ends" is literally true. Confirm the exact API in Phase 0.
-- **Commit limits:** the skill and docs mention limits and fees on frequent commits. Design the match so the ER commits only at meaningful points (match end, plus occasional checkpoints), not after every bid. Confirm the numbers in Phase 0.
+- **Commit limits:** verified in Phase 0: 10 plain commits per delegation without a fee vault, commit 11 fails `0xA0000000`, commit-and-undelegate is exempt, and undelegation after 2+ commits consumes the ~3.12M lamport deposit. Policy: **commit only once at match end** (Match commit-and-undelegate + scrubbed Hand undelegation), no per-round or per-bid commits. Do not run the match on plain commits.
+- **Settlement wording and latency:** no numeric latency claims in copy; use **"gasless, near-instant"**. Phase 0/1 measurements show raw ER transactions are dominated by network RTT (~0.4–2.7 s on devnet on 2026-12-18/19), so the UI must be optimistic: show the player's bid/challenge immediately, reconcile on WebSocket confirmation, and roll back with a clear message on failure. Phase 1 experiment (`experiments/evidence/ws-vs-poll.json`): on devnet-as, WebSocket `signatureSubscribe`/`accountSubscribe` confirmed notifications in median ~0.37 s vs ~0.98 s for 25 ms `getSignatureStatuses` polling; WebSocket beat polling in every sample. Use one persistent WebSocket connection + optimistic UI; keep polling as a fallback.
+- **Indexer/public reads:** public accounts on the TEE are readable with no auth token, and unauthenticated `accountSubscribe` is accepted (verified on the public PublicRoll). TEE transaction logs remain redacted without auth, so the indexer mirrors public account state snapshots/diffs plus base settlement transactions rather than relying on ER logs. If the TEE ever blocks unauthenticated public reads, switch to the documented authenticated relay fallback (service token, public accounts only, never Hand permission).
 
 ### Ownership invariants (each needs a test)
 - A `PackDraw` mints exactly once, only to its owner.
@@ -115,6 +129,9 @@
 5. **Bots are ordinary players.** Same instructions, same permissions. No special backdoor, which keeps the privacy claim honest.
 6. **Indexer is non-authoritative.** It only mirrors public state for UX. Money and rules live on-chain.
 7. **Fallback hand privacy.** If Private ER cannot restrict reads on devnet in time, fall back to commit-reveal: players commit `hash(dice || salt)` seeded by VRF output delivered via an encrypted channel. State this limitation openly if used.
+8. **Scrub-before-undelegate Hand lifecycle.** Hidden dice and salt are zeroed inside the TEE before Hand undelegation; a Hand is never committed with plaintext dice/salt. The base-layer Hand is all zeros after settlement and a dedicated test asserts this.
+9. **One terminal commit per match, optimistic UI.** No per-round commits. Live moves are gasless ER transactions; one commit at match end triggers settlement. The UI updates optimistically and confirms via WebSocket, falling back to polling. Copy says "gasless, near-instant".
+10. **Unauthenticated public TEE reads for spectators.** Public Match/PublicRoll accounts and unauthenticated account subscriptions are readable on the TEE; the indexer uses these, with an authenticated public-only relay as documented fallback.
 
 ## Invariants (must each have a test)
 - Vault balance equals `players * stake` until settlement. Payout plus fee equals vault.
@@ -122,6 +139,8 @@
 - `dice_count[i] <= start_dice` and never underflows.
 - Hand accounts unreadable by anyone except the owner while live.
 - Every revealed hand matches its commitment.
+- Base-layer Hand account after settlement has `dice = [0;5]`, `salt = [0;16]`, `round = 0`, and none of the hidden dice/salt bytes appear in the base account data (dedicated test required in Phase 3).
+- No hidden dice or salt appear in any public account, event, log, API response, analytics call or client payload before reveal.
 - `settle_match` and `settle_bets` execute at most once.
 - Eliminated seats never act and never hold the turn.
 - Bettors cannot be players in the same match.
@@ -132,6 +151,7 @@
 - `/t/:id` table. `/watch/:id` spectator. `/m/:id` replay. `/m/:id/fairness`. `/bots/:name` profile.
 - `/packs` buy and open packs. `/collection` owned items and equip. `/market` listings, floor prices, recent sales.
 - Rendering comes from account subscriptions. The client never trusts local state.
+- Optimistic UI for bids/challenges with a single persistent WebSocket subscription to the ER; reconcile on confirmation and roll back on error. Polling is a fallback. Copy uses "gasless, near-instant" with no numeric latency claims.
 - One-click play: a session or burner keypair funded from a faucet, with the full wallet flow as the main path.
 
 ## Bot strategy module
@@ -143,3 +163,5 @@
 
 ## Indexer event log
 Append-only rows: `match_created, joined, started, roll_committed, bid, challenge, reveal, timeout, eliminated, finished, settled, bet_placed, bet_settled`. Public data only. This table drives replay, fairness, bot profiles and share cards.
+
+**TEE observability (verified Phase 1):** public accounts on the TEE can be read without auth and unauthenticated WebSocket `accountSubscribe` is accepted (`experiments/evidence/tee-public-read.json`). Unauthenticated `getTransaction` on the TEE is redacted (0 keys, no logs), so the indexer does not depend on ER transaction logs: it subscribes to public accounts (e.g. `Match`, `PublicRoll`) via unauthenticated RPC/WebSocket, records public state snapshots/diffs (bid, challenge, reveal public fields), and joins them with base-layer settlement transactions and commitments. **Authenticated relay fallback:** if the TEE later blocks unauthenticated public reads, the indexer service authenticates with its own service token and relays public-only account data to spectators; it must never be granted Hand read permission or hold player keys, and must still strip/ignore private fields. Spectator network inspection must show no hidden dice before reveal.

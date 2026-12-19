@@ -80,7 +80,7 @@ If the deadline is at risk, the human may approve cutting, in this order: item s
 |---|---|
 | Private ER unavailable or unclear on devnet | Phase 0 spikes, commit-reveal fallback |
 | Asset minting or standard conflicts with the ER flow | Spike F, mint on the base layer after commit |
-| Commit limits or fees on frequent ER commits | Commit only at checkpoints and match end, confirm limits in Phase 0 |
+| Commit limits or fees on frequent ER commits | Commit only once at match end (no per-round commits), scrub Hands before undelegation; confirmed in Phase 0 and approved in Phase 1 |
 | VRF latency makes rounds or pack reveals feel slow | Pre-roll next round during the reveal animation, shuffle and rip animations hide latency |
 | Demo-day RPC or ER outage | Backup video, local validator script, `emergency_refund` |
 | Bot out of devnet SOL | Bankroll guard plus a faucet top-up script |
