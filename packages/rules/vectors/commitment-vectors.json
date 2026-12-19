@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 1,
+  "description": "Hand commitment = sha256(dice_padded[5] || round_u64_le || seat_u8 || salt[16]). Dice derivation: sha256('cupped-die-v2' || randomness[32] || round_u64_le || seat_u8 || die_index_u8), die = u32_le(h[0..4]) % 6 + 1. Salt derivation: sha256('cupped-salt-v2' || randomness[32] || round_u64_le || seat_u8)[0..16].",
+  "domains": {
+    "handDice": "cupped-die-v2",
+    "handSalt": "cupped-salt-v2",
+    "item": "cupped-item-v2",
+    "itemArt": "cupped-item-art-v1"
+  },
+  "randomnessBytes": 32,
+  "saltBytes": 16,
+  "fixed": [
+    {
+      "name": "fixed-full-hand",
+      "dice": [
+        2,
+        5,
+        1,
+        6,
+        3
+      ],
+      "round": 7,
+      "seat": 4,
+      "saltHex": "00112233445566778899aabbccddeeff",
+      "commitmentHex": "741f6dc934bf8434bf6725d5178d3b23ee947186eda3f8452464c9f9535ac261"
+    },
+    {
+      "name": "fixed-short-hand",
+      "dice": [
+        6,
+        1
+      ],
+      "round": 1,
+      "seat": 0,
+      "saltHex": "ffeeddccbbaa99887766554433221100",
+      "commitmentHex": "00742696e57d91d75c408c22eb79244497952a5dfd9889b4d7ead1df9fb53dc6"
+    },
+    {
+      "name": "fixed-empty-hand",
+      "dice": [],
+      "round": 0,
+      "seat": 0,
+      "saltHex": "00000000000000000000000000000000",
+      "commitmentHex": "0679246d6c4216de0daa08e5523fb2674db2b6599c3b72ff946b488a15290b62"
+    }
+  ],
+  "derived": [
+    {
+      "name": "derived-0",
+      "randomness": "aef41dab9365cd3213bd4205d87811a329c2e5cf09de92d3431cb854c1daa080",
+      "round": 1,
+      "seat": 0,
+      "diceCount": 5,
+      "dice": [
+        2,
+        4,
+        3,
+        1,
+        5
+      ],
+      "saltHex": "5787473c9386a506196fbe082088abf6",
+      "commitmentHex": "7e3e3f1f12c41ac8f6734279f718201e63eb4baa076a9a59c9c5cee90e8bac5d"
+    },
+    {
+      "name": "derived-1",
+      "randomness": "bae73cc81c076924989f7f4aaa4bacd1d46fe0aa9b83c1fbbce2f33e30a6da6a",
+      "round": 1,
+      "seat": 1,
+      "diceCount": 5,
+      "dice": [
+        3,
+        5,
+        2,
+        5,
+        2
+      ],
+      "saltHex": "226423453edb20bca68c39445b44842f",
+      "commitmentHex": "3606a00464c9e930c6be239d7bdbf3fac4ad301ebe593cd77bbf48caa9968855"
+    },
+    {
+      "name": "derived-2",
+      "randomness": "d8cfd7003ef9bb319a292d46f50f8158ec039a7346b41086784d37bfbec11e1f",
+      "round": 2,
+      "seat": 1,
+      "diceCount": 4,
+      "dice": [
+        4,
+        1,
+        4,
+        4
+      ],
+      "saltHex": "f00a632427c41f62b500afa09b60f412",
+      "commitmentHex": "e087284aec8c406a1c9a2ee923e127ce9b51ecfa28efdacc0a9f39a5f6421c49"
+    },
+    {
+      "name": "derived-3",
+      "randomness": "b5b7256e08724dcaf00326bb4a8fb1ca2325edcfc2dedba0894c87e1066e841a",
+      "round": 5,
+      "seat": 3,
+      "diceCount": 3,
+      "dice": [
+        5,
+        5,
+        6
+      ],
+      "saltHex": "2d5848fc5ca30fb1d86eb454edd0782e",
+      "commitmentHex": "8f021ad02728eb95e72e18c2ce0e7c08dd56f2dcf5501cf4ca4231a27f5a2de5"
+    },
+    {
+      "name": "derived-4",
+      "randomness": "6c8135b82d7627e08a701dfacffcde8d0c7e14fa8fbbc9cc954bbc32323dc774",
+      "round": 42,
+      "seat": 5,
+      "diceCount": 1,
+      "dice": [
+        1
+      ],
+      "saltHex": "81dfc3a91a6ddad5c72e25037e0c48a5",
+      "commitmentHex": "dfbecc04bf0ab773b6fbfcb5e4df63840bbe9e3b1d652d54c17212586edf4080"
+    },
+    {
+      "name": "derived-5",
+      "randomness": "75f508868bf833e1bcad60d61e239d72e5825421bb1095c90743905b9602f1fd",
+      "round": 0,
+      "seat": 0,
+      "diceCount": 0,
+      "dice": [],
+      "saltHex": "f4f1fe31c93f11c69ff0c440e5ec391c",
+      "commitmentHex": "80d7940569ed6089d35f4f3aee8c3de548041329ec28062387358c01f7c13b87"
+    }
+  ]
+}

@@ -1,0 +1,470 @@
+{
+  "schemaVersion": 1,
+  "description": "h = sha256('cupped-item-art-v1' || seed[8]); adjective = ADJECTIVES[u32_le(h[0..4]) % len]; noun = NOUNS[u32_le(h[4..8]) % len]; palette = PALETTES[u32_le(h[8..12]) % len]; pattern = PATTERNS[u32_le(h[12..16]) % len]; name = '<adjective> <noun>'.",
+  "domains": {
+    "handDice": "cupped-die-v2",
+    "handSalt": "cupped-salt-v2",
+    "item": "cupped-item-v2",
+    "itemArt": "cupped-item-art-v1"
+  },
+  "vocabulary": {
+    "adjectives": [
+      "Gilded",
+      "Obsidian",
+      "Velvet",
+      "Neon",
+      "Frosted",
+      "Molten",
+      "Cobalt",
+      "Crimson",
+      "Jade",
+      "Ivory",
+      "Amber",
+      "Midnight",
+      "Astral",
+      "Solar",
+      "Phantom",
+      "Prismatic"
+    ],
+    "nouns": [
+      "Chalice",
+      "Goblet",
+      "Tumbler",
+      "Cup",
+      "Die",
+      "Dice Set",
+      "Shaker",
+      "Tower",
+      "Reliquary",
+      "Flagon",
+      "Horn",
+      "Vessel",
+      "Orb",
+      "Censer",
+      "Crucible",
+      "Totem"
+    ],
+    "palettes": [
+      {
+        "background": "#12081f",
+        "primary": "#7c3aed",
+        "secondary": "#c4b5fd",
+        "accent": "#fbbf24",
+        "glow": "#a855f7"
+      },
+      {
+        "background": "#08131f",
+        "primary": "#0ea5e9",
+        "secondary": "#7dd3fc",
+        "accent": "#f472b6",
+        "glow": "#38bdf8"
+      },
+      {
+        "background": "#1a0a0a",
+        "primary": "#dc2626",
+        "secondary": "#fca5a5",
+        "accent": "#fde047",
+        "glow": "#ef4444"
+      },
+      {
+        "background": "#06140e",
+        "primary": "#10b981",
+        "secondary": "#6ee7b7",
+        "accent": "#f59e0b",
+        "glow": "#34d399"
+      },
+      {
+        "background": "#14100a",
+        "primary": "#d97706",
+        "secondary": "#fcd34d",
+        "accent": "#f43f5e",
+        "glow": "#fbbf24"
+      },
+      {
+        "background": "#0b0b12",
+        "primary": "#64748b",
+        "secondary": "#cbd5e1",
+        "accent": "#22d3ee",
+        "glow": "#94a3b8"
+      },
+      {
+        "background": "#1b0f17",
+        "primary": "#db2777",
+        "secondary": "#f9a8d4",
+        "accent": "#facc15",
+        "glow": "#ec4899"
+      },
+      {
+        "background": "#0a1420",
+        "primary": "#2563eb",
+        "secondary": "#93c5fd",
+        "accent": "#4ade80",
+        "glow": "#60a5fa"
+      },
+      {
+        "background": "#15120b",
+        "primary": "#eab308",
+        "secondary": "#fef08a",
+        "accent": "#fb7185",
+        "glow": "#facc15"
+      },
+      {
+        "background": "#0f1a14",
+        "primary": "#059669",
+        "secondary": "#a7f3d0",
+        "accent": "#f97316",
+        "glow": "#10b981"
+      },
+      {
+        "background": "#160b1f",
+        "primary": "#9333ea",
+        "secondary": "#e9d5ff",
+        "accent": "#22d3ee",
+        "glow": "#c084fc"
+      },
+      {
+        "background": "#1f0b0f",
+        "primary": "#e11d48",
+        "secondary": "#fecdd3",
+        "accent": "#fbbf24",
+        "glow": "#fb7185"
+      }
+    ],
+    "patterns": [
+      "stripes",
+      "checker",
+      "dots",
+      "waves",
+      "diamonds",
+      "stars",
+      "rings",
+      "zigzag",
+      "mosaic",
+      "scales",
+      "crescent",
+      "grid"
+    ]
+  },
+  "visuals": [
+    {
+      "seed": "0000000000000000",
+      "name": "Cobalt Reliquary",
+      "palette": {
+        "background": "#0b0b12",
+        "primary": "#64748b",
+        "secondary": "#cbd5e1",
+        "accent": "#22d3ee",
+        "glow": "#94a3b8"
+      },
+      "paletteIndex": 5,
+      "pattern": "grid",
+      "patternIndex": 11,
+      "adjective": "Cobalt",
+      "noun": "Reliquary"
+    },
+    {
+      "seed": "ffffffffffffffff",
+      "name": "Crimson Goblet",
+      "palette": {
+        "background": "#12081f",
+        "primary": "#7c3aed",
+        "secondary": "#c4b5fd",
+        "accent": "#fbbf24",
+        "glow": "#a855f7"
+      },
+      "paletteIndex": 0,
+      "pattern": "diamonds",
+      "patternIndex": 4,
+      "adjective": "Crimson",
+      "noun": "Goblet"
+    },
+    {
+      "seed": "67a283b763c10dd2",
+      "name": "Phantom Tower",
+      "palette": {
+        "background": "#1b0f17",
+        "primary": "#db2777",
+        "secondary": "#f9a8d4",
+        "accent": "#facc15",
+        "glow": "#ec4899"
+      },
+      "paletteIndex": 6,
+      "pattern": "stripes",
+      "patternIndex": 0,
+      "adjective": "Phantom",
+      "noun": "Tower"
+    },
+    {
+      "seed": "8d5d8628770e4bd3",
+      "name": "Phantom Shaker",
+      "palette": {
+        "background": "#14100a",
+        "primary": "#d97706",
+        "secondary": "#fcd34d",
+        "accent": "#f43f5e",
+        "glow": "#fbbf24"
+      },
+      "paletteIndex": 4,
+      "pattern": "stars",
+      "patternIndex": 5,
+      "adjective": "Phantom",
+      "noun": "Shaker"
+    },
+    {
+      "seed": "8186300923d3fe32",
+      "name": "Obsidian Censer",
+      "palette": {
+        "background": "#1b0f17",
+        "primary": "#db2777",
+        "secondary": "#f9a8d4",
+        "accent": "#facc15",
+        "glow": "#ec4899"
+      },
+      "paletteIndex": 6,
+      "pattern": "dots",
+      "patternIndex": 2,
+      "adjective": "Obsidian",
+      "noun": "Censer"
+    },
+    {
+      "seed": "8151537c5ea1cebc",
+      "name": "Midnight Totem",
+      "palette": {
+        "background": "#06140e",
+        "primary": "#10b981",
+        "secondary": "#6ee7b7",
+        "accent": "#f59e0b",
+        "glow": "#34d399"
+      },
+      "paletteIndex": 3,
+      "pattern": "zigzag",
+      "patternIndex": 7,
+      "adjective": "Midnight",
+      "noun": "Totem"
+    },
+    {
+      "seed": "ad2c4d11b8e5ffde",
+      "name": "Jade Flagon",
+      "palette": {
+        "background": "#15120b",
+        "primary": "#eab308",
+        "secondary": "#fef08a",
+        "accent": "#fb7185",
+        "glow": "#facc15"
+      },
+      "paletteIndex": 8,
+      "pattern": "rings",
+      "patternIndex": 6,
+      "adjective": "Jade",
+      "noun": "Flagon"
+    },
+    {
+      "seed": "f6fb917c1a34c833",
+      "name": "Obsidian Shaker",
+      "palette": {
+        "background": "#08131f",
+        "primary": "#0ea5e9",
+        "secondary": "#7dd3fc",
+        "accent": "#f472b6",
+        "glow": "#38bdf8"
+      },
+      "paletteIndex": 1,
+      "pattern": "rings",
+      "patternIndex": 6,
+      "adjective": "Obsidian",
+      "noun": "Shaker"
+    },
+    {
+      "seed": "2068d49fe990c2db",
+      "name": "Ivory Dice Set",
+      "palette": {
+        "background": "#0b0b12",
+        "primary": "#64748b",
+        "secondary": "#cbd5e1",
+        "accent": "#22d3ee",
+        "glow": "#94a3b8"
+      },
+      "paletteIndex": 5,
+      "pattern": "stripes",
+      "patternIndex": 0,
+      "adjective": "Ivory",
+      "noun": "Dice Set"
+    },
+    {
+      "seed": "6ef83d1a35abe43c",
+      "name": "Obsidian Shaker",
+      "palette": {
+        "background": "#1a0a0a",
+        "primary": "#dc2626",
+        "secondary": "#fca5a5",
+        "accent": "#fde047",
+        "glow": "#ef4444"
+      },
+      "paletteIndex": 2,
+      "pattern": "zigzag",
+      "patternIndex": 7,
+      "adjective": "Obsidian",
+      "noun": "Shaker"
+    },
+    {
+      "seed": "7a95cf0d1e8e3e0a",
+      "name": "Cobalt Censer",
+      "palette": {
+        "background": "#1b0f17",
+        "primary": "#db2777",
+        "secondary": "#f9a8d4",
+        "accent": "#facc15",
+        "glow": "#ec4899"
+      },
+      "paletteIndex": 6,
+      "pattern": "dots",
+      "patternIndex": 2,
+      "adjective": "Cobalt",
+      "noun": "Censer"
+    },
+    {
+      "seed": "d3c779aaaddbddaf",
+      "name": "Amber Orb",
+      "palette": {
+        "background": "#160b1f",
+        "primary": "#9333ea",
+        "secondary": "#e9d5ff",
+        "accent": "#22d3ee",
+        "glow": "#c084fc"
+      },
+      "paletteIndex": 10,
+      "pattern": "mosaic",
+      "patternIndex": 8,
+      "adjective": "Amber",
+      "noun": "Orb"
+    },
+    {
+      "seed": "335b48ae3b44bb54",
+      "name": "Midnight Tower",
+      "palette": {
+        "background": "#1f0b0f",
+        "primary": "#e11d48",
+        "secondary": "#fecdd3",
+        "accent": "#fbbf24",
+        "glow": "#fb7185"
+      },
+      "paletteIndex": 11,
+      "pattern": "checker",
+      "patternIndex": 1,
+      "adjective": "Midnight",
+      "noun": "Tower"
+    },
+    {
+      "seed": "c1c915c953cd23f8",
+      "name": "Jade Goblet",
+      "palette": {
+        "background": "#06140e",
+        "primary": "#10b981",
+        "secondary": "#6ee7b7",
+        "accent": "#f59e0b",
+        "glow": "#34d399"
+      },
+      "paletteIndex": 3,
+      "pattern": "dots",
+      "patternIndex": 2,
+      "adjective": "Jade",
+      "noun": "Goblet"
+    },
+    {
+      "seed": "3e598ad65e06ea4b",
+      "name": "Molten Shaker",
+      "palette": {
+        "background": "#0a1420",
+        "primary": "#2563eb",
+        "secondary": "#93c5fd",
+        "accent": "#4ade80",
+        "glow": "#60a5fa"
+      },
+      "paletteIndex": 7,
+      "pattern": "checker",
+      "patternIndex": 1,
+      "adjective": "Molten",
+      "noun": "Shaker"
+    },
+    {
+      "seed": "81abf0353dac6930",
+      "name": "Neon Orb",
+      "palette": {
+        "background": "#08131f",
+        "primary": "#0ea5e9",
+        "secondary": "#7dd3fc",
+        "accent": "#f472b6",
+        "glow": "#38bdf8"
+      },
+      "paletteIndex": 1,
+      "pattern": "rings",
+      "patternIndex": 6,
+      "adjective": "Neon",
+      "noun": "Orb"
+    },
+    {
+      "seed": "839b2832ceb834c1",
+      "name": "Cobalt Censer",
+      "palette": {
+        "background": "#160b1f",
+        "primary": "#9333ea",
+        "secondary": "#e9d5ff",
+        "accent": "#22d3ee",
+        "glow": "#c084fc"
+      },
+      "paletteIndex": 10,
+      "pattern": "crescent",
+      "patternIndex": 10,
+      "adjective": "Cobalt",
+      "noun": "Censer"
+    },
+    {
+      "seed": "086547676d6092c4",
+      "name": "Midnight Totem",
+      "palette": {
+        "background": "#14100a",
+        "primary": "#d97706",
+        "secondary": "#fcd34d",
+        "accent": "#f43f5e",
+        "glow": "#fbbf24"
+      },
+      "paletteIndex": 4,
+      "pattern": "scales",
+      "patternIndex": 9,
+      "adjective": "Midnight",
+      "noun": "Totem"
+    },
+    {
+      "seed": "5e73ffb208bc7e00",
+      "name": "Velvet Tower",
+      "palette": {
+        "background": "#1b0f17",
+        "primary": "#db2777",
+        "secondary": "#f9a8d4",
+        "accent": "#facc15",
+        "glow": "#ec4899"
+      },
+      "paletteIndex": 6,
+      "pattern": "dots",
+      "patternIndex": 2,
+      "adjective": "Velvet",
+      "noun": "Tower"
+    },
+    {
+      "seed": "6cff7f36e0a1c27d",
+      "name": "Astral Censer",
+      "palette": {
+        "background": "#08131f",
+        "primary": "#0ea5e9",
+        "secondary": "#7dd3fc",
+        "accent": "#f472b6",
+        "glow": "#38bdf8"
+      },
+      "paletteIndex": 1,
+      "pattern": "crescent",
+      "patternIndex": 10,
+      "adjective": "Astral",
+      "noun": "Censer"
+    }
+  ]
+}

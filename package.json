@@ -10,6 +10,7 @@
     "typecheck": "npm run typecheck --workspaces --if-present && tsc --noEmit -p tsconfig.json",
     "test": "npm run test:rules",
     "test:rules": "npm run test --workspace @cupped/rules",
+    "vectors": "npm run vectors --workspace @cupped/rules",
     "test:program": "echo 'test:program: program scaffold arrives in Phase 2' >&2 && exit 1",
     "dev:web": "echo 'dev:web: web client scaffold arrives in Phase 4' >&2 && exit 1",
     "dev:bot": "echo 'dev:bot: bot service scaffold arrives in Phase 5' >&2 && exit 1",

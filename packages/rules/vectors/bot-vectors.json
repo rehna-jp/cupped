@@ -1,0 +1,159 @@
+{
+  "schemaVersion": 1,
+  "description": "probabilityTrue = P(Binomial(totalDiceInPlay - ownDice.length, 1/6) >= bid.quantity - count(ownDice == bid.face)). probabilityFalse = 1 - probabilityTrue. Compare with tolerance 1e-12.",
+  "chanceAtLeastExamples": [
+    {
+      "n": 5,
+      "pNumerator": 1,
+      "pDenominator": 6,
+      "k": 1,
+      "value": 0.5981224279835391
+    },
+    {
+      "n": 10,
+      "pNumerator": 1,
+      "pDenominator": 6,
+      "k": 2,
+      "value": 0.515483251330463
+    },
+    {
+      "n": 25,
+      "pNumerator": 1,
+      "pDenominator": 6,
+      "k": 25,
+      "value": 3.517375550143068e-20
+    }
+  ],
+  "cases": [
+    {
+      "name": "bot-case-0",
+      "bid": {
+        "quantity": 1,
+        "face": 3
+      },
+      "ownDice": [
+        3,
+        1,
+        2,
+        4,
+        5
+      ],
+      "totalDiceInPlay": 10,
+      "probabilityTrue": 1,
+      "probabilityFalse": 0
+    },
+    {
+      "name": "bot-case-1",
+      "bid": {
+        "quantity": 2,
+        "face": 3
+      },
+      "ownDice": [
+        3,
+        1,
+        2,
+        4,
+        5
+      ],
+      "totalDiceInPlay": 10,
+      "probabilityTrue": 0.5981224279835391,
+      "probabilityFalse": 0.4018775720164609
+    },
+    {
+      "name": "bot-case-2",
+      "bid": {
+        "quantity": 7,
+        "face": 3
+      },
+      "ownDice": [
+        3,
+        1,
+        2,
+        4,
+        5
+      ],
+      "totalDiceInPlay": 10,
+      "probabilityTrue": 0,
+      "probabilityFalse": 1
+    },
+    {
+      "name": "bot-case-3",
+      "bid": {
+        "quantity": 2,
+        "face": 6
+      },
+      "ownDice": [],
+      "totalDiceInPlay": 10,
+      "probabilityTrue": 0.515483251330463,
+      "probabilityFalse": 0.484516748669537
+    },
+    {
+      "name": "bot-case-4",
+      "bid": {
+        "quantity": 3,
+        "face": 6
+      },
+      "ownDice": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "totalDiceInPlay": 10,
+      "probabilityTrue": 0.03549382716049383,
+      "probabilityFalse": 0.9645061728395061
+    },
+    {
+      "name": "bot-case-5",
+      "bid": {
+        "quantity": 4,
+        "face": 2
+      },
+      "ownDice": [
+        2,
+        2,
+        3,
+        4,
+        5
+      ],
+      "totalDiceInPlay": 20,
+      "probabilityTrue": 0.7403781139245027,
+      "probabilityFalse": 0.2596218860754973
+    },
+    {
+      "name": "bot-case-6",
+      "bid": {
+        "quantity": 30,
+        "face": 6
+      },
+      "ownDice": [
+        6,
+        6,
+        6,
+        6,
+        6
+      ],
+      "totalDiceInPlay": 30,
+      "probabilityTrue": 3.517375550143068e-20,
+      "probabilityFalse": 1
+    },
+    {
+      "name": "bot-case-7",
+      "bid": {
+        "quantity": 6,
+        "face": 1
+      },
+      "ownDice": [
+        2,
+        2,
+        3,
+        4,
+        5
+      ],
+      "totalDiceInPlay": 12,
+      "probabilityTrue": 0.00012860082304526742,
+      "probabilityFalse": 0.9998713991769548
+    }
+  ]
+}

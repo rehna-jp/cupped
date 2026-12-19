@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 
-.PHONY: build typecheck test test:rules test:program budget:devnet topup:devnet dev:web dev:bot deploy:devnet e2e
+.PHONY: build typecheck test test:rules vectors test:program budget:devnet topup:devnet dev:web dev:bot deploy:devnet e2e
 
 build:
 	npm run build
@@ -13,6 +13,9 @@ test:
 
 test:rules:
 	npm run test:rules
+
+vectors:
+	npm run vectors
 
 test:program:
 	npm run test:program

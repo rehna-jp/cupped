@@ -1,0 +1,374 @@
+{
+  "schemaVersion": 1,
+  "description": "Pack draw per slot i in 0..2: h = sha256(randomness[32] || 'cupped-item-v2' || packType_u8 || i_u8); rarityRoll = u32_le(h[0..4]) % 10000 using cumulative slot weights; seed = h[4..12] hex; itemSlot = h[12] % 2 (0 Cup, 1 Dice Set).",
+  "packTypes": [
+    {
+      "packType": 0,
+      "name": "Standard",
+      "oddsBps": [
+        [
+          7000,
+          2200,
+          700,
+          100
+        ],
+        [
+          7000,
+          2200,
+          700,
+          100
+        ],
+        [
+          0,
+          7333,
+          2333,
+          334
+        ]
+      ]
+    },
+    {
+      "packType": 1,
+      "name": "Premium",
+      "oddsBps": [
+        [
+          5000,
+          3000,
+          1500,
+          500
+        ],
+        [
+          5000,
+          3000,
+          1500,
+          500
+        ],
+        [
+          0,
+          6000,
+          3000,
+          1000
+        ]
+      ]
+    },
+    {
+      "packType": 2,
+      "name": "Bot Bounty",
+      "oddsBps": [
+        [
+          4000,
+          3600,
+          1800,
+          600
+        ],
+        [
+          4000,
+          3600,
+          1800,
+          600
+        ],
+        [
+          0,
+          6000,
+          3000,
+          1000
+        ]
+      ]
+    }
+  ],
+  "randomnessBytes": 32,
+  "packSize": 3,
+  "itemSlots": [
+    {
+      "slot": 0,
+      "name": "Cup"
+    },
+    {
+      "slot": 1,
+      "name": "Dice Set"
+    }
+  ],
+  "rarities": [
+    {
+      "rarity": 0,
+      "name": "Common"
+    },
+    {
+      "rarity": 1,
+      "name": "Rare"
+    },
+    {
+      "rarity": 2,
+      "name": "Epic"
+    },
+    {
+      "rarity": 3,
+      "name": "Legendary"
+    }
+  ],
+  "draws": [
+    {
+      "name": "standard-a",
+      "packType": 0,
+      "randomness": "7b01c4b94e56065d24f217657b6e7647bc4233943737b8962d436f52379adf20",
+      "items": [
+        {
+          "slot": 0,
+          "rarity": 0,
+          "seed": "c7cf02b3884d7d3c"
+        },
+        {
+          "slot": 0,
+          "rarity": 0,
+          "seed": "22e800ccfecfea36"
+        },
+        {
+          "slot": 0,
+          "rarity": 2,
+          "seed": "e6eccc73cddbe5ff"
+        }
+      ]
+    },
+    {
+      "name": "standard-b",
+      "packType": 0,
+      "randomness": "d602e364d75bb061332901d2776e965a8a7b6b291d66360b894cfd3ed452ec8b",
+      "items": [
+        {
+          "slot": 1,
+          "rarity": 0,
+          "seed": "e67452e5d56c29aa"
+        },
+        {
+          "slot": 1,
+          "rarity": 2,
+          "seed": "5085793cacf66866"
+        },
+        {
+          "slot": 1,
+          "rarity": 1,
+          "seed": "1a23b8889ca08c0c"
+        }
+      ]
+    },
+    {
+      "name": "standard-c",
+      "packType": 0,
+      "randomness": "12b356088fdcd326aed282f1aac855c546657090bec1b310b696e36ac2d997de",
+      "items": [
+        {
+          "slot": 1,
+          "rarity": 1,
+          "seed": "b95d2d80d932c9e8"
+        },
+        {
+          "slot": 0,
+          "rarity": 0,
+          "seed": "fd9dbcc66e88f3ee"
+        },
+        {
+          "slot": 0,
+          "rarity": 1,
+          "seed": "e6e96c5523b50991"
+        }
+      ]
+    },
+    {
+      "name": "standard-d",
+      "packType": 0,
+      "randomness": "a7835d5478895cacfd3de5bf2fd61eff9b7f38f41631ea104fca7769c29125d3",
+      "items": [
+        {
+          "slot": 0,
+          "rarity": 0,
+          "seed": "fb3867769102fb1d"
+        },
+        {
+          "slot": 1,
+          "rarity": 1,
+          "seed": "8a8243d6c97da76d"
+        },
+        {
+          "slot": 0,
+          "rarity": 2,
+          "seed": "de1422067cb82184"
+        }
+      ]
+    },
+    {
+      "name": "premium-a",
+      "packType": 1,
+      "randomness": "a4a0dec4a73bdef02058bc0e309f8b6d8e5458afd791bfc0405f42a7e77ce53b",
+      "items": [
+        {
+          "slot": 0,
+          "rarity": 0,
+          "seed": "2be590ad5e5f0957"
+        },
+        {
+          "slot": 1,
+          "rarity": 2,
+          "seed": "1f4a873ebfc62473"
+        },
+        {
+          "slot": 1,
+          "rarity": 1,
+          "seed": "19243919bff68f5f"
+        }
+      ]
+    },
+    {
+      "name": "premium-b",
+      "packType": 1,
+      "randomness": "77f035d32254f888cabd823a93a06975e63e2d83ac79106a259d0f3ff97e075b",
+      "items": [
+        {
+          "slot": 0,
+          "rarity": 1,
+          "seed": "88a8aab2324ccdfc"
+        },
+        {
+          "slot": 1,
+          "rarity": 1,
+          "seed": "531472bcc59cedfc"
+        },
+        {
+          "slot": 0,
+          "rarity": 1,
+          "seed": "e6e59fd3bb2f4f72"
+        }
+      ]
+    },
+    {
+      "name": "premium-c",
+      "packType": 1,
+      "randomness": "5d8bdf3e1c54d5cfec443df05a70de5ce4f4ee218dd5b6c7282135ea1a3714ba",
+      "items": [
+        {
+          "slot": 0,
+          "rarity": 0,
+          "seed": "e413bfdff57965f6"
+        },
+        {
+          "slot": 0,
+          "rarity": 1,
+          "seed": "b4433312b9a6676e"
+        },
+        {
+          "slot": 0,
+          "rarity": 3,
+          "seed": "0aeeaa2a7caa6e00"
+        }
+      ]
+    },
+    {
+      "name": "premium-d",
+      "packType": 1,
+      "randomness": "3be65c2fc1e8d4f5c672c8cdd242c4abb7b0ceff8a7772c60453c9233c6f5d8c",
+      "items": [
+        {
+          "slot": 0,
+          "rarity": 2,
+          "seed": "8fc0e358ae0a1211"
+        },
+        {
+          "slot": 1,
+          "rarity": 1,
+          "seed": "d0814347a7ac740d"
+        },
+        {
+          "slot": 1,
+          "rarity": 2,
+          "seed": "21e706926f98d6ae"
+        }
+      ]
+    },
+    {
+      "name": "bot-bounty-a",
+      "packType": 2,
+      "randomness": "444e57273f277050adf266a329557e2c21d1109b9d56cfe7f54774c6146aed11",
+      "items": [
+        {
+          "slot": 1,
+          "rarity": 1,
+          "seed": "5e7a942322593398"
+        },
+        {
+          "slot": 1,
+          "rarity": 0,
+          "seed": "c1ea858b9b91440a"
+        },
+        {
+          "slot": 1,
+          "rarity": 1,
+          "seed": "35f7db5fb42b642c"
+        }
+      ]
+    },
+    {
+      "name": "bot-bounty-b",
+      "packType": 2,
+      "randomness": "daf607c67033826b46d322a25d74599cb22cb9d36016cde23eac72872bb7dbeb",
+      "items": [
+        {
+          "slot": 0,
+          "rarity": 1,
+          "seed": "7c6f2384f2d96acc"
+        },
+        {
+          "slot": 1,
+          "rarity": 0,
+          "seed": "234a869b5b6966e2"
+        },
+        {
+          "slot": 1,
+          "rarity": 2,
+          "seed": "cc4422c2622f4b25"
+        }
+      ]
+    },
+    {
+      "name": "bot-bounty-c",
+      "packType": 2,
+      "randomness": "766fd86624c28b84d2a475c3c442a6e268a3e4a28257188cca2288de787b40dc",
+      "items": [
+        {
+          "slot": 1,
+          "rarity": 2,
+          "seed": "14a864592651ffb8"
+        },
+        {
+          "slot": 0,
+          "rarity": 1,
+          "seed": "cd6a87e847407299"
+        },
+        {
+          "slot": 0,
+          "rarity": 1,
+          "seed": "fb6da65616c2d389"
+        }
+      ]
+    },
+    {
+      "name": "bot-bounty-d",
+      "packType": 2,
+      "randomness": "0a0c6d748050cbc7757a53f48af5b9500938be5ac0b7a1f71cbe1735027c7af0",
+      "items": [
+        {
+          "slot": 0,
+          "rarity": 1,
+          "seed": "0985d01817d348a7"
+        },
+        {
+          "slot": 0,
+          "rarity": 3,
+          "seed": "c9e2367888067ae7"
+        },
+        {
+          "slot": 0,
+          "rarity": 2,
+          "seed": "d38f3a057ab6f1fe"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,3934 @@
+{
+  "schemaVersion": 1,
+  "description": "Cupped rules golden vectors. Replay each scenario from createGameState(setup); each step is applied to the previous state and must produce the recorded state/extra fields. Error vectors must produce the recorded error code. TS source of truth: packages/rules; Rust mirror must match these vectors.",
+  "constants": {
+    "MAX_PLAYERS": 6,
+    "MIN_PLAYERS": 2,
+    "START_DICE": 5,
+    "DICE_SIDES": 6,
+    "MIN_FACE": 1,
+    "MAX_FACE": 6,
+    "TURN_SECONDS": 20,
+    "MAX_CONSECUTIVE_TIMEOUTS": 2,
+    "BPS_DENOMINATOR": 10000
+  },
+  "domains": {
+    "handDice": "cupped-die-v2",
+    "handSalt": "cupped-salt-v2",
+    "item": "cupped-item-v2",
+    "itemArt": "cupped-item-art-v1"
+  },
+  "scenarios": [
+    {
+      "name": "two-player-winner-takes-all",
+      "setup": {
+        "playerCount": 2,
+        "startingDice": 2,
+        "turnSeconds": 20,
+        "feeBps": 250
+      },
+      "initialState": {
+        "config": {
+          "startingDice": 2,
+          "turnSeconds": 20,
+          "feeBps": 250,
+          "payoutMode": "winner_takes_all",
+          "wildsEnabled": false
+        },
+        "seatCount": 2,
+        "active": [
+          true,
+          true,
+          false,
+          false,
+          false,
+          false
+        ],
+        "diceCount": [
+          2,
+          2,
+          0,
+          0,
+          0,
+          0
+        ],
+        "timeoutStreaks": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "round": 0,
+        "starterSeat": 0,
+        "turnSeat": 0,
+        "turnDeadline": 0,
+        "phase": "awaiting_roll",
+        "standingBid": null,
+        "bidSeat": null,
+        "bidsInRound": 0,
+        "eliminationOrder": [],
+        "winnerSeat": null,
+        "finalRanking": []
+      },
+      "steps": [
+        {
+          "op": "startRound",
+          "now": 1000,
+          "state": {
+            "config": {
+              "startingDice": 2,
+              "turnSeconds": 20,
+              "feeBps": 250,
+              "payoutMode": "winner_takes_all",
+              "wildsEnabled": false
+            },
+            "seatCount": 2,
+            "active": [
+              true,
+              true,
+              false,
+              false,
+              false,
+              false
+            ],
+            "diceCount": [
+              2,
+              2,
+              0,
+              0,
+              0,
+              0
+            ],
+            "timeoutStreaks": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "round": 1,
+            "starterSeat": 0,
+            "turnSeat": 0,
+            "turnDeadline": 1020,
+            "phase": "in_round",
+            "standingBid": null,
+            "bidSeat": null,
+            "bidsInRound": 0,
+            "eliminationOrder": [],
+            "winnerSeat": null,
+            "finalRanking": []
+          }
+        },
+        {
+          "op": "applyBid",
+          "seat": 0,
+          "bid": {
+            "quantity": 2,
+            "face": 3
+          },
+          "now": 1002,
+          "state": {
+            "config": {
+              "startingDice": 2,
+              "turnSeconds": 20,
+              "feeBps": 250,
+              "payoutMode": "winner_takes_all",
+              "wildsEnabled": false
+            },
+            "seatCount": 2,
+            "active": [
+              true,
+              true,
+              false,
+              false,
+              false,
+              false
+            ],
+            "diceCount": [
+              2,
+              2,
+              0,
+              0,
+              0,
+              0
+            ],
+            "timeoutStreaks": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "round": 1,
+            "starterSeat": 0,
+            "turnSeat": 1,
+            "turnDeadline": 1022,
+            "phase": "in_round",
+            "standingBid": {
+              "quantity": 2,
+              "face": 3
+            },
+            "bidSeat": 0,
+            "bidsInRound": 1,
+            "eliminationOrder": [],
+            "winnerSeat": null,
+            "finalRanking": []
+          }
+        },
+        {
+          "op": "applyChallenge",
+          "seat": 1,
+          "revealedHands": [
+            [
+              3,
+              4
+            ],
+            [
+              3,
+              2
+            ],
+            [],
+            [],
+            [],
+            []
+          ],
+          "now": 1003,
+          "state": {
+            "config": {
+              "startingDice": 2,
+              "turnSeconds": 20,
+              "feeBps": 250,
+              "payoutMode": "winner_takes_all",
+              "wildsEnabled": false
+            },
+            "seatCount": 2,
+            "active": [
+              true,
+              true,
+              false,
+              false,
+              false,
+              false
+            ],
+            "diceCount": [
+              2,
+              1,
+              0,
+              0,
+              0,
+              0
+            ],
+            "timeoutStreaks": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "round": 1,
+            "starterSeat": 1,
+            "turnSeat": 1,
+            "turnDeadline": 0,
+            "phase": "awaiting_roll",
+            "standingBid": null,
+            "bidSeat": null,
+            "bidsInRound": 0,
+            "eliminationOrder": [],
+            "winnerSeat": null,
+            "finalRanking": []
+          },
+          "resolution": {
+            "standingBid": {
+              "quantity": 2,
+              "face": 3
+            },
+            "actualCount": 2,
+            "bidderWins": true,
+            "challengeWinnerSeat": 0,
+            "loserSeat": 1,
+            "loserDiceRemaining": 1,
+            "eliminated": false,
+            "matchFinished": false,
+            "matchWinnerSeat": null,
+            "nextStarterSeat": 1,
+            "nextRound": 2
+          }
+        },
+        {
+          "op": "startRound",
+          "now": 1050,
+          "state": {
+            "config": {
+              "startingDice": 2,
+              "turnSeconds": 20,
+              "feeBps": 250,
+              "payoutMode": "winner_takes_all",
+              "wildsEnabled": false
+            },
+            "seatCount": 2,
+            "active": [
+              true,
+              true,
+              false,
+              false,
+              false,
+              false
+            ],
+            "diceCount": [
+              2,
+              1,
+              0,
+              0,
+              0,
+              0
+            ],
+            "timeoutStreaks": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "round": 2,
+            "starterSeat": 1,
+            "turnSeat": 1,
+            "turnDeadline": 1070,
+            "phase": "in_round",
+            "standingBid": null,
+            "bidSeat": null,
+            "bidsInRound": 0,
+            "eliminationOrder": [],
+            "winnerSeat": null,
+            "finalRanking": []
+          }
+        },
+        {
+          "op": "applyBid",
+          "seat": 1,
+          "bid": {
+            "quantity": 1,
+            "face": 5
+          },
+          "now": 1051,
+          "state": {
+            "config": {
+              "startingDice": 2,
+              "turnSeconds": 20,
+              "feeBps": 250,
+              "payoutMode": "winner_takes_all",
+              "wildsEnabled": false
+            },
+            "seatCount": 2,
+            "active": [
+              true,
+              true,
+              false,
+              false,
+              false,
+              false
+            ],
+            "diceCount": [
+              2,
+              1,
+              0,
+              0,
+              0,
+              0
+            ],
+            "timeoutStreaks": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "round": 2,
+            "starterSeat": 1,
+            "turnSeat": 0,
+            "turnDeadline": 1071,
+            "phase": "in_round",
+            "standingBid": {
+              "quantity": 1,
+              "face": 5
+            },
+            "bidSeat": 1,
+            "bidsInRound": 1,
+            "eliminationOrder": [],
+            "winnerSeat": null,
+            "finalRanking": []
+          }
+        },
+        {
+          "op": "applyBid",
+          "seat": 0,
+          "bid": {
+            "quantity": 2,
+            "face": 5
+          },
+          "now": 1052,
+          "state": {
+            "config": {
+              "startingDice": 2,
+              "turnSeconds": 20,
+              "feeBps": 250,
+              "payoutMode": "winner_takes_all",
+              "wildsEnabled": false
+            },
+            "seatCount": 2,
+            "active": [
+              true,
+              true,
+              false,
+              false,
+              false,
+              false
+            ],
+            "diceCount": [
+              2,
+              1,
+              0,
+              0,
+              0,
+              0
+            ],
+            "timeoutStreaks": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "round": 2,
+            "starterSeat": 1,
+            "turnSeat": 1,
+            "turnDeadline": 1072,
+            "phase": "in_round",
+            "standingBid": {
+              "quantity": 2,
+              "face": 5
+            },
+            "bidSeat": 0,
+            "bidsInRound": 2,
+            "eliminationOrder": [],
+            "winnerSeat": null,
+            "finalRanking": []
+          }
+        },
+        {
+          "op": "applyBid",
+          "seat": 1,
+          "bid": {
+            "quantity": 3,
+            "face": 5
+          },
+          "now": 1053,
+          "state": {
+            "config": {
+              "startingDice": 2,
+              "turnSeconds": 20,
+              "feeBps": 250,
+              "payoutMode": "winner_takes_all",
+              "wildsEnabled": false
+            },
+            "seatCount": 2,
+            "active": [
+              true,
+              true,
+              false,
+              false,
+              false,
+              false
+            ],
+            "diceCount": [
+              2,
+              1,
+              0,
+              0,
+              0,
+              0
+            ],
+            "timeoutStreaks": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "round": 2,
+            "starterSeat": 1,
+            "turnSeat": 0,
+            "turnDeadline": 1073,
+            "phase": "in_round",
+            "standingBid": {
+              "quantity": 3,
+              "face": 5
+            },
+            "bidSeat": 1,
+            "bidsInRound": 3,
+            "eliminationOrder": [],
+            "winnerSeat": null,
+            "finalRanking": []
+          }
+        },
+        {
+          "op": "applyChallenge",
+          "seat": 0,
+          "revealedHands": [
+            [
+              1,
+              5
+            ],
+            [
+              5
+            ],
+            [],
+            [],
+            [],
+            []
+          ],
+          "now": 1054,
+          "state": {
+            "config": {
+              "startingDice": 2,
+              "turnSeconds": 20,
+              "feeBps": 250,
+              "payoutMode": "winner_takes_all",
+              "wildsEnabled": false
+            },
+            "seatCount": 2,
+            "active": [
+              true,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "diceCount": [
+              2,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "timeoutStreaks": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "round": 2,
+            "starterSeat": 0,
+            "turnSeat": 0,
+            "turnDeadline": 0,
+            "phase": "finished",
+            "standingBid": null,
+            "bidSeat": null,
+            "bidsInRound": 3,
+            "eliminationOrder": [
+              1
+            ],
+            "winnerSeat": 0,
+            "finalRanking": [
+              0,
+              1
+            ]
+          },
+          "resolution": {
+            "standingBid": {
+              "quantity": 3,
+              "face": 5
+            },
+            "actualCount": 2,
+            "bidderWins": false,
+            "challengeWinnerSeat": 0,
+            "loserSeat": 1,
+            "loserDiceRemaining": 0,
+            "eliminated": true,
+            "matchFinished": true,
+            "matchWinnerSeat": 0,
+            "nextStarterSeat": null,
+            "nextRound": null
+          }
+        },
+        {
+          "op": "computePayout",
+          "potLamports": 2000,
+          "state": {
+            "config": {
+              "startingDice": 2,
+              "turnSeconds": 20,
+              "feeBps": 250,
+              "payoutMode": "winner_takes_all",
+              "wildsEnabled": false
+            },
+            "seatCount": 2,
+            "active": [
+              true,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "diceCount": [
+              2,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "timeoutStreaks": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "round": 2,
+            "starterSeat": 0,
+            "turnSeat": 0,
+            "turnDeadline": 0,
+            "phase": "finished",
+            "standingBid": null,
+            "bidSeat": null,
+            "bidsInRound": 3,
+            "eliminationOrder": [
+              1
+            ],
+            "winnerSeat": 0,
+            "finalRanking": [
+              0,
+              1
+            ]
+          },
+          "result": {
+            "totalLamports": 2000,
+            "feeLamports": 50,
+            "netLamports": 1950,
+            "payoutsLamports": [
+              1950,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "four-player-split-timeouts-and-challenge",
+      "setup": {
+        "playerCount": 4,
+        "startingDice": 1,
+        "turnSeconds": 10,
+        "feeBps": 500,
+        "payoutMode": "split_60_30_10"
+      },
+      "initialState": {
+        "config": {
+          "startingDice": 1,
+          "turnSeconds": 10,
+          "feeBps": 500,
+          "payoutMode": "split_60_30_10",
+          "wildsEnabled": false
+        },
+        "seatCount": 4,
+        "active": [
+          true,
+          true,
+          true,
+          true,
+          false,
+          false
+        ],
+        "diceCount": [
+          1,
+          1,
+          1,
+          1,
+          0,
+          0
+        ],
+        "timeoutStreaks": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "round": 0,
+        "starterSeat": 0,
+        "turnSeat": 0,
+        "turnDeadline": 0,
+        "phase": "awaiting_roll",
+        "standingBid": null,
+        "bidSeat": null,
+        "bidsInRound": 0,
+        "eliminationOrder": [],
+        "winnerSeat": null,
+        "finalRanking": []
+      },
+      "steps": [
+        {
+          "op": "startRound",
+          "now": 0,
+          "state": {
+            "config": {
+              "startingDice": 1,
+              "turnSeconds": 10,
+              "feeBps": 500,
+              "payoutMode": "split_60_30_10",
+              "wildsEnabled": false
+            },
+            "seatCount": 4,
+            "active": [
+              true,
+              true,
+              true,
+              true,
+              false,
+              false
+            ],
+            "diceCount": [
+              1,
+              1,
+              1,
+              1,
+              0,
+              0
+            ],
+            "timeoutStreaks": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "round": 1,
+            "starterSeat": 0,
+            "turnSeat": 0,
+            "turnDeadline": 10,
+            "phase": "in_round",
+            "standingBid": null,
+            "bidSeat": null,
+            "bidsInRound": 0,
+            "eliminationOrder": [],
+            "winnerSeat": null,
+            "finalRanking": []
+          }
+        },
+        {
+          "op": "applyTimeout",
+          "now": 10,
+          "state": {
+            "config": {
+              "startingDice": 1,
+              "turnSeconds": 10,
+              "feeBps": 500,
+              "payoutMode": "split_60_30_10",
+              "wildsEnabled": false
+            },
+            "seatCount": 4,
+            "active": [
+              false,
+              true,
+              true,
+              true,
+              false,
+              false
+            ],
+            "diceCount": [
+              0,
+              1,
+              1,
+              1,
+              0,
+              0
+            ],
+            "timeoutStreaks": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "round": 1,
+            "starterSeat": 1,
+            "turnSeat": 1,
+            "turnDeadline": 0,
+            "phase": "awaiting_roll",
+            "standingBid": null,
+            "bidSeat": null,
+            "bidsInRound": 0,
+            "eliminationOrder": [
+              0
+            ],
+            "winnerSeat": null,
+            "finalRanking": []
+          },
+          "event": {
+            "stalledSeat": 0,
+            "timeoutStreak": 1,
+            "forfeited": false,
+            "diceRemaining": 0,
+            "eliminated": true,
+            "matchFinished": false,
+            "matchWinnerSeat": null,
+            "nextStarterSeat": 1,
+            "nextRound": 2
+          }
+        },
+        {
+          "op": "startRound",
+          "now": 20,
+          "state": {
+            "config": {
+              "startingDice": 1,
+              "turnSeconds": 10,
+              "feeBps": 500,
+              "payoutMode": "split_60_30_10",
+              "wildsEnabled": false
+            },
+            "seatCount": 4,
+            "active": [
+              false,
+              true,
+              true,
+              true,
+              false,
+              false
+            ],
+            "diceCount": [
+              0,
+              1,
+              1,
+              1,
+              0,
+              0
+            ],
+            "timeoutStreaks": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "round": 2,
+            "starterSeat": 1,
+            "turnSeat": 1,
+            "turnDeadline": 30,
+            "phase": "in_round",
+            "standingBid": null,
+            "bidSeat": null,
+            "bidsInRound": 0,
+            "eliminationOrder": [
+              0
+            ],
+            "winnerSeat": null,
+            "finalRanking": []
+          }
+        },
+        {
+          "op": "applyBid",
+          "seat": 1,
+          "bid": {
+            "quantity": 1,
+            "face": 2
+          },
+          "now": 21,
+          "state": {
+            "config": {
+              "startingDice": 1,
+              "turnSeconds": 10,
+              "feeBps": 500,
+              "payoutMode": "split_60_30_10",
+              "wildsEnabled": false
+            },
+            "seatCount": 4,
+            "active": [
+              false,
+              true,
+              true,
+              true,
+              false,
+              false
+            ],
+            "diceCount": [
+              0,
+              1,
+              1,
+              1,
+              0,
+              0
+            ],
+            "timeoutStreaks": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "round": 2,
+            "starterSeat": 1,
+            "turnSeat": 2,
+            "turnDeadline": 31,
+            "phase": "in_round",
+            "standingBid": {
+              "quantity": 1,
+              "face": 2
+            },
+            "bidSeat": 1,
+            "bidsInRound": 1,
+            "eliminationOrder": [
+              0
+            ],
+            "winnerSeat": null,
+            "finalRanking": []
+          }
+        },
+        {
+          "op": "applyTimeout",
+          "now": 31,
+          "state": {
+            "config": {
+              "startingDice": 1,
+              "turnSeconds": 10,
+              "feeBps": 500,
+              "payoutMode": "split_60_30_10",
+              "wildsEnabled": false
+            },
+            "seatCount": 4,
+            "active": [
+              false,
+              true,
+              false,
+              true,
+              false,
+              false
+            ],
+            "diceCount": [
+              0,
+              1,
+              0,
+              1,
+              0,
+              0
+            ],
+            "timeoutStreaks": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "round": 2,
+            "starterSeat": 3,
+            "turnSeat": 3,
+            "turnDeadline": 0,
+            "phase": "awaiting_roll",
+            "standingBid": null,
+            "bidSeat": null,
+            "bidsInRound": 0,
+            "eliminationOrder": [
+              0,
+              2
+            ],
+            "winnerSeat": null,
+            "finalRanking": []
+          },
+          "event": {
+            "stalledSeat": 2,
+            "timeoutStreak": 1,
+            "forfeited": false,
+            "diceRemaining": 0,
+            "eliminated": true,
+            "matchFinished": false,
+            "matchWinnerSeat": null,
+            "nextStarterSeat": 3,
+            "nextRound": 3
+          }
+        },
+        {
+          "op": "startRound",
+          "now": 40,
+          "state": {
+            "config": {
+              "startingDice": 1,
+              "turnSeconds": 10,
+              "feeBps": 500,
+              "payoutMode": "split_60_30_10",
+              "wildsEnabled": false
+            },
+            "seatCount": 4,
+            "active": [
+              false,
+              true,
+              false,
+              true,
+              false,
+              false
+            ],
+            "diceCount": [
+              0,
+              1,
+              0,
+              1,
+              0,
+              0
+            ],
+            "timeoutStreaks": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "round": 3,
+            "starterSeat": 3,
+            "turnSeat": 3,
+            "turnDeadline": 50,
+            "phase": "in_round",
+            "standingBid": null,
+            "bidSeat": null,
+            "bidsInRound": 0,
+            "eliminationOrder": [
+              0,
+              2
+            ],
+            "winnerSeat": null,
+            "finalRanking": []
+          }
+        },
+        {
+          "op": "applyBid",
+          "seat": 3,
+          "bid": {
+            "quantity": 1,
+            "face": 6
+          },
+          "now": 41,
+          "state": {
+            "config": {
+              "startingDice": 1,
+              "turnSeconds": 10,
+              "feeBps": 500,
+              "payoutMode": "split_60_30_10",
+              "wildsEnabled": false
+            },
+            "seatCount": 4,
+            "active": [
+              false,
+              true,
+              false,
+              true,
+              false,
+              false
+            ],
+            "diceCount": [
+              0,
+              1,
+              0,
+              1,
+              0,
+              0
+            ],
+            "timeoutStreaks": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "round": 3,
+            "starterSeat": 3,
+            "turnSeat": 1,
+            "turnDeadline": 51,
+            "phase": "in_round",
+            "standingBid": {
+              "quantity": 1,
+              "face": 6
+            },
+            "bidSeat": 3,
+            "bidsInRound": 1,
+            "eliminationOrder": [
+              0,
+              2
+            ],
+            "winnerSeat": null,
+            "finalRanking": []
+          }
+        },
+        {
+          "op": "applyChallenge",
+          "seat": 1,
+          "revealedHands": [
+            [],
+            [
+              1
+            ],
+            [],
+            [
+              1
+            ],
+            [],
+            []
+          ],
+          "now": 42,
+          "state": {
+            "config": {
+              "startingDice": 1,
+              "turnSeconds": 10,
+              "feeBps": 500,
+              "payoutMode": "split_60_30_10",
+              "wildsEnabled": false
+            },
+            "seatCount": 4,
+            "active": [
+              false,
+              true,
+              false,
+              false,
+              false,
+              false
+            ],
+            "diceCount": [
+              0,
+              1,
+              0,
+              0,
+              0,
+              0
+            ],
+            "timeoutStreaks": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "round": 3,
+            "starterSeat": 1,
+            "turnSeat": 1,
+            "turnDeadline": 0,
+            "phase": "finished",
+            "standingBid": null,
+            "bidSeat": null,
+            "bidsInRound": 1,
+            "eliminationOrder": [
+              0,
+              2,
+              3
+            ],
+            "winnerSeat": 1,
+            "finalRanking": [
+              1,
+              3,
+              2,
+              0
+            ]
+          },
+          "resolution": {
+            "standingBid": {
+              "quantity": 1,
+              "face": 6
+            },
+            "actualCount": 0,
+            "bidderWins": false,
+            "challengeWinnerSeat": 1,
+            "loserSeat": 3,
+            "loserDiceRemaining": 0,
+            "eliminated": true,
+            "matchFinished": true,
+            "matchWinnerSeat": 1,
+            "nextStarterSeat": null,
+            "nextRound": null
+          }
+        },
+        {
+          "op": "computePayout",
+          "potLamports": 4000,
+          "state": {
+            "config": {
+              "startingDice": 1,
+              "turnSeconds": 10,
+              "feeBps": 500,
+              "payoutMode": "split_60_30_10",
+              "wildsEnabled": false
+            },
+            "seatCount": 4,
+            "active": [
+              false,
+              true,
+              false,
+              false,
+              false,
+              false
+            ],
+            "diceCount": [
+              0,
+              1,
+              0,
+              0,
+              0,
+              0
+            ],
+            "timeoutStreaks": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "round": 3,
+            "starterSeat": 1,
+            "turnSeat": 1,
+            "turnDeadline": 0,
+            "phase": "finished",
+            "standingBid": null,
+            "bidSeat": null,
+            "bidsInRound": 1,
+            "eliminationOrder": [
+              0,
+              2,
+              3
+            ],
+            "winnerSeat": 1,
+            "finalRanking": [
+              1,
+              3,
+              2,
+              0
+            ]
+          },
+          "result": {
+            "totalLamports": 4000,
+            "feeLamports": 200,
+            "netLamports": 3800,
+            "payoutsLamports": [
+              0,
+              2280,
+              380,
+              1140,
+              0,
+              0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "three-player-consecutive-timeout-forfeit-then-round",
+      "setup": {
+        "playerCount": 3,
+        "startingDice": 5,
+        "turnSeconds": 5,
+        "feeBps": 100
+      },
+      "initialState": {
+        "config": {
+          "startingDice": 5,
+          "turnSeconds": 5,
+          "feeBps": 100,
+          "payoutMode": "winner_takes_all",
+          "wildsEnabled": false
+        },
+        "seatCount": 3,
+        "active": [
+          true,
+          true,
+          true,
+          false,
+          false,
+          false
+        ],
+        "diceCount": [
+          5,
+          5,
+          5,
+          0,
+          0,
+          0
+        ],
+        "timeoutStreaks": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "round": 0,
+        "starterSeat": 0,
+        "turnSeat": 0,
+        "turnDeadline": 0,
+        "phase": "awaiting_roll",
+        "standingBid": null,
+        "bidSeat": null,
+        "bidsInRound": 0,
+        "eliminationOrder": [],
+        "winnerSeat": null,
+        "finalRanking": []
+      },
+      "steps": [
+        {
+          "op": "startRound",
+          "now": 0,
+          "state": {
+            "config": {
+              "startingDice": 5,
+              "turnSeconds": 5,
+              "feeBps": 100,
+              "payoutMode": "winner_takes_all",
+              "wildsEnabled": false
+            },
+            "seatCount": 3,
+            "active": [
+              true,
+              true,
+              true,
+              false,
+              false,
+              false
+            ],
+            "diceCount": [
+              5,
+              5,
+              5,
+              0,
+              0,
+              0
+            ],
+            "timeoutStreaks": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "round": 1,
+            "starterSeat": 0,
+            "turnSeat": 0,
+            "turnDeadline": 5,
+            "phase": "in_round",
+            "standingBid": null,
+            "bidSeat": null,
+            "bidsInRound": 0,
+            "eliminationOrder": [],
+            "winnerSeat": null,
+            "finalRanking": []
+          }
+        },
+        {
+          "op": "applyTimeout",
+          "now": 5,
+          "state": {
+            "config": {
+              "startingDice": 5,
+              "turnSeconds": 5,
+              "feeBps": 100,
+              "payoutMode": "winner_takes_all",
+              "wildsEnabled": false
+            },
+            "seatCount": 3,
+            "active": [
+              true,
+              true,
+              true,
+              false,
+              false,
+              false
+            ],
+            "diceCount": [
+              4,
+              5,
+              5,
+              0,
+              0,
+              0
+            ],
+            "timeoutStreaks": [
+              1,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "round": 1,
+            "starterSeat": 0,
+            "turnSeat": 0,
+            "turnDeadline": 0,
+            "phase": "awaiting_roll",
+            "standingBid": null,
+            "bidSeat": null,
+            "bidsInRound": 0,
+            "eliminationOrder": [],
+            "winnerSeat": null,
+            "finalRanking": []
+          },
+          "event": {
+            "stalledSeat": 0,
+            "timeoutStreak": 1,
+            "forfeited": false,
+            "diceRemaining": 4,
+            "eliminated": false,
+            "matchFinished": false,
+            "matchWinnerSeat": null,
+            "nextStarterSeat": 0,
+            "nextRound": 2
+          }
+        },
+        {
+          "op": "startRound",
+          "now": 10,
+          "state": {
+            "config": {
+              "startingDice": 5,
+              "turnSeconds": 5,
+              "feeBps": 100,
+              "payoutMode": "winner_takes_all",
+              "wildsEnabled": false
+            },
+            "seatCount": 3,
+            "active": [
+              true,
+              true,
+              true,
+              false,
+              false,
+              false
+            ],
+            "diceCount": [
+              4,
+              5,
+              5,
+              0,
+              0,
+              0
+            ],
+            "timeoutStreaks": [
+              1,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "round": 2,
+            "starterSeat": 0,
+            "turnSeat": 0,
+            "turnDeadline": 15,
+            "phase": "in_round",
+            "standingBid": null,
+            "bidSeat": null,
+            "bidsInRound": 0,
+            "eliminationOrder": [],
+            "winnerSeat": null,
+            "finalRanking": []
+          }
+        },
+        {
+          "op": "applyTimeout",
+          "now": 15,
+          "state": {
+            "config": {
+              "startingDice": 5,
+              "turnSeconds": 5,
+              "feeBps": 100,
+              "payoutMode": "winner_takes_all",
+              "wildsEnabled": false
+            },
+            "seatCount": 3,
+            "active": [
+              false,
+              true,
+              true,
+              false,
+              false,
+              false
+            ],
+            "diceCount": [
+              0,
+              5,
+              5,
+              0,
+              0,
+              0
+            ],
+            "timeoutStreaks": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "round": 2,
+            "starterSeat": 1,
+            "turnSeat": 1,
+            "turnDeadline": 0,
+            "phase": "awaiting_roll",
+            "standingBid": null,
+            "bidSeat": null,
+            "bidsInRound": 0,
+            "eliminationOrder": [
+              0
+            ],
+            "winnerSeat": null,
+            "finalRanking": []
+          },
+          "event": {
+            "stalledSeat": 0,
+            "timeoutStreak": 2,
+            "forfeited": true,
+            "diceRemaining": 0,
+            "eliminated": true,
+            "matchFinished": false,
+            "matchWinnerSeat": null,
+            "nextStarterSeat": 1,
+            "nextRound": 3
+          }
+        },
+        {
+          "op": "startRound",
+          "now": 20,
+          "state": {
+            "config": {
+              "startingDice": 5,
+              "turnSeconds": 5,
+              "feeBps": 100,
+              "payoutMode": "winner_takes_all",
+              "wildsEnabled": false
+            },
+            "seatCount": 3,
+            "active": [
+              false,
+              true,
+              true,
+              false,
+              false,
+              false
+            ],
+            "diceCount": [
+              0,
+              5,
+              5,
+              0,
+              0,
+              0
+            ],
+            "timeoutStreaks": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "round": 3,
+            "starterSeat": 1,
+            "turnSeat": 1,
+            "turnDeadline": 25,
+            "phase": "in_round",
+            "standingBid": null,
+            "bidSeat": null,
+            "bidsInRound": 0,
+            "eliminationOrder": [
+              0
+            ],
+            "winnerSeat": null,
+            "finalRanking": []
+          }
+        },
+        {
+          "op": "applyBid",
+          "seat": 1,
+          "bid": {
+            "quantity": 1,
+            "face": 1
+          },
+          "now": 21,
+          "state": {
+            "config": {
+              "startingDice": 5,
+              "turnSeconds": 5,
+              "feeBps": 100,
+              "payoutMode": "winner_takes_all",
+              "wildsEnabled": false
+            },
+            "seatCount": 3,
+            "active": [
+              false,
+              true,
+              true,
+              false,
+              false,
+              false
+            ],
+            "diceCount": [
+              0,
+              5,
+              5,
+              0,
+              0,
+              0
+            ],
+            "timeoutStreaks": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "round": 3,
+            "starterSeat": 1,
+            "turnSeat": 2,
+            "turnDeadline": 26,
+            "phase": "in_round",
+            "standingBid": {
+              "quantity": 1,
+              "face": 1
+            },
+            "bidSeat": 1,
+            "bidsInRound": 1,
+            "eliminationOrder": [
+              0
+            ],
+            "winnerSeat": null,
+            "finalRanking": []
+          }
+        },
+        {
+          "op": "applyChallenge",
+          "seat": 2,
+          "revealedHands": [
+            [],
+            [
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            [
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            [],
+            [],
+            []
+          ],
+          "now": 22,
+          "state": {
+            "config": {
+              "startingDice": 5,
+              "turnSeconds": 5,
+              "feeBps": 100,
+              "payoutMode": "winner_takes_all",
+              "wildsEnabled": false
+            },
+            "seatCount": 3,
+            "active": [
+              false,
+              true,
+              true,
+              false,
+              false,
+              false
+            ],
+            "diceCount": [
+              0,
+              5,
+              4,
+              0,
+              0,
+              0
+            ],
+            "timeoutStreaks": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "round": 3,
+            "starterSeat": 2,
+            "turnSeat": 2,
+            "turnDeadline": 0,
+            "phase": "awaiting_roll",
+            "standingBid": null,
+            "bidSeat": null,
+            "bidsInRound": 0,
+            "eliminationOrder": [
+              0
+            ],
+            "winnerSeat": null,
+            "finalRanking": []
+          },
+          "resolution": {
+            "standingBid": {
+              "quantity": 1,
+              "face": 1
+            },
+            "actualCount": 5,
+            "bidderWins": true,
+            "challengeWinnerSeat": 1,
+            "loserSeat": 2,
+            "loserDiceRemaining": 4,
+            "eliminated": false,
+            "matchFinished": false,
+            "matchWinnerSeat": null,
+            "nextStarterSeat": 2,
+            "nextRound": 4
+          }
+        },
+        {
+          "op": "applyLeave",
+          "seat": 2,
+          "state": {
+            "config": {
+              "startingDice": 5,
+              "turnSeconds": 5,
+              "feeBps": 100,
+              "payoutMode": "winner_takes_all",
+              "wildsEnabled": false
+            },
+            "seatCount": 3,
+            "active": [
+              false,
+              true,
+              false,
+              false,
+              false,
+              false
+            ],
+            "diceCount": [
+              0,
+              5,
+              0,
+              0,
+              0,
+              0
+            ],
+            "timeoutStreaks": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "round": 3,
+            "starterSeat": 1,
+            "turnSeat": 1,
+            "turnDeadline": 0,
+            "phase": "finished",
+            "standingBid": null,
+            "bidSeat": null,
+            "bidsInRound": 0,
+            "eliminationOrder": [
+              0,
+              2
+            ],
+            "winnerSeat": 1,
+            "finalRanking": [
+              1,
+              2,
+              0
+            ]
+          },
+          "event": {
+            "leftSeat": 2,
+            "matchFinished": true,
+            "matchWinnerSeat": 1,
+            "nextStarterSeat": null,
+            "nextRound": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "three-player-leave-then-finish",
+      "setup": {
+        "playerCount": 3,
+        "startingDice": 2,
+        "turnSeconds": 20,
+        "feeBps": 250
+      },
+      "initialState": {
+        "config": {
+          "startingDice": 2,
+          "turnSeconds": 20,
+          "feeBps": 250,
+          "payoutMode": "winner_takes_all",
+          "wildsEnabled": false
+        },
+        "seatCount": 3,
+        "active": [
+          true,
+          true,
+          true,
+          false,
+          false,
+          false
+        ],
+        "diceCount": [
+          2,
+          2,
+          2,
+          0,
+          0,
+          0
+        ],
+        "timeoutStreaks": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "round": 0,
+        "starterSeat": 0,
+        "turnSeat": 0,
+        "turnDeadline": 0,
+        "phase": "awaiting_roll",
+        "standingBid": null,
+        "bidSeat": null,
+        "bidsInRound": 0,
+        "eliminationOrder": [],
+        "winnerSeat": null,
+        "finalRanking": []
+      },
+      "steps": [
+        {
+          "op": "startRound",
+          "now": 0,
+          "state": {
+            "config": {
+              "startingDice": 2,
+              "turnSeconds": 20,
+              "feeBps": 250,
+              "payoutMode": "winner_takes_all",
+              "wildsEnabled": false
+            },
+            "seatCount": 3,
+            "active": [
+              true,
+              true,
+              true,
+              false,
+              false,
+              false
+            ],
+            "diceCount": [
+              2,
+              2,
+              2,
+              0,
+              0,
+              0
+            ],
+            "timeoutStreaks": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "round": 1,
+            "starterSeat": 0,
+            "turnSeat": 0,
+            "turnDeadline": 20,
+            "phase": "in_round",
+            "standingBid": null,
+            "bidSeat": null,
+            "bidsInRound": 0,
+            "eliminationOrder": [],
+            "winnerSeat": null,
+            "finalRanking": []
+          }
+        },
+        {
+          "op": "applyBid",
+          "seat": 0,
+          "bid": {
+            "quantity": 1,
+            "face": 4
+          },
+          "now": 1,
+          "state": {
+            "config": {
+              "startingDice": 2,
+              "turnSeconds": 20,
+              "feeBps": 250,
+              "payoutMode": "winner_takes_all",
+              "wildsEnabled": false
+            },
+            "seatCount": 3,
+            "active": [
+              true,
+              true,
+              true,
+              false,
+              false,
+              false
+            ],
+            "diceCount": [
+              2,
+              2,
+              2,
+              0,
+              0,
+              0
+            ],
+            "timeoutStreaks": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "round": 1,
+            "starterSeat": 0,
+            "turnSeat": 1,
+            "turnDeadline": 21,
+            "phase": "in_round",
+            "standingBid": {
+              "quantity": 1,
+              "face": 4
+            },
+            "bidSeat": 0,
+            "bidsInRound": 1,
+            "eliminationOrder": [],
+            "winnerSeat": null,
+            "finalRanking": []
+          }
+        },
+        {
+          "op": "applyLeave",
+          "seat": 1,
+          "state": {
+            "config": {
+              "startingDice": 2,
+              "turnSeconds": 20,
+              "feeBps": 250,
+              "payoutMode": "winner_takes_all",
+              "wildsEnabled": false
+            },
+            "seatCount": 3,
+            "active": [
+              true,
+              false,
+              true,
+              false,
+              false,
+              false
+            ],
+            "diceCount": [
+              2,
+              0,
+              2,
+              0,
+              0,
+              0
+            ],
+            "timeoutStreaks": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "round": 1,
+            "starterSeat": 2,
+            "turnSeat": 2,
+            "turnDeadline": 0,
+            "phase": "awaiting_roll",
+            "standingBid": null,
+            "bidSeat": null,
+            "bidsInRound": 0,
+            "eliminationOrder": [
+              1
+            ],
+            "winnerSeat": null,
+            "finalRanking": []
+          },
+          "event": {
+            "leftSeat": 1,
+            "matchFinished": false,
+            "matchWinnerSeat": null,
+            "nextStarterSeat": 2,
+            "nextRound": 2
+          }
+        },
+        {
+          "op": "applyLeave",
+          "seat": 2,
+          "state": {
+            "config": {
+              "startingDice": 2,
+              "turnSeconds": 20,
+              "feeBps": 250,
+              "payoutMode": "winner_takes_all",
+              "wildsEnabled": false
+            },
+            "seatCount": 3,
+            "active": [
+              true,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "diceCount": [
+              2,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "timeoutStreaks": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "round": 1,
+            "starterSeat": 0,
+            "turnSeat": 0,
+            "turnDeadline": 0,
+            "phase": "finished",
+            "standingBid": null,
+            "bidSeat": null,
+            "bidsInRound": 0,
+            "eliminationOrder": [
+              1,
+              2
+            ],
+            "winnerSeat": 0,
+            "finalRanking": [
+              0,
+              2,
+              1
+            ]
+          },
+          "event": {
+            "leftSeat": 2,
+            "matchFinished": true,
+            "matchWinnerSeat": 0,
+            "nextStarterSeat": null,
+            "nextRound": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "six-player-start-and-single-round",
+      "setup": {
+        "playerCount": 6,
+        "startingDice": 1,
+        "turnSeconds": 15,
+        "feeBps": 0
+      },
+      "initialState": {
+        "config": {
+          "startingDice": 1,
+          "turnSeconds": 15,
+          "feeBps": 0,
+          "payoutMode": "winner_takes_all",
+          "wildsEnabled": false
+        },
+        "seatCount": 6,
+        "active": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "diceCount": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "timeoutStreaks": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "round": 0,
+        "starterSeat": 0,
+        "turnSeat": 0,
+        "turnDeadline": 0,
+        "phase": "awaiting_roll",
+        "standingBid": null,
+        "bidSeat": null,
+        "bidsInRound": 0,
+        "eliminationOrder": [],
+        "winnerSeat": null,
+        "finalRanking": []
+      },
+      "steps": [
+        {
+          "op": "startRound",
+          "now": 500,
+          "state": {
+            "config": {
+              "startingDice": 1,
+              "turnSeconds": 15,
+              "feeBps": 0,
+              "payoutMode": "winner_takes_all",
+              "wildsEnabled": false
+            },
+            "seatCount": 6,
+            "active": [
+              true,
+              true,
+              true,
+              true,
+              true,
+              true
+            ],
+            "diceCount": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "timeoutStreaks": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "round": 1,
+            "starterSeat": 0,
+            "turnSeat": 0,
+            "turnDeadline": 515,
+            "phase": "in_round",
+            "standingBid": null,
+            "bidSeat": null,
+            "bidsInRound": 0,
+            "eliminationOrder": [],
+            "winnerSeat": null,
+            "finalRanking": []
+          }
+        },
+        {
+          "op": "applyBid",
+          "seat": 0,
+          "bid": {
+            "quantity": 1,
+            "face": 1
+          },
+          "now": 501,
+          "state": {
+            "config": {
+              "startingDice": 1,
+              "turnSeconds": 15,
+              "feeBps": 0,
+              "payoutMode": "winner_takes_all",
+              "wildsEnabled": false
+            },
+            "seatCount": 6,
+            "active": [
+              true,
+              true,
+              true,
+              true,
+              true,
+              true
+            ],
+            "diceCount": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "timeoutStreaks": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "round": 1,
+            "starterSeat": 0,
+            "turnSeat": 1,
+            "turnDeadline": 516,
+            "phase": "in_round",
+            "standingBid": {
+              "quantity": 1,
+              "face": 1
+            },
+            "bidSeat": 0,
+            "bidsInRound": 1,
+            "eliminationOrder": [],
+            "winnerSeat": null,
+            "finalRanking": []
+          }
+        },
+        {
+          "op": "applyBid",
+          "seat": 1,
+          "bid": {
+            "quantity": 1,
+            "face": 2
+          },
+          "now": 502,
+          "state": {
+            "config": {
+              "startingDice": 1,
+              "turnSeconds": 15,
+              "feeBps": 0,
+              "payoutMode": "winner_takes_all",
+              "wildsEnabled": false
+            },
+            "seatCount": 6,
+            "active": [
+              true,
+              true,
+              true,
+              true,
+              true,
+              true
+            ],
+            "diceCount": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "timeoutStreaks": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "round": 1,
+            "starterSeat": 0,
+            "turnSeat": 2,
+            "turnDeadline": 517,
+            "phase": "in_round",
+            "standingBid": {
+              "quantity": 1,
+              "face": 2
+            },
+            "bidSeat": 1,
+            "bidsInRound": 2,
+            "eliminationOrder": [],
+            "winnerSeat": null,
+            "finalRanking": []
+          }
+        },
+        {
+          "op": "applyBid",
+          "seat": 2,
+          "bid": {
+            "quantity": 2,
+            "face": 3
+          },
+          "now": 503,
+          "state": {
+            "config": {
+              "startingDice": 1,
+              "turnSeconds": 15,
+              "feeBps": 0,
+              "payoutMode": "winner_takes_all",
+              "wildsEnabled": false
+            },
+            "seatCount": 6,
+            "active": [
+              true,
+              true,
+              true,
+              true,
+              true,
+              true
+            ],
+            "diceCount": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "timeoutStreaks": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "round": 1,
+            "starterSeat": 0,
+            "turnSeat": 3,
+            "turnDeadline": 518,
+            "phase": "in_round",
+            "standingBid": {
+              "quantity": 2,
+              "face": 3
+            },
+            "bidSeat": 2,
+            "bidsInRound": 3,
+            "eliminationOrder": [],
+            "winnerSeat": null,
+            "finalRanking": []
+          }
+        },
+        {
+          "op": "applyBid",
+          "seat": 3,
+          "bid": {
+            "quantity": 3,
+            "face": 4
+          },
+          "now": 504,
+          "state": {
+            "config": {
+              "startingDice": 1,
+              "turnSeconds": 15,
+              "feeBps": 0,
+              "payoutMode": "winner_takes_all",
+              "wildsEnabled": false
+            },
+            "seatCount": 6,
+            "active": [
+              true,
+              true,
+              true,
+              true,
+              true,
+              true
+            ],
+            "diceCount": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "timeoutStreaks": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "round": 1,
+            "starterSeat": 0,
+            "turnSeat": 4,
+            "turnDeadline": 519,
+            "phase": "in_round",
+            "standingBid": {
+              "quantity": 3,
+              "face": 4
+            },
+            "bidSeat": 3,
+            "bidsInRound": 4,
+            "eliminationOrder": [],
+            "winnerSeat": null,
+            "finalRanking": []
+          }
+        },
+        {
+          "op": "applyBid",
+          "seat": 4,
+          "bid": {
+            "quantity": 4,
+            "face": 5
+          },
+          "now": 505,
+          "state": {
+            "config": {
+              "startingDice": 1,
+              "turnSeconds": 15,
+              "feeBps": 0,
+              "payoutMode": "winner_takes_all",
+              "wildsEnabled": false
+            },
+            "seatCount": 6,
+            "active": [
+              true,
+              true,
+              true,
+              true,
+              true,
+              true
+            ],
+            "diceCount": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "timeoutStreaks": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "round": 1,
+            "starterSeat": 0,
+            "turnSeat": 5,
+            "turnDeadline": 520,
+            "phase": "in_round",
+            "standingBid": {
+              "quantity": 4,
+              "face": 5
+            },
+            "bidSeat": 4,
+            "bidsInRound": 5,
+            "eliminationOrder": [],
+            "winnerSeat": null,
+            "finalRanking": []
+          }
+        },
+        {
+          "op": "applyBid",
+          "seat": 5,
+          "bid": {
+            "quantity": 5,
+            "face": 6
+          },
+          "now": 506,
+          "state": {
+            "config": {
+              "startingDice": 1,
+              "turnSeconds": 15,
+              "feeBps": 0,
+              "payoutMode": "winner_takes_all",
+              "wildsEnabled": false
+            },
+            "seatCount": 6,
+            "active": [
+              true,
+              true,
+              true,
+              true,
+              true,
+              true
+            ],
+            "diceCount": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "timeoutStreaks": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "round": 1,
+            "starterSeat": 0,
+            "turnSeat": 0,
+            "turnDeadline": 521,
+            "phase": "in_round",
+            "standingBid": {
+              "quantity": 5,
+              "face": 6
+            },
+            "bidSeat": 5,
+            "bidsInRound": 6,
+            "eliminationOrder": [],
+            "winnerSeat": null,
+            "finalRanking": []
+          }
+        },
+        {
+          "op": "applyChallenge",
+          "seat": 0,
+          "revealedHands": [
+            [
+              1
+            ],
+            [
+              2
+            ],
+            [
+              3
+            ],
+            [
+              4
+            ],
+            [
+              5
+            ],
+            [
+              6
+            ]
+          ],
+          "now": 507,
+          "state": {
+            "config": {
+              "startingDice": 1,
+              "turnSeconds": 15,
+              "feeBps": 0,
+              "payoutMode": "winner_takes_all",
+              "wildsEnabled": false
+            },
+            "seatCount": 6,
+            "active": [
+              true,
+              true,
+              true,
+              true,
+              true,
+              false
+            ],
+            "diceCount": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              0
+            ],
+            "timeoutStreaks": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "round": 1,
+            "starterSeat": 0,
+            "turnSeat": 0,
+            "turnDeadline": 0,
+            "phase": "awaiting_roll",
+            "standingBid": null,
+            "bidSeat": null,
+            "bidsInRound": 0,
+            "eliminationOrder": [
+              5
+            ],
+            "winnerSeat": null,
+            "finalRanking": []
+          },
+          "resolution": {
+            "standingBid": {
+              "quantity": 5,
+              "face": 6
+            },
+            "actualCount": 1,
+            "bidderWins": false,
+            "challengeWinnerSeat": 0,
+            "loserSeat": 5,
+            "loserDiceRemaining": 0,
+            "eliminated": true,
+            "matchFinished": false,
+            "matchWinnerSeat": null,
+            "nextStarterSeat": 0,
+            "nextRound": 2
+          }
+        },
+        {
+          "op": "applyLeave",
+          "seat": 0,
+          "state": {
+            "config": {
+              "startingDice": 1,
+              "turnSeconds": 15,
+              "feeBps": 0,
+              "payoutMode": "winner_takes_all",
+              "wildsEnabled": false
+            },
+            "seatCount": 6,
+            "active": [
+              false,
+              true,
+              true,
+              true,
+              true,
+              false
+            ],
+            "diceCount": [
+              0,
+              1,
+              1,
+              1,
+              1,
+              0
+            ],
+            "timeoutStreaks": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "round": 1,
+            "starterSeat": 1,
+            "turnSeat": 1,
+            "turnDeadline": 0,
+            "phase": "awaiting_roll",
+            "standingBid": null,
+            "bidSeat": null,
+            "bidsInRound": 0,
+            "eliminationOrder": [
+              5,
+              0
+            ],
+            "winnerSeat": null,
+            "finalRanking": []
+          },
+          "event": {
+            "leftSeat": 0,
+            "matchFinished": false,
+            "matchWinnerSeat": null,
+            "nextStarterSeat": 1,
+            "nextRound": 2
+          }
+        },
+        {
+          "op": "applyLeave",
+          "seat": 1,
+          "state": {
+            "config": {
+              "startingDice": 1,
+              "turnSeconds": 15,
+              "feeBps": 0,
+              "payoutMode": "winner_takes_all",
+              "wildsEnabled": false
+            },
+            "seatCount": 6,
+            "active": [
+              false,
+              false,
+              true,
+              true,
+              true,
+              false
+            ],
+            "diceCount": [
+              0,
+              0,
+              1,
+              1,
+              1,
+              0
+            ],
+            "timeoutStreaks": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "round": 1,
+            "starterSeat": 2,
+            "turnSeat": 2,
+            "turnDeadline": 0,
+            "phase": "awaiting_roll",
+            "standingBid": null,
+            "bidSeat": null,
+            "bidsInRound": 0,
+            "eliminationOrder": [
+              5,
+              0,
+              1
+            ],
+            "winnerSeat": null,
+            "finalRanking": []
+          },
+          "event": {
+            "leftSeat": 1,
+            "matchFinished": false,
+            "matchWinnerSeat": null,
+            "nextStarterSeat": 2,
+            "nextRound": 2
+          }
+        },
+        {
+          "op": "applyLeave",
+          "seat": 2,
+          "state": {
+            "config": {
+              "startingDice": 1,
+              "turnSeconds": 15,
+              "feeBps": 0,
+              "payoutMode": "winner_takes_all",
+              "wildsEnabled": false
+            },
+            "seatCount": 6,
+            "active": [
+              false,
+              false,
+              false,
+              true,
+              true,
+              false
+            ],
+            "diceCount": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              0
+            ],
+            "timeoutStreaks": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "round": 1,
+            "starterSeat": 3,
+            "turnSeat": 3,
+            "turnDeadline": 0,
+            "phase": "awaiting_roll",
+            "standingBid": null,
+            "bidSeat": null,
+            "bidsInRound": 0,
+            "eliminationOrder": [
+              5,
+              0,
+              1,
+              2
+            ],
+            "winnerSeat": null,
+            "finalRanking": []
+          },
+          "event": {
+            "leftSeat": 2,
+            "matchFinished": false,
+            "matchWinnerSeat": null,
+            "nextStarterSeat": 3,
+            "nextRound": 2
+          }
+        },
+        {
+          "op": "applyLeave",
+          "seat": 3,
+          "state": {
+            "config": {
+              "startingDice": 1,
+              "turnSeconds": 15,
+              "feeBps": 0,
+              "payoutMode": "winner_takes_all",
+              "wildsEnabled": false
+            },
+            "seatCount": 6,
+            "active": [
+              false,
+              false,
+              false,
+              false,
+              true,
+              false
+            ],
+            "diceCount": [
+              0,
+              0,
+              0,
+              0,
+              1,
+              0
+            ],
+            "timeoutStreaks": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "round": 1,
+            "starterSeat": 4,
+            "turnSeat": 4,
+            "turnDeadline": 0,
+            "phase": "finished",
+            "standingBid": null,
+            "bidSeat": null,
+            "bidsInRound": 0,
+            "eliminationOrder": [
+              5,
+              0,
+              1,
+              2,
+              3
+            ],
+            "winnerSeat": 4,
+            "finalRanking": [
+              4,
+              3,
+              2,
+              1,
+              0,
+              5
+            ]
+          },
+          "event": {
+            "leftSeat": 3,
+            "matchFinished": true,
+            "matchWinnerSeat": 4,
+            "nextStarterSeat": null,
+            "nextRound": null
+          }
+        }
+      ]
+    }
+  ],
+  "createErrors": [
+    {
+      "name": "wilds are unsupported in v1",
+      "setup": {
+        "playerCount": 2,
+        "wildsEnabled": true
+      },
+      "expectedError": "UNSUPPORTED_WILDS"
+    },
+    {
+      "name": "too few players",
+      "setup": {
+        "playerCount": 1
+      },
+      "expectedError": "INVALID_CONFIG"
+    },
+    {
+      "name": "too many players",
+      "setup": {
+        "playerCount": 7
+      },
+      "expectedError": "INVALID_CONFIG"
+    },
+    {
+      "name": "split payout needs four players",
+      "setup": {
+        "playerCount": 3,
+        "payoutMode": "split_60_30_10"
+      },
+      "expectedError": "INVALID_CONFIG"
+    },
+    {
+      "name": "starting dice out of range",
+      "setup": {
+        "playerCount": 2,
+        "startingDice": 0
+      },
+      "expectedError": "INVALID_CONFIG"
+    },
+    {
+      "name": "fee out of range",
+      "setup": {
+        "playerCount": 2,
+        "feeBps": 10001
+      },
+      "expectedError": "INVALID_CONFIG"
+    }
+  ],
+  "opErrors": [
+    {
+      "name": "bid before round starts",
+      "setup": {
+        "playerCount": 2,
+        "startingDice": 5,
+        "turnSeconds": 20,
+        "feeBps": 250
+      },
+      "prelude": [],
+      "failingOp": {
+        "op": "applyBid",
+        "seat": 0,
+        "bid": {
+          "quantity": 1,
+          "face": 1
+        },
+        "now": 100
+      },
+      "expectedError": "ROUND_NOT_STARTED"
+    },
+    {
+      "name": "challenge before round starts",
+      "setup": {
+        "playerCount": 2,
+        "startingDice": 5,
+        "turnSeconds": 20,
+        "feeBps": 250
+      },
+      "prelude": [],
+      "failingOp": {
+        "op": "applyChallenge",
+        "seat": 0,
+        "revealedHands": [
+          [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          [],
+          [],
+          [],
+          []
+        ],
+        "now": 100
+      },
+      "expectedError": "ROUND_NOT_STARTED"
+    },
+    {
+      "name": "timeout before round starts",
+      "setup": {
+        "playerCount": 2,
+        "startingDice": 5,
+        "turnSeconds": 20,
+        "feeBps": 250
+      },
+      "prelude": [],
+      "failingOp": {
+        "op": "applyTimeout",
+        "now": 100
+      },
+      "expectedError": "NOT_IN_ROUND"
+    },
+    {
+      "name": "payout before finish",
+      "setup": {
+        "playerCount": 2,
+        "startingDice": 5,
+        "turnSeconds": 20,
+        "feeBps": 250
+      },
+      "prelude": [],
+      "failingOp": {
+        "op": "computePayout",
+        "potLamports": 1000
+      },
+      "expectedError": "MATCH_NOT_FINISHED"
+    },
+    {
+      "name": "round already started",
+      "setup": {
+        "playerCount": 2,
+        "startingDice": 5,
+        "turnSeconds": 20,
+        "feeBps": 250
+      },
+      "prelude": [
+        {
+          "op": "startRound",
+          "now": 100
+        }
+      ],
+      "failingOp": {
+        "op": "startRound",
+        "now": 101
+      },
+      "expectedError": "ROUND_ALREADY_STARTED"
+    },
+    {
+      "name": "out of turn bid",
+      "setup": {
+        "playerCount": 2,
+        "startingDice": 5,
+        "turnSeconds": 20,
+        "feeBps": 250
+      },
+      "prelude": [
+        {
+          "op": "startRound",
+          "now": 100
+        }
+      ],
+      "failingOp": {
+        "op": "applyBid",
+        "seat": 1,
+        "bid": {
+          "quantity": 1,
+          "face": 2
+        },
+        "now": 101
+      },
+      "expectedError": "NOT_YOUR_TURN"
+    },
+    {
+      "name": "invalid seat",
+      "setup": {
+        "playerCount": 2,
+        "startingDice": 5,
+        "turnSeconds": 20,
+        "feeBps": 250
+      },
+      "prelude": [
+        {
+          "op": "startRound",
+          "now": 100
+        }
+      ],
+      "failingOp": {
+        "op": "applyBid",
+        "seat": 2,
+        "bid": {
+          "quantity": 1,
+          "face": 2
+        },
+        "now": 101
+      },
+      "expectedError": "INVALID_SEAT"
+    },
+    {
+      "name": "quantity zero",
+      "setup": {
+        "playerCount": 2,
+        "startingDice": 5,
+        "turnSeconds": 20,
+        "feeBps": 250
+      },
+      "prelude": [
+        {
+          "op": "startRound",
+          "now": 100
+        }
+      ],
+      "failingOp": {
+        "op": "applyBid",
+        "seat": 0,
+        "bid": {
+          "quantity": 0,
+          "face": 2
+        },
+        "now": 101
+      },
+      "expectedError": "BID_OUT_OF_BOUNDS"
+    },
+    {
+      "name": "quantity above total dice",
+      "setup": {
+        "playerCount": 2,
+        "startingDice": 5,
+        "turnSeconds": 20,
+        "feeBps": 250
+      },
+      "prelude": [
+        {
+          "op": "startRound",
+          "now": 100
+        }
+      ],
+      "failingOp": {
+        "op": "applyBid",
+        "seat": 0,
+        "bid": {
+          "quantity": 11,
+          "face": 2
+        },
+        "now": 101
+      },
+      "expectedError": "BID_OUT_OF_BOUNDS"
+    },
+    {
+      "name": "face out of range",
+      "setup": {
+        "playerCount": 2,
+        "startingDice": 5,
+        "turnSeconds": 20,
+        "feeBps": 250
+      },
+      "prelude": [
+        {
+          "op": "startRound",
+          "now": 100
+        }
+      ],
+      "failingOp": {
+        "op": "applyBid",
+        "seat": 0,
+        "bid": {
+          "quantity": 1,
+          "face": 7
+        },
+        "now": 101
+      },
+      "expectedError": "BID_OUT_OF_BOUNDS"
+    },
+    {
+      "name": "bid at deadline",
+      "setup": {
+        "playerCount": 2,
+        "startingDice": 5,
+        "turnSeconds": 20,
+        "feeBps": 250
+      },
+      "prelude": [
+        {
+          "op": "startRound",
+          "now": 100
+        }
+      ],
+      "failingOp": {
+        "op": "applyBid",
+        "seat": 0,
+        "bid": {
+          "quantity": 1,
+          "face": 2
+        },
+        "now": 120
+      },
+      "expectedError": "TURN_EXPIRED"
+    },
+    {
+      "name": "negative time is invalid",
+      "setup": {
+        "playerCount": 2,
+        "startingDice": 5,
+        "turnSeconds": 20,
+        "feeBps": 250
+      },
+      "prelude": [
+        {
+          "op": "startRound",
+          "now": 100
+        }
+      ],
+      "failingOp": {
+        "op": "applyBid",
+        "seat": 0,
+        "bid": {
+          "quantity": 1,
+          "face": 2
+        },
+        "now": -1
+      },
+      "expectedError": "INVALID_CONFIG"
+    },
+    {
+      "name": "timeout before deadline",
+      "setup": {
+        "playerCount": 2,
+        "startingDice": 5,
+        "turnSeconds": 20,
+        "feeBps": 250
+      },
+      "prelude": [
+        {
+          "op": "startRound",
+          "now": 100
+        }
+      ],
+      "failingOp": {
+        "op": "applyTimeout",
+        "now": 119
+      },
+      "expectedError": "TIMEOUT_NOT_DUE"
+    },
+    {
+      "name": "challenge without standing bid",
+      "setup": {
+        "playerCount": 2,
+        "startingDice": 5,
+        "turnSeconds": 20,
+        "feeBps": 250
+      },
+      "prelude": [
+        {
+          "op": "startRound",
+          "now": 100
+        }
+      ],
+      "failingOp": {
+        "op": "applyChallenge",
+        "seat": 0,
+        "revealedHands": [
+          [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          [],
+          [],
+          [],
+          []
+        ],
+        "now": 101
+      },
+      "expectedError": "CHALLENGE_NOT_ALLOWED"
+    },
+    {
+      "name": "non-higher bid",
+      "setup": {
+        "playerCount": 2,
+        "startingDice": 5,
+        "turnSeconds": 20,
+        "feeBps": 250
+      },
+      "prelude": [
+        {
+          "op": "startRound",
+          "now": 100
+        },
+        {
+          "op": "applyBid",
+          "seat": 0,
+          "bid": {
+            "quantity": 2,
+            "face": 3
+          },
+          "now": 101
+        }
+      ],
+      "failingOp": {
+        "op": "applyBid",
+        "seat": 1,
+        "bid": {
+          "quantity": 2,
+          "face": 3
+        },
+        "now": 102
+      },
+      "expectedError": "BID_NOT_HIGHER"
+    },
+    {
+      "name": "challenge out of turn",
+      "setup": {
+        "playerCount": 2,
+        "startingDice": 5,
+        "turnSeconds": 20,
+        "feeBps": 250
+      },
+      "prelude": [
+        {
+          "op": "startRound",
+          "now": 100
+        },
+        {
+          "op": "applyBid",
+          "seat": 0,
+          "bid": {
+            "quantity": 2,
+            "face": 3
+          },
+          "now": 101
+        }
+      ],
+      "failingOp": {
+        "op": "applyChallenge",
+        "seat": 0,
+        "revealedHands": [
+          [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          [],
+          [],
+          [],
+          []
+        ],
+        "now": 102
+      },
+      "expectedError": "NOT_YOUR_TURN"
+    },
+    {
+      "name": "challenge at deadline",
+      "setup": {
+        "playerCount": 2,
+        "startingDice": 5,
+        "turnSeconds": 20,
+        "feeBps": 250
+      },
+      "prelude": [
+        {
+          "op": "startRound",
+          "now": 100
+        },
+        {
+          "op": "applyBid",
+          "seat": 0,
+          "bid": {
+            "quantity": 2,
+            "face": 3
+          },
+          "now": 101
+        }
+      ],
+      "failingOp": {
+        "op": "applyChallenge",
+        "seat": 1,
+        "revealedHands": [
+          [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          [],
+          [],
+          [],
+          []
+        ],
+        "now": 121
+      },
+      "expectedError": "TURN_EXPIRED"
+    },
+    {
+      "name": "invalid reveal count",
+      "setup": {
+        "playerCount": 2,
+        "startingDice": 5,
+        "turnSeconds": 20,
+        "feeBps": 250
+      },
+      "prelude": [
+        {
+          "op": "startRound",
+          "now": 100
+        },
+        {
+          "op": "applyBid",
+          "seat": 0,
+          "bid": {
+            "quantity": 2,
+            "face": 3
+          },
+          "now": 101
+        }
+      ],
+      "failingOp": {
+        "op": "applyChallenge",
+        "seat": 1,
+        "revealedHands": [
+          [
+            3,
+            3,
+            3,
+            3,
+            3
+          ],
+          [
+            3,
+            3,
+            3,
+            3
+          ],
+          [],
+          [],
+          [],
+          []
+        ],
+        "now": 102
+      },
+      "expectedError": "INVALID_REVEAL"
+    },
+    {
+      "name": "invalid reveal die",
+      "setup": {
+        "playerCount": 2,
+        "startingDice": 5,
+        "turnSeconds": 20,
+        "feeBps": 250
+      },
+      "prelude": [
+        {
+          "op": "startRound",
+          "now": 100
+        },
+        {
+          "op": "applyBid",
+          "seat": 0,
+          "bid": {
+            "quantity": 2,
+            "face": 3
+          },
+          "now": 101
+        }
+      ],
+      "failingOp": {
+        "op": "applyChallenge",
+        "seat": 1,
+        "revealedHands": [
+          [
+            3,
+            3,
+            3,
+            3,
+            3
+          ],
+          [
+            3,
+            3,
+            3,
+            3,
+            7
+          ],
+          [],
+          [],
+          [],
+          []
+        ],
+        "now": 102
+      },
+      "expectedError": "INVALID_REVEAL"
+    },
+    {
+      "name": "inactive seat reveal must be empty",
+      "setup": {
+        "playerCount": 2,
+        "startingDice": 5,
+        "turnSeconds": 20,
+        "feeBps": 250
+      },
+      "prelude": [
+        {
+          "op": "startRound",
+          "now": 100
+        },
+        {
+          "op": "applyBid",
+          "seat": 0,
+          "bid": {
+            "quantity": 2,
+            "face": 3
+          },
+          "now": 101
+        }
+      ],
+      "failingOp": {
+        "op": "applyChallenge",
+        "seat": 1,
+        "revealedHands": [
+          [
+            3,
+            3,
+            3,
+            3,
+            3
+          ],
+          [
+            3,
+            3,
+            3,
+            3,
+            3
+          ],
+          [
+            1
+          ],
+          [],
+          [],
+          []
+        ],
+        "now": 102
+      },
+      "expectedError": "INVALID_REVEAL"
+    },
+    {
+      "name": "bid after match finished",
+      "setup": {
+        "playerCount": 2,
+        "startingDice": 1,
+        "turnSeconds": 20,
+        "feeBps": 250
+      },
+      "prelude": [
+        {
+          "op": "startRound",
+          "now": 100
+        },
+        {
+          "op": "applyBid",
+          "seat": 0,
+          "bid": {
+            "quantity": 1,
+            "face": 2
+          },
+          "now": 101
+        },
+        {
+          "op": "applyChallenge",
+          "seat": 1,
+          "revealedHands": [
+            [
+              2
+            ],
+            [
+              1
+            ],
+            [],
+            [],
+            [],
+            []
+          ],
+          "now": 102
+        }
+      ],
+      "failingOp": {
+        "op": "applyBid",
+        "seat": 1,
+        "bid": {
+          "quantity": 1,
+          "face": 1
+        },
+        "now": 103
+      },
+      "expectedError": "MATCH_FINISHED"
+    },
+    {
+      "name": "challenge after match finished",
+      "setup": {
+        "playerCount": 2,
+        "startingDice": 1,
+        "turnSeconds": 20,
+        "feeBps": 250
+      },
+      "prelude": [
+        {
+          "op": "startRound",
+          "now": 100
+        },
+        {
+          "op": "applyBid",
+          "seat": 0,
+          "bid": {
+            "quantity": 1,
+            "face": 2
+          },
+          "now": 101
+        },
+        {
+          "op": "applyChallenge",
+          "seat": 1,
+          "revealedHands": [
+            [
+              2
+            ],
+            [
+              1
+            ],
+            [],
+            [],
+            [],
+            []
+          ],
+          "now": 102
+        }
+      ],
+      "failingOp": {
+        "op": "applyChallenge",
+        "seat": 1,
+        "revealedHands": [
+          [
+            2
+          ],
+          [
+            1
+          ],
+          [],
+          [],
+          [],
+          []
+        ],
+        "now": 103
+      },
+      "expectedError": "MATCH_FINISHED"
+    },
+    {
+      "name": "timeout after match finished",
+      "setup": {
+        "playerCount": 2,
+        "startingDice": 1,
+        "turnSeconds": 20,
+        "feeBps": 250
+      },
+      "prelude": [
+        {
+          "op": "startRound",
+          "now": 100
+        },
+        {
+          "op": "applyBid",
+          "seat": 0,
+          "bid": {
+            "quantity": 1,
+            "face": 2
+          },
+          "now": 101
+        },
+        {
+          "op": "applyChallenge",
+          "seat": 1,
+          "revealedHands": [
+            [
+              2
+            ],
+            [
+              1
+            ],
+            [],
+            [],
+            [],
+            []
+          ],
+          "now": 102
+        }
+      ],
+      "failingOp": {
+        "op": "applyTimeout",
+        "now": 200
+      },
+      "expectedError": "MATCH_FINISHED"
+    },
+    {
+      "name": "leave after match finished",
+      "setup": {
+        "playerCount": 2,
+        "startingDice": 1,
+        "turnSeconds": 20,
+        "feeBps": 250
+      },
+      "prelude": [
+        {
+          "op": "startRound",
+          "now": 100
+        },
+        {
+          "op": "applyBid",
+          "seat": 0,
+          "bid": {
+            "quantity": 1,
+            "face": 2
+          },
+          "now": 101
+        },
+        {
+          "op": "applyChallenge",
+          "seat": 1,
+          "revealedHands": [
+            [
+              2
+            ],
+            [
+              1
+            ],
+            [],
+            [],
+            [],
+            []
+          ],
+          "now": 102
+        }
+      ],
+      "failingOp": {
+        "op": "applyLeave",
+        "seat": 0
+      },
+      "expectedError": "MATCH_FINISHED"
+    },
+    {
+      "name": "start round after match finished",
+      "setup": {
+        "playerCount": 2,
+        "startingDice": 1,
+        "turnSeconds": 20,
+        "feeBps": 250
+      },
+      "prelude": [
+        {
+          "op": "startRound",
+          "now": 100
+        },
+        {
+          "op": "applyBid",
+          "seat": 0,
+          "bid": {
+            "quantity": 1,
+            "face": 2
+          },
+          "now": 101
+        },
+        {
+          "op": "applyChallenge",
+          "seat": 1,
+          "revealedHands": [
+            [
+              2
+            ],
+            [
+              1
+            ],
+            [],
+            [],
+            [],
+            []
+          ],
+          "now": 102
+        }
+      ],
+      "failingOp": {
+        "op": "startRound",
+        "now": 103
+      },
+      "expectedError": "MATCH_FINISHED"
+    },
+    {
+      "name": "negative payout rejected",
+      "setup": {
+        "playerCount": 2,
+        "startingDice": 1,
+        "turnSeconds": 20,
+        "feeBps": 250
+      },
+      "prelude": [
+        {
+          "op": "startRound",
+          "now": 100
+        },
+        {
+          "op": "applyBid",
+          "seat": 0,
+          "bid": {
+            "quantity": 1,
+            "face": 2
+          },
+          "now": 101
+        },
+        {
+          "op": "applyChallenge",
+          "seat": 1,
+          "revealedHands": [
+            [
+              2
+            ],
+            [
+              1
+            ],
+            [],
+            [],
+            [],
+            []
+          ],
+          "now": 102
+        }
+      ],
+      "failingOp": {
+        "op": "computePayout",
+        "potLamports": -1
+      },
+      "expectedError": "INVALID_PAYOUT"
+    },
+    {
+      "name": "fractional payout rejected",
+      "setup": {
+        "playerCount": 2,
+        "startingDice": 1,
+        "turnSeconds": 20,
+        "feeBps": 250
+      },
+      "prelude": [
+        {
+          "op": "startRound",
+          "now": 100
+        },
+        {
+          "op": "applyBid",
+          "seat": 0,
+          "bid": {
+            "quantity": 1,
+            "face": 2
+          },
+          "now": 101
+        },
+        {
+          "op": "applyChallenge",
+          "seat": 1,
+          "revealedHands": [
+            [
+              2
+            ],
+            [
+              1
+            ],
+            [],
+            [],
+            [],
+            []
+          ],
+          "now": 102
+        }
+      ],
+      "failingOp": {
+        "op": "computePayout",
+        "potLamports": 1.5
+      },
+      "expectedError": "INVALID_PAYOUT"
+    },
+    {
+      "name": "leave inactive seat",
+      "setup": {
+        "playerCount": 3,
+        "startingDice": 2,
+        "turnSeconds": 20,
+        "feeBps": 250
+      },
+      "prelude": [
+        {
+          "op": "startRound",
+          "now": 0
+        },
+        {
+          "op": "applyBid",
+          "seat": 0,
+          "bid": {
+            "quantity": 1,
+            "face": 4
+          },
+          "now": 1
+        },
+        {
+          "op": "applyLeave",
+          "seat": 1
+        }
+      ],
+      "failingOp": {
+        "op": "applyLeave",
+        "seat": 1
+      },
+      "expectedError": "SEAT_INACTIVE"
+    },
+    {
+      "name": "leave invalid seat",
+      "setup": {
+        "playerCount": 3,
+        "startingDice": 2,
+        "turnSeconds": 20,
+        "feeBps": 250
+      },
+      "prelude": [
+        {
+          "op": "startRound",
+          "now": 0
+        },
+        {
+          "op": "applyBid",
+          "seat": 0,
+          "bid": {
+            "quantity": 1,
+            "face": 4
+          },
+          "now": 1
+        },
+        {
+          "op": "applyLeave",
+          "seat": 1
+        }
+      ],
+      "failingOp": {
+        "op": "applyLeave",
+        "seat": 3
+      },
+      "expectedError": "INVALID_SEAT"
+    }
+  ]
+}
