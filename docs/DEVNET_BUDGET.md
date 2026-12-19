@@ -14,10 +14,10 @@ Constants are in `scripts/lib/devnet.ts` and justified by `docs/PHASE0_SPIKES.md
 - Delegation deposit measured on devnet (validator 2.1.3): **3,118,080 lamports per delegated account** (delegation record 1,559,040 + metadata 1,559,040). Treat the full deposit as consumed at undelegation (worst case: cleanup charge `3,000,000 + 1,000,000 * max(last_commit_id - 1, 0)`, capped by deposit; after 2+ commits refund is 0). Our single-terminal-commit policy keeps one commit session per match.
 - Base transaction fee: 5,000 lamports.
 - Base VRF request fee: 500,000 lamports (pack draws on base queue; ER ephemeral queue is fee-exempt).
-- Rent is live-queried with `getMinimumBalanceForRentExemption` for the planned account sizes (`Match` 900 B conservative, `Hand` 85 B, `Vault` 120 B, `PackDraw` 225 B, SPL mint 82 B, SPL token account 165 B, program account 36 B).
+- Rent is live-queried with `getMinimumBalanceForRentExemption` for the account sizes (`Match` 900 B conservative; actual Phase 2 Match data is 8 + 527 = 535 B, `Hand` 85 B, `Vault` 275 B = 8 + 267 B Phase 2 layout, `PackDraw` 225 B, SPL mint 82 B, SPL token account 165 B, program account 36 B).
 - Program deploy: assume an 800 KB `.so` (Phase 0 spike program was 707 KB). Build with the **Agave 4.4.2 SBPFv3 toolchain** (see `MAGICBLOCK_NOTES.md`). Peak includes the temporary buffer rent (reclaimed); final locked rent stays in program/programdata accounts.
 
-Snapshot from `npm run budget:devnet` on **2026-12-19** (main wallet `8jKT7SN...`, balance **8.213963935 SOL**):
+Snapshot from `npm run budget:devnet` on **2026-12-19** (main wallet `8jKT7SN...`, balance **8.213963935 SOL**; snapshot predates the Vault 120 B -> 275 B layout update, which adds ~0.00108 SOL locked rent per match):
 
 | Item | SOL | Notes |
 |---|---:|---|

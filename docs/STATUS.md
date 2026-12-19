@@ -1,9 +1,31 @@
 # STATUS
 
-Last updated: 2026-12-19 (Phase 1 rules package COMPLETE; continuing to Phase 2)
+Last updated: 2026-12-19 (Phase 2 base-layer program COMPLETE; continuing to Phase 3)
 
 ## Current phase
-Phase 1: **COMPLETE** (all unit tests, vector replays and 100,000-draw pack simulations per pack type green). Proceeding to Phase 2 (base-layer program) under the standing instruction to continue until M1 checkpoint.
+Phase 2: **COMPLETE** (base-layer program built, tested, deployed to devnet). Proceeding to Phase 3 (ER game logic) under the standing instruction to continue until M1 checkpoint.
+
+## Done (Phase 2)
+- Anchor program `programs/cupped/src/lib.rs` (program ID `G6vasp6BiBnCAeMSeZaCp6icRRA6jefhHh3rcsVaKpRS`, keypair `keys/cupped-keypair.json` gitignored):
+  - Accounts: `Config` (109 B + 8), `Match` (527 B + 8, seat arrays sized 6), `Vault` (267 B + 8, program-owned PDA `[b"vault", match_key]`).
+  - Instructions: `initialize_config`, `update_config`, `create_match`, `join_match`, `cancel_match`, `emergency_refund`, `settle_match`.
+  - Settlement `compute_payouts`: fee = floor(pot * fee_bps / 10000); winner-takes-all or 60/30/10 split (4+ players, first/second floored, third takes exact remainder); validates Finished status, ranking permutation and winner == ranking[0].
+  - `Vault` snapshots `match_key`, `match_id`, `stake`, `emergency_deadline`, `total_deposited`, `total_paid_out`, `player_count`, `players[6]`, `settled`, `bump` so `emergency_refund` never reads delegated Match/Hand state. Stakes via System Program transfers; payouts via direct program-owned lamport debits leaving rent-exempt balance intact.
+  - `settle_match` accepts base Match owned by the program or by the Delegation Program (`parse_match_unchecked`); idempotent via `Vault.settled`; marks base Match `Settled` only when program-owned.
+  - Local-only test harness: Cargo feature `test-harness` adds admin-only `test_finish_match(winner_seat, ranking)`; excluded from default builds (deploy script asserts production IDL has no `test_finish_match`).
+- Tests:
+  - Rust host unit tests in `programs/cupped/src/lib.rs`: 8 pass (serialized sizes, payout/fee invariants and failure cases, config validation).
+  - Anchor integration tests in `tests/cupped.ts`: 19 pass (config init/update/rollback/snapshot, create bounds/cap/split, vault/Match layout and lamport accounting, join seats/duplicate/wrong-vault/status transitions, cancel auth/recipients/ordering/funded rejection/single refund, emergency early rejection/timeout0/ordering/idempotence/Finished+Funded refunds, settlement wrong treasury/vault/recipients/non-finished rollback, WTA 250 bps, split 4p 1000 bps exact remainder/ascending seat order, zero-fee WTA, double settle/emergency/join/cancel-after-settle guards).
+  - `npm run test:rules` regression: 48 pass; `npm run typecheck` clean.
+- Tooling/scripts: `Anchor.toml`, root `Cargo.toml`/`Cargo.lock`, `programs/cupped/Cargo.toml`; `scripts/test-program.sh` (Rust host + Anchor tests with Agave 4.4.2 PATH), `scripts/deploy-devnet.sh` (devnet-only guard, production build, IDL guard, deploy/verify); `package.json` scripts `test`, `test:program`, `deploy:devnet`; `.env.example` adds `CUPPED_PROGRAM_ID`, `CUPPED_PROGRAM_KEYPAIR`; `scripts/lib/devnet.ts` size constants updated (`match` conservative 900, `vault` 275).
+- Docs updated: `docs/ARCHITECTURE.md` (actual layouts/instructions), `docs/DECISIONS.md` (Phase 2 decisions), `docs/MAGICBLOCK_NOTES.md` (versions/SBPFv3/deploy facts), `docs/DEVNET_BUDGET.md`.
+
+## Phase 2 evidence
+- `bash scripts/test-program.sh` -> host unit tests 8 passed; Anchor integration tests 19 passed, 0 failed (built with `--features test-harness`).
+- `anchor build` (default features, Agave 4.4.2 PATH) -> production IDL instructions: `cancel_match, create_match, emergency_refund, initialize_config, join_match, settle_match, update_config` (no `test_finish_match`).
+- Devnet deploy via `npm run deploy:devnet`: program `G6vasp6BiBnCAeMSeZaCp6icRRA6jefhHh3rcsVaKpRS`, ProgramData `9GJSBYVr5uDi2Purziq8VVMvp1nN1MPbzvwocctAdfnp`, data length `298,992` bytes, deploy sig `25xZFg2Vc3v8zPAGvPY9SpCcpJdM5L3ty4C4cqPycgHFjMwLRRjDWUSJNjMRUy5M9zD1eEG7cAChxZ1LzPSa8mmT`, slot `534645299`; main wallet balance after deploy `7.447727825 SOL`.
+- Implementation commit: `feat(program): ...` + phase-completion commit `phase 2: base-layer program complete`.
+- Mocked/faked in Phase 2: **settlement/emergency integration tests use the local-only `test_finish_match` harness instruction** because ER finish does not exist until Phase 3; default/production builds exclude it. The Delegation-Program-owned Match path in `settle_match`/`emergency_refund` is implemented but **not yet exercised on-chain**; it will be tested on devnet in Phase 3 with real delegation. No other mocks.
 
 ## Done (Phase 1)
 - `packages/rules`: pure TypeScript rules package (strict mode, workspace `@cupped/rules`):
@@ -89,10 +111,17 @@ Phase 0: tool check DONE; risk spikes A-F COMPLETE (all PASS; see `docs/PHASE0_S
   delegated to the TEE for their lifetime and scrub/close before any exit; do not call commit on Hand.
 
 ## Mocked or faked (must be disclosed)
-- (nothing yet)
+- Phase 2: Anchor settlement/emergency tests use the local-only `test_finish_match` instruction behind Cargo feature `test-harness` (never built into devnet/production artifacts; deploy script checks the production IDL). The delegated-owner (`Delegation Program`) base `Match` path in `settle_match` and `emergency_refund` is implemented but only exercised locally once Phase 3 adds real delegation.
 
 ## Next step
-Phase 1 complete and committed locally (`phase 1: rules package complete`). Start Phase 2: base-layer Anchor program (Config, create, join, cancel, Vault accounting, settlement, emergency refund, seat arrays sized 6) with Anchor tests for payout/fee invariants and failure cases. Keep committing per task; no push without explicit approval.
+Phase 2 complete and committed locally (`phase 2: base-layer program complete`). Start Phase 3: ER game logic.
+
+## Phase 3 working notes
+- Read MagicBlock Dev Skill `.agents/skills/magicblock` + Phase 0 spike code before writing ER code.
+- Add `ephemeral-rollups-sdk = "0.18.2"` with `anchor-compat`; Rust rules mirror must replay shared `packages/rules/vectors/*.json`.
+- ER instructions: start/delegate Match + private Hands, request_roll + VRF callback, bid, challenge/reveal, timeouts, leave, finish; scrub Hand then terminal commit-and-undelegate Match with post-commit Magic Action `settle_match`.
+- Devnet scripted 2-keypair match settling through delegated `Match` path; negative test proving opponent cannot read Hand and base Hand is zeroed after settlement.
+- Commit per task; stop only at M1 or blocker.
 
 ## Phase 0 final summary (checkpoint a)
 - All six spikes A-F PASS on devnet (evidence in `spikes/phase0/evidence/` and `docs/PHASE0_SPIKES.md`).

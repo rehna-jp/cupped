@@ -32,8 +32,9 @@
 ## On-chain accounts
 
 ### Base layer
-- `Config` (singleton): `admin`, `fee_bps`, `start_dice`, `turn_seconds`, `min_stake`, `max_stake`, `max_players_cap`, `treasury`, `payout_mode`.
-- `Vault` (PDA per match): holds all stakes until settlement.
+- `Config` (singleton PDA `[b"config"]`, 109 B + 8 discriminator): `admin`, `treasury`, `fee_bps`, `turn_seconds`, `min_stake`, `max_stake`, `max_players_cap`, `starting_dice`, `emergency_timeout_seconds`, `next_match_id`, `bump`. `payout_mode` is chosen per match at `create_match` (winner-takes-all or 60/30/10 split for 4+ players).
+- `Match` (PDA `[b"match", match_id_u64_le]`, 527 B + 8 discriminator; program-owned while on base, delegated to ER during live play): Phase 2 layout includes `match_id`, `host`, `stake`, `max_players`, `player_count`, `payout_mode`, snapshotted `fee_bps`/`turn_seconds`/`starting_dice`, `status`, `created_at`, `emergency_deadline`, `vault_bump`, fixed length-6 `players`/`active`/`dice_count`/`timeout_streaks`/`elimination_order`/`final_ranking`/`commitments`, `elimination_len`, `ranking_len`, `winner_seat`, `round`, `starter_seat`, `turn_seat`, `turn_deadline`, `standing_bid_qty`, `standing_bid_face`, `bid_seat`, `bids_in_round`, `vrf_pending` (Phase 3 extends with VRF request id / reveal log as needed).
+- `Vault` (program-owned PDA `[b"vault", match_key]`, 267 B + 8 discriminator): `match_key`, `match_id`, `stake`, `emergency_deadline`, `total_deposited`, `total_paid_out`, `player_count`, `players: [Pubkey; 6]`, `settled`, `bump`. Holds all stakes until settlement; stores the player/stake/deadline snapshot so `emergency_refund` depends only on base Vault state. Stakes arrive via System Program transfers; payouts are direct program-owned lamport debits that leave the vault rent-exempt balance untouched.
 - `BotProfile` (PDA per bot): `authority`, `name_hash`, `matches`, `wins`, `bluffs_called_right`, `bluffs_total`, `bankroll_hint`.
 - `BetVault` (PDA per match): holds side bets.
 
@@ -59,18 +60,21 @@
   2. For every seat, `scrub_hand` sets `dice = [0;5]`, `salt = [0;16]`, `round = 0` (and clears pending VRF nonces) **inside the TEE while the account is still private**.
   3. `commit_and_undelegate` the scrubbed Hand accounts, then `commit_and_undelegate` the public `Match` once with a post-commit Magic Action `settle_match` (payout + pack grant). Hand undelegation writes only the zeroed state to base; tests must assert the base-layer Hand account has zero dice/salt and contains no dice/salt byte sequences after settlement. Never call commit on a Hand before scrubbing.
   4. `settle_match` is idempotent and checks whether the base account owner is the program or still the Delegation Program (see Phase 0 Spike E); the indexer/UI reconciles base payout effects, not just ER signatures.
-- **Failure trade-off:** because there are no intermediate commits, an ER outage mid-match loses only live match state, not funds. Stakes stay in the base `Vault`; `emergency_refund` on base (after a long deadline) returns stakes without reading delegated Match/Hand accounts. The emergency path must be tested in Phase 2/3.
+- **Failure trade-off:** because there are no intermediate commits, an ER outage mid-match loses only live match state, not funds. Stakes stay in the base `Vault`; `emergency_refund` on base (after a long deadline) refunds every seat from the Vault's own player/stake/deadline snapshot, never reading or depending on delegated Match/Hand state. If the base Match is program-owned it is also marked `Cancelled`; if it is still owned by the Delegation Program, `Vault.settled` is the authoritative idempotence guard. The emergency path is tested in Phase 2 (program-owned) and Phase 3 (delegated path).
 
 ## Instructions
 
 **Base layer**
-- `initialize_config`
-- `create_match(stake, max_players)`; `join_match`; `cancel_match` (while Open, refund)
-- `start_match`: delegates Match and all Hand accounts to the ER. Requires at least 2 seated.
-- `settle_match`: after undelegation, pays out per `payout_mode`, minus fee. Idempotent guard so it runs once. Invoked as a Magic Action attached to the single terminal Match commit; handler accepts both program and Delegation Program base owners and is idempotent.
-- `emergency_refund`: if a match is stuck past a long deadline, refunds stakes pro rata.
-- `register_bot`, `update_bot_profile` (called from settlement)
-- `fund_bet_vault`, `settle_bets`
+- `initialize_config(fee_bps, turn_seconds, min_stake, max_stake, max_players_cap, starting_dice, emergency_timeout_seconds, treasury)`; `update_config(...)` (admin only). Validates ranges (fee <= 10000 bps, turn 1..=3600 s, min_stake >= 1, max_stake >= min_stake, cap 2..=6, starting_dice 1..=5, emergency_timeout >= 0, nonzero treasury).
+- `create_match(stake, max_players, payout_mode)`: host signs and is auto-seated at seat 0; creates Match + Vault, snapshots fee/turn/starting_dice/emergency deadline, transfers host stake into Vault. Split mode requires `max_players >= 4`.
+- `join_match`: transfers `stake` into Vault, assigns next seat, duplicates rejected, fills Open -> Funded when the last seat joins. Only base program-owned Match.
+- `cancel_match`: host only, Open only; refunds every joined player in seat order (host + remaining accounts seats 1..n-1), marks Match Cancelled and Vault settled.
+- `start_match`: delegates Match and all Hand accounts to the ER. Requires at least 2 seated. (Phase 3)
+- `settle_match`: reads Finished Match from program-owned or Delegation Program-owned base account, validates canonical PDAs/Vault consistency/treasury = config.treasury, pays fee to treasury and net per `payout_mode` to remaining accounts in ascending seat order (only seats with nonzero payout), marks Vault settled and updates base Match status to Settled only if program-owned. Permissionless, idempotent via `Vault.settled`. Invoked as a Magic Action attached to the single terminal Match commit.
+- `emergency_refund`: permissionless after `Vault.emergency_deadline`; refunds each seat's stake from Vault state (remaining accounts in seat order) exactly once; best-effort base Match status update to Cancelled only when program-owned.
+- Test-only `test_finish_match` (gated behind Cargo feature `test-harness`, excluded from default/devnet build) lets local Anchor tests place a base Match into Finished state for settlement tests.
+- `register_bot`, `update_bot_profile` (called from settlement) (later phase)
+- `fund_bet_vault`, `settle_bets` (later phase)
 
 **Inside the ER**
 - `request_roll` -> `vrf_callback`: derive dice per seat with domain separation (`seat`, `die_index`, `round`), derive salt, write Hands, write commitments, set `InRound`, start timer.
@@ -82,7 +86,7 @@
 - `resolve_markets()`
 - `scrub_hand()`: inside the TEE, zeroes `dice` and `salt` (and round/nonce fields) on a Hand before terminal undelegation.
 - `finish_and_undelegate()`: marks the match `Finished`, writes winner/final ranking, scrubs every Hand, then schedules commit-and-undelegate for the scrubbed Hands and the public Match (once) with the `settle_match` Magic Action.
-- `emergency_refund` base path operates from the base Vault and a long deadline, independent of delegated Match/Hand state.
+- `emergency_refund` base path operates from the base Vault and a long deadline, independent of delegated Match/Hand state (implemented in Phase 2).
 
 ## Rules package contract (Phase 1, source of truth: `packages/rules`)
 - Generic N-player (2 to 6) state machine in pure TypeScript, fixed length-6 seat arrays (`active`, `diceCount`, `timeoutStreaks`, etc.). Every reducer takes a state and returns a `Result` without mutating inputs; errors use stable `RulesErrorCode` strings.

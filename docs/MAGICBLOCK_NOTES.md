@@ -1,6 +1,6 @@
 # MAGICBLOCK NOTES
 
-Last updated: 2026-12-18 (Phase 0 spikes A-F verified)
+Last updated: 2026-12-19 (Phase 2 base-layer program built with Agave 4.4.2 SBPFv3 and deployed to devnet)
 
 ## Step 0: tool check result
 
@@ -30,6 +30,22 @@ Solana 2.3 CLI / platform-tools v1.56 produces v0/v1/v2 SBPF and deployment fail
 `Detected sbpf_version required by the executable which are not enabled`. Do not use the active
 Solana 2.1/2.3 CLI's `cargo build-sbf` for deployable artifacts; use the Agave 4.4.2 toolchain that
 was used for the Phase 0 spikes. (Verified in Phase 0 Spike A, see `docs/PHASE0_SPIKES.md`.)
+
+## Phase 2 program toolchain (verified 2026-12-19)
+
+- Anchor CLI: `0.32.1`; `anchor-lang` crate: `=0.32.3`; `@coral-xyz/anchor` TS client: `^0.32.1` (resolved in root `package-lock.json`).
+- Agave/Solana CLI for build/deploy/local validator: **4.4.2** at
+  `~/.local/share/solana/install/releases/4.4.2/solana-release/bin` (`solana-cli 4.4.2`,
+  `cargo-build-sbf 4.5.0`, default platform-tools `v1.57`, default arch SBPFv3).
+  `anchor build` / `anchor test` must be run with that bin dir prepended to `PATH`
+  (scripts `scripts/test-program.sh` and `scripts/deploy-devnet.sh` do this).
+- Program ID: `G6vasp6BiBnCAeMSeZaCp6icRRA6jefhHh3rcsVaKpRS` (keypair `keys/cupped-keypair.json`, gitignored).
+- Devnet deploy accepted the SBPFv3 binary: ProgramData `9GJSBYVr5uDi2Purziq8VVMvp1nN1MPbzvwocctAdfnp`,
+  data length `298,992` bytes (`target/deploy/cupped.so`), deploy signature
+  `25xZFg2Vc3v8zPAGvPY9SpCcpJdM5L3ty4C4cqPycgHFjMwLRRjDWUSJNjMRUy5M9zD1eEG7cAChxZ1LzPSa8mmT`.
+- `MagicIntentBundleBuilder`/MagicBlock SDK crates are not added yet in Phase 2; delegation, VRF and
+  Magic Actions SDK integration lands in Phase 3 using `.agents/skills/magicblock` (v0.5.3) and
+  Phase 0 spike code (`spikes/phase0/anchor`, `spikes/phase0/scripts`).
 
 ## Package versions observed (2026-12-18)
 
