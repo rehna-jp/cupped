@@ -1,9 +1,36 @@
 # STATUS
 
-Last updated: 2026-12-19 (Phase 2 base-layer program COMPLETE; continuing to Phase 3)
+Last updated: 2026-12-20 (Phase 3 ER game logic COMPLETE on devnet; continuing to Phase 4 under standing instruction to M1)
 
 ## Current phase
-Phase 2: **COMPLETE** (base-layer program built, tested, deployed to devnet). Proceeding to Phase 3 (ER game logic) under the standing instruction to continue until M1 checkpoint.
+Phase 3: **COMPLETE** (delegated ER game logic deployed and proven end-to-end on devnet with two keypairs). Proceeding to Phase 4 (web client) next, then Phases 5–6 to M1 checkpoint.
+
+## Done (Phase 3)
+- Program (`programs/cupped/src/lib.rs`, production IDL 22 instructions including `process_undelegation`; devnet program `G6vasp6BiBnCAeMSeZaCp6icRRA6jefhHh3rcsVaKpRS`):
+  - Added production instructions: `init_hand`, `delegate_hand`, `start_match`, `delegate_match`, `init_hand_permission`, `request_roll`, `vrf_roll_callback`, `place_bid`, `challenge`, `claim_timeout`, `leave_match`, `scrub_hand`, `finish_match`, `settle_match_action`.
+  - `init_hand` creates per-seat base Hand PDA pre-funded for base rent + ER permission rent (hand prefund 599,977 lamports = base rent 594,825 for 103-byte account + `(101+60)*32` = 5,152 lamports permission rent). On TEE, Match is 601 B (8 discriminator + 593 B body) and Hand is 103 B (8 + 95). `delegate_hand` delegates a Hand to TEE validator `MTEWGuqx...`; `start_match` validates all Hands zero/delegated and initializes Match for play (`Status::Delegated`); `delegate_match` delegates Match PDA to TEE.
+  - ER-local private permission via `init_hand_permission` (owner-only `EphemeralPermission`, 101 B, private, default zero-flag program member + owner member flags `TX_LOGS_FLAG|TX_MESSAGE_FLAG|TX_BALANCES_FLAG = 14`).
+  - `request_roll` verifies all Hands have private owner-only permissions and invokes scoped VRF (`DEFAULT_EPHEMERAL_QUEUE`); `vrf_roll_callback` writes derived dice/salt to private Hands and commitments to public Match. `place_bid`/`challenge`/`claim_timeout`/`leave_match` bridge to shared Rust rules mirror (`rules::*`); `challenge` verifies commitments, writes public reveal (`last_*`, `revealed_dice`, `revealed_counts`) only at challenge time, clears commitments.
+  - `scrub_hand` zeroes dice/salt/round inside TEE and closes the ER permission; `finish_match` requires every Hand scrubbed and permission closed, then single terminal `commit_and_undelegate` of Match + Hands with post-commit Magic Action `settle_match_action` paying fee/winner(s) from base Vault.
+  - Rules/TS agreement: Rust mirror replays shared JSON vectors (13 vector tests) alongside TS rules tests (48). Host Rust unit tests now 19/19 (includes private-permission byte-layout and closed-permission tests); Anchor integration tests 30/30 (`bash scripts/test-program.sh`, Agave 4.4.2 SBPFv3).
+- Devnet e2e (`scripts/e2e-phase3.ts`, `npm run e2e` / `npm run e2e:phase3`):
+  - Initialized devnet Config at PDA `ENNMsiPxCF8pbaHp1qeqShMzovjKiEKaEbc9CoVKchKy` (admin/host `8jKT7SNagJ84SbMA9e2VFzruG6kw6EXTh58HZomhzWRf`, treasury `4HKoiNgq41PXCNJL9vgxxWJnE6xN9K89RaCMQd9SsWJa`, fee 250 bps, turn 20 s, min stake 1,000,000, max stake 1,000,000,000, cap 6, starting dice 5, emergency timeout 86400 s; next match id now 4).
+  - Main 2-player match (id 2) between main wallet (seat 0/host) and generated opponent keypair (seat 1, `7BbJ7treTFh8LkYuRScVRNnuDw8EHqcSFjNYVvAkC2jx`, keys gitignored): create, join, init/delegate Hands, start, delegate Match, create permissions for both owners, 9 VRF rounds (rounds 1–9; request_roll → VRF callback → owner reads → place_bid → challenge; 9 challenges resolved) ending `Finished` with winner seat 1, ranking `[1,0,...]`; every round commitments matched owner-read dice/salt via shared SHA-256; public Match readable unauthenticated (601 B) at all times.
+  - Privacy negatives: opponent-auth `hand.fetch(hostHand)` failed "Account does not exist or has no data"; opponent raw RPC / unauth raw RPC / host raw RPC for other Hand / unauth raw RPC all returned `value: null` before roll and during live rounds; owner reads own Hand. Permission layout inspected: 101 B, disc 1, bump 254, isPrivate true, permissionedAccount = Hand, members `[flags 0 = program ID, flags 14 = owner]`.
+  - Scrub + finish: both Hands scrubbed in TEE (`dice [0,0,0,0,0]`, `salt 000...`, `round 0`, permission closed/absent on TEE); `finish_match` ER sig `qTLsM3erkQs95yPZRyU4pKrfZyZgYDexs8XdseqMGcYuHW7st2Vpw8ADk4yQ1rx3LMoscvWAhci2LZiHzXYpdWb`; base settlement tx `tVMSLDpNx2YWzEEGfcnL4ujW66xuPN1bukMrykGvBVc33zFt2P8Afc6S6rDkNsK2FHNrkgo2mi3Vg81KPvU9pbe` (v1, fee 94,680 lamports paid by TEE validator, event `matchSettled`).
+  - Settlement: Vault `settled=true`, `totalDeposited=2,000,000`, `totalPaidOut=2,000,000`; event fee `50,000`, net `1,950,000`, payout to seat 1 `1,950,000`; tx balance deltas vault `-2,000,000`, treasury `+50,000`, winner `+1,950,000` (no extra); base Hands owned by program with `dice=0`, `salt=0`, `round=0`; 18 hidden salts checked across 9 rounds, 0 found in base Match/Vault/Hand data.
+  - Magic Action ordering observed: in the base v1 settlement tx, `SettleMatchAction` executes before the three `ProcessUndelegation` calls, so at action time base Match owner is still Delegation Program -> `matchSettled.baseStatusUpdated=false`; base Match stays `Finished` (status 6) with committed winner/ranking while `Vault.settled=true` guards idempotence. A second direct `settle_match` call fails `VaultAlreadySettled` (6012).
+  - Delegated-path `emergency_refund`: second match (id 3) delegated to TEE then base `emergency_refund` submitted after timeout=0 (config temporarily updated then restored to 86400): refund tx `2hHQSAEscChy7aWGsfFxc3agsWATKmWZRmGmM6nGKhVtQLALpacp5TuGTgg7kRXdeYAy9PaEeheBh3BFfRAgkm1E` (fee 5,000 by host), Vault settled/paid 2,000,000, vault delta `-2,000,000`, opponent `+1,000,000`, host `+995,000`, base Match owner still Delegation Program (`DELeGG...`), event `baseStatusUpdated=false`; second refund rejected `VaultAlreadySettled`. Final config restored (`emergencyTimeoutSeconds=86400`, fee 250, treasury above).
+  - Devnet leftovers cleaned/noted: match 0 created during an earlier failed script run was cancelled (`49tcLK7QS1ag13os7wqFsMPMyvym9uYUrppm7gLxGvqsxu3iDGWS7jjTosswZej7XXKXzhDVv2EpGHCE3DvypmSz`, host refunded 1,000,000); match 1 from an earlier script iteration settled successfully; match 2 settled; match 3 remains delegated on base after refund (expected for delegated-path refund; Vault settled).
+- Deployment: production `anchor build` + `npm run deploy:devnet` upgraded devnet program (ProgramData `9GJSBYVr5uDi2Purziq8VVMvp1nN1MPbzvwocctAdfnp`, data length `727,704` bytes, deploy sig `3ZHHrWPhGJU2WTRDiSZKK3jqQQRGT9frPP2hV2aZ9ZHkyLfrRzEWGs1Te6bvKcSgedwaVPLjRM8MdzANKcRUqzEW`, slot `535002172`); production IDL excludes `test_set_round`/`test_finish_match`.
+- Root devDependencies added: `@magicblock-labs/ephemeral-rollups-sdk@0.18.2`, `tweetnacl@^1.0.3`; npm scripts `e2e` -> `e2e:phase3` (`tsx scripts/e2e-phase3.ts`). Evidence in `evidence/phase3-e2e.json`.
+- `npm run typecheck` clean after script/package changes.
+
+## Phase 3 evidence
+- `bash scripts/test-program.sh` -> host Rust 19 passed, 0 failed; Anchor integration 30 passed, 0 failed (local validator `--features test-harness`).
+- `npx tsx scripts/e2e-phase3.ts` -> exit 0, PASS; full machine-readable evidence in `evidence/phase3-e2e.json` (45 steps, tx signatures, privacy negatives, permission layout, 9 rounds with revealed dice/counts, scrubbed hands, base settlement deltas, delegated emergency refund).
+- `npm run test:rules` -> 48 tests pass (including shared vector replay; Rust vectors replay same JSON).
+- Mocked/faked in Phase 3: **none in the devnet e2e** — real TEE delegation, real ER-local private permissions, real VRF randomness, real challenge reveals, real scrub and terminal commit-and-undelegate with Magic Action settlement, real delegated-path emergency refund. Local Anchor integration tests still use the local-only `test_finish_match` harness behind Cargo feature `test-harness` (excluded from production build/IDL) to fabricate a Finished base Match for unit-level settlement checks; that harness is never used in the devnet e2e.
 
 ## Done (Phase 2)
 - Anchor program `programs/cupped/src/lib.rs` (program ID `G6vasp6BiBnCAeMSeZaCp6icRRA6jefhHh3rcsVaKpRS`, keypair `keys/cupped-keypair.json` gitignored):
@@ -112,15 +139,16 @@ Phase 0: tool check DONE; risk spikes A-F COMPLETE (all PASS; see `docs/PHASE0_S
 
 ## Mocked or faked (must be disclosed)
 - Phase 2: Anchor settlement/emergency tests use the local-only `test_finish_match` instruction behind Cargo feature `test-harness` (never built into devnet/production artifacts; deploy script checks the production IDL). The delegated-owner (`Delegation Program`) base `Match` path in `settle_match` and `emergency_refund` is implemented but only exercised locally once Phase 3 adds real delegation.
+- Phase 3: no mocks in the devnet e2e (real TEE, VRF, private permissions, scrub, terminal commit-and-undelegate + Magic Action settlement, delegated-path `emergency_refund`). Local Anchor integration tests still fabricate Finished matches with the local-only `test_finish_match` harness as above; production IDL excludes it.
 
 ## Next step
-Phase 2 complete and committed locally (`phase 2: base-layer program complete`). Start Phase 3: ER game logic.
+Phase 3 complete and committed locally (`phase 3: ER game logic complete` evidence in `docs/STATUS.md`). Start Phase 4: 2-player web client, then Phases 5–6 to M1 (`v0.1-demo`), stopping at M1 checkpoint.
 
-## Phase 3 working notes
+## Phase 3 working notes (complete)
 - Read MagicBlock Dev Skill `.agents/skills/magicblock` + Phase 0 spike code before writing ER code.
-- Add `ephemeral-rollups-sdk = "0.18.2"` with `anchor-compat`; Rust rules mirror must replay shared `packages/rules/vectors/*.json`.
-- ER instructions: start/delegate Match + private Hands, request_roll + VRF callback, bid, challenge/reveal, timeouts, leave, finish; scrub Hand then terminal commit-and-undelegate Match with post-commit Magic Action `settle_match`.
-- Devnet scripted 2-keypair match settling through delegated `Match` path; negative test proving opponent cannot read Hand and base Hand is zeroed after settlement.
+- Added `ephemeral-rollups-sdk = "0.18.2"` with `anchor-compat`; Rust rules mirror replays shared `packages/rules/vectors/*.json`.
+- ER instructions: start/delegate Match + private Hands, request_roll + VRF callback, bid, challenge/reveal, timeouts, leave, finish; scrub Hand then terminal commit-and-undelegate Match with post-commit Magic Action `settle_match_action`.
+- Devnet scripted 2-keypair match settled through delegated `Match` path; negative tests prove opponent cannot read Hand and base Hand is zeroed after settlement.
 - Commit per task; stop only at M1 or blocker.
 
 ## Phase 0 final summary (checkpoint a)

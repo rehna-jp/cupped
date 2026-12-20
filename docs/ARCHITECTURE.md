@@ -43,10 +43,10 @@
   - Identity: `id`, `host`, `stake`, `max_players`, `status`.
   - Seats: `players: [Pubkey; 6]`, `dice_count: [u8; 6]`, `active: [bool; 6]`, `timeouts: [u8; 6]`.
   - Round: `round`, `turn_seat`, `starter_seat`, `bid_qty`, `bid_face`, `bid_seat`, `bids_in_round`, `turn_deadline`.
-  - Fairness: `commitments: [[u8; 32]; 6]` for the current round, `vrf_request_id`, `vrf_pending`.
-  - Log: `last_reveal: Option<Reveal>` (hands and result of the previous challenge, written only at challenge time).
-  - Result: `winner_seat`, `final_ranking`.
-- `Hand` (private, one per seat): `owner`, `match`, `round`, `dice: [u8; 5]`, `salt: [u8; 16]`. Readable only by `owner` during the round.
+  - Fairness: `commitments: [[u8; 32]; 6]` for the current round, `vrf_nonce`, `vrf_pending`, `roll_requested_at`.
+  - Log: `last_reveal_*` incl. `revealed_dice: [[u8;5];6]`, `revealed_counts: [u8;6]`, written only at challenge time.
+  - Result: `winner_seat`, `final_ranking`, `elimination_order`, `ranking_len`.
+- `Hand` (private, one per seat, 95 B + 8 discriminator): `match_key`, `owner`, `seat`, `round`, `dice: [u8; 5]`, `salt: [u8; 16]`, `bump`. Readable only by `owner` while delegated and permissioned; base account is all zeros after match-end scrub + undelegation.
 - `BetMarket` (public): `kind`, `pools: [u64; 6 or 2]`, `closes_at_round`, `status`. `Bet` records per bettor.
 
 ### Status enum
@@ -57,10 +57,11 @@
 - **No per-round commits.** During the match all game state (Match and Hands) lives on the TEE. Bids, challenges, VRF callbacks and reveal updates are gasless ER transactions. There is one commit per match, at match end, not after every bid or round. This stays well inside the 10 commit-per-delegation cap.
 - **Settlement sequence (inside the TEE):**
   1. Final round resolves and the winner/ranking is written to the public `Match` (public reveal data from a challenge may be written at challenge time because it is already public at reveal).
-  2. For every seat, `scrub_hand` sets `dice = [0;5]`, `salt = [0;16]`, `round = 0` (and clears pending VRF nonces) **inside the TEE while the account is still private**.
-  3. `commit_and_undelegate` the scrubbed Hand accounts, then `commit_and_undelegate` the public `Match` once with a post-commit Magic Action `settle_match` (payout + pack grant). Hand undelegation writes only the zeroed state to base; tests must assert the base-layer Hand account has zero dice/salt and contains no dice/salt byte sequences after settlement. Never call commit on a Hand before scrubbing.
-  4. `settle_match` is idempotent and checks whether the base account owner is the program or still the Delegation Program (see Phase 0 Spike E); the indexer/UI reconciles base payout effects, not just ER signatures.
-- **Failure trade-off:** because there are no intermediate commits, an ER outage mid-match loses only live match state, not funds. Stakes stay in the base `Vault`; `emergency_refund` on base (after a long deadline) refunds every seat from the Vault's own player/stake/deadline snapshot, never reading or depending on delegated Match/Hand state. If the base Match is program-owned it is also marked `Cancelled`; if it is still owned by the Delegation Program, `Vault.settled` is the authoritative idempotence guard. The emergency path is tested in Phase 2 (program-owned) and Phase 3 (delegated path).
+  2. For every seat, `scrub_hand` sets `dice = [0;5]`, `salt = [0;16]`, `round = 0` **inside the TEE while the account is still private**, and closes the ER-local `EphemeralPermission`.
+  3. `finish_match` (terminal, single commit) requires every Hand scrubbed and every permission closed, then calls `commit_and_undelegate` over Match + all Hands in one bundle with the post-commit Magic Action `settle_match_action` (payout; later pack grant). Hand undelegation writes only the zeroed state to base; tests assert the base-layer Hand account has zero dice/salt and contains no dice/salt byte sequences after settlement. Never call commit on a Hand before scrubbing.
+  4. `settle_match_action` validates the Finished Match from the committed base account (accepted while still owned by the Delegation Program, per Phase 0 Spike E), pays fee + winners from program-owned `Vault`, sets `Vault.settled = true`, and updates base Match status only if program-owned. Observed Phase 3 ordering: in the same base v1 tx the action executes **before** `ProcessUndelegation`, so `baseStatusUpdated = false` and the base Match stays `Finished`; `Vault.settled` is the authoritative single-settlement guard and the indexer/UI reconciles base Vault/fee/winner balance effects plus settlement events.
+  5. Failure semantics: because there are no intermediate commits, an ER outage mid-match loses only live match state, not funds. Stakes stay in base `Vault`; `emergency_refund` on base (after a long deadline) refunds every seat from Vault's own snapshot, never reading delegated Match/Hand state. If base Match is program-owned it is marked `Cancelled`; if still Delegation Program-owned, `Vault.settled` remains the guard. Both paths are tested on devnet in Phase 3.
+  6. Hand rent (`599,977` lamports per seat on devnet) stays in the program-owned zeroed base Hand account after undelegation (no close/reclaim instruction yet); accepted small residual for the demo.
 
 ## Instructions
 
@@ -69,24 +70,28 @@
 - `create_match(stake, max_players, payout_mode)`: host signs and is auto-seated at seat 0; creates Match + Vault, snapshots fee/turn/starting_dice/emergency deadline, transfers host stake into Vault. Split mode requires `max_players >= 4`.
 - `join_match`: transfers `stake` into Vault, assigns next seat, duplicates rejected, fills Open -> Funded when the last seat joins. Only base program-owned Match.
 - `cancel_match`: host only, Open only; refunds every joined player in seat order (host + remaining accounts seats 1..n-1), marks Match Cancelled and Vault settled.
-- `start_match`: delegates Match and all Hand accounts to the ER. Requires at least 2 seated. (Phase 3)
-- `settle_match`: reads Finished Match from program-owned or Delegation Program-owned base account, validates canonical PDAs/Vault consistency/treasury = config.treasury, pays fee to treasury and net per `payout_mode` to remaining accounts in ascending seat order (only seats with nonzero payout), marks Vault settled and updates base Match status to Settled only if program-owned. Permissionless, idempotent via `Vault.settled`. Invoked as a Magic Action attached to the single terminal Match commit.
+- `init_hand(seat)` (host, Funded): creates the Hand PDA, prefunded for base rent + ER permission rent (`599,977` lamports on devnet) so the TEE permission creation is self-funded. `delegate_hand(seat)` (host): delegates a zeroed Hand to TEE validator `MTEWGuqx...`.
+- `start_match` (host): requires every Hand delegated + zeroed, applies initial rules state (`Status::Delegated`, starting dice per seat, starter 0). `delegate_match(match_id)` (host, idempotent): delegates the Match PDA to the TEE validator.
+- `scrub_hand(seat)`: ER-only; owner/participant after Finished; zeroes Hand dice/salt/round in TEE and closes its ER-local permission (permissionless prefix close via program signer).
+- `finish_match` (participant, ER): requires Finished Match and all `n*3` remaining accounts `[hands n writable][permissions n][wallets n]`; validates every Hand scrubbed + permission closed + wallet matches; single terminal `commit_and_undelegate` of Match + Hands with post-commit Magic Action `settle_match_action`.
+- `settle_match_action` (base): Magic Action handler; same validation/payout as `settle_match`; updates base Match status to Settled only if program-owned. Permissionless, idempotent via `Vault.settled`.
+- `settle_match`: direct base instruction with the same settlement logic (validates config/vault/treasury/Finished Match, pays fee + net per `payout_mode` with payout accounts in seat order, marks Vault settled, updates base Match status if program-owned).
 - `emergency_refund`: permissionless after `Vault.emergency_deadline`; refunds each seat's stake from Vault state (remaining accounts in seat order) exactly once; best-effort base Match status update to Cancelled only when program-owned.
-- Test-only `test_finish_match` (gated behind Cargo feature `test-harness`, excluded from default/devnet build) lets local Anchor tests place a base Match into Finished state for settlement tests.
+- Test-only `test_finish_match` / `test_set_round` (gated behind Cargo feature `test-harness`, excluded from default/devnet build) let local Anchor tests fabricate states for unit-level checks.
 - `register_bot`, `update_bot_profile` (called from settlement) (later phase)
 - `fund_bet_vault`, `settle_bets` (later phase)
 
-**Inside the ER**
-- `request_roll` -> `vrf_callback`: derive dice per seat with domain separation (`seat`, `die_index`, `round`), derive salt, write Hands, write commitments, set `InRound`, start timer.
-- `place_bid(qty, face)`: checks turn, active seat, bounds, strictly higher.
-- `challenge()`: requires a standing bid. Reads all Hands, verifies each against its commitment, resolves, writes `last_reveal`, decrements the loser's dice, eliminates at 0, picks next starter, then `request_roll` or `Finished`.
-- `claim_timeout()`: only after `turn_deadline`.
-- `leave_match()`: forfeits the seat.
-- `place_bet(market, choice, amount)`: spectators only, caps enforced, market must be open.
-- `resolve_markets()`
-- `scrub_hand()`: inside the TEE, zeroes `dice` and `salt` (and round/nonce fields) on a Hand before terminal undelegation.
-- `finish_and_undelegate()`: marks the match `Finished`, writes winner/final ranking, scrubs every Hand, then schedules commit-and-undelegate for the scrubbed Hands and the public Match (once) with the `settle_match` Magic Action.
-- `emergency_refund` base path operates from the base Vault and a long deadline, independent of delegated Match/Hand state (implemented in Phase 2).
+**Inside the ER (TEE)**
+- `init_hand_permission(seat)`: owner creates the ER-local private `EphemeralPermission` for their Hand. Layout: 101 B (header 35 + default program member flags 0 + owner member flags `TX_LOGS_FLAG|TX_MESSAGE_FLAG|TX_BALANCES_FLAG = 14`); `is_private = true`.
+- `request_roll`: participant only; requires every Hand to carry a valid private owner-only permission; invokes scoped VRF on `DEFAULT_EPHEMERAL_QUEUE` with callback args `round, nonce` and remaining accounts `[hands n writable][permissions n]`. Verifies `roll_requested_at + VRF_RETRY_SECONDS` retry window when `vrf_pending`.
+- `vrf_roll_callback(randomness, round, nonce)`: derives dice per active seat (`sha256("cupped-die-v2" || randomness || round_le || seat || die_index) % 6 + 1`), salt `sha256("cupped-salt-v2" || randomness || round_le || seat)[0..16]`, commitment `sha256(dice_padded[5] || round_le || seat || salt)`, writes private Hands and public commitments, sets `InRound` + turn deadline, clears `vrf_pending`. Does not log dice/salt.
+- `place_bid(qty, face)`: checks turn, active seat, bounds, strictly higher than standing bid (rules mirror).
+- `challenge()`: requires a standing bid; remaining accounts `[hands n]`; parses each Hand (owner program on TEE), verifies active hands against current round commitments and inactive hands zeroed, resolves via rules mirror, decrements loser dice, eliminates at 0, writes public reveal (`last_*`, `revealed_dice`, `revealed_counts`) only now, clears commitments, moves to `AwaitingRoll` or `Finished`.
+- `claim_timeout()`: only after `turn_deadline`; decrements/forfeits per rules mirror.
+- `leave_match()`: forfeits the seat per rules mirror.
+- `place_bet(market, choice, amount)`: spectators only, caps enforced, market must be open. (later phase)
+- `resolve_markets()` (later phase)
+- Devnet evidence for all Phase 3 ER instructions is in `evidence/phase3-e2e.json` and `docs/STATUS.md`.
 
 ## Rules package contract (Phase 1, source of truth: `packages/rules`)
 - Generic N-player (2 to 6) state machine in pure TypeScript, fixed length-6 seat arrays (`active`, `diceCount`, `timeoutStreaks`, etc.). Every reducer takes a state and returns a `Result` without mutating inputs; errors use stable `RulesErrorCode` strings.
