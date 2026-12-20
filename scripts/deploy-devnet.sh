@@ -41,10 +41,12 @@ fi
 echo "== Building Cupped (default features, Agave 4.4.2 SBPFv3) =="
 anchor build
 
-if grep -q "test_finish_match" target/idl/cupped.json; then
-  echo "error: production IDL contains test-only instruction test_finish_match" >&2
-  exit 1
-fi
+for forbidden in test_finish_match test_set_round; do
+  if grep -q "$forbidden" target/idl/cupped.json; then
+    echo "error: production IDL contains test-only instruction $forbidden" >&2
+    exit 1
+  fi
+done
 
 mkdir -p target/deploy
 cp "$PROGRAM_KP" target/deploy/cupped-keypair.json

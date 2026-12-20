@@ -18,6 +18,7 @@ import {
   sendAndConfirmTransaction,
 } from "@solana/web3.js";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 
 const idl = JSON.parse(
@@ -46,6 +47,18 @@ if (!idl.instructions.some((ix: any) => ix.name === "test_finish_match")) {
 const CONFIG_SEED = Buffer.from("config");
 const MATCH_SEED = Buffer.from("match");
 const VAULT_SEED = Buffer.from("vault");
+const HAND_SEED = Buffer.from("hand");
+const PERMISSION_SEED = Buffer.from("permission:");
+
+const PERMISSION_PROGRAM_ID = new PublicKey(
+  "ACLseoPoyC3cBqoUtkbjZ4aDrkurZW86v19pXz2XQnp1",
+);
+const MAGIC_PROGRAM_ID = new PublicKey(
+  "Magic11111111111111111111111111111111111111",
+);
+const EPHEMERAL_VAULT_ID = new PublicKey(
+  "MagicVau1t999999999999999999999999999999999",
+);
 
 const MAX_SEATS = 6;
 const SEAT_NONE = 255;
@@ -63,7 +76,8 @@ const STATUS = {
 const PAYOUT = { WTA: 0, SPLIT: 1 } as const;
 
 const CONFIG_SIZE = 109;
-const MATCH_SIZE = 527;
+const MATCH_SIZE = 593;
+const HAND_SIZE = 95;
 const VAULT_SIZE = 267;
 
 const MIN_STAKE = 1_000_000;
@@ -87,6 +101,24 @@ function u64Le(value: bigint | number): Buffer {
   return b;
 }
 
+function handCommitment(
+  dice: number[],
+  round: number | bigint,
+  seat: number,
+  salt: Buffer,
+): Buffer {
+  const padded = Buffer.alloc(5);
+  dice.forEach((die, i) => {
+    padded[i] = die;
+  });
+  return createHash("sha256")
+    .update(padded)
+    .update(u64Le(round))
+    .update(Buffer.from([seat]))
+    .update(salt)
+    .digest();
+}
+
 function matchPdaFor(id: bigint | number): PublicKey {
   return PublicKey.findProgramAddressSync([MATCH_SEED, u64Le(id)], programId)[0];
 }
@@ -96,6 +128,26 @@ function vaultPdaFor(matchPda: PublicKey): PublicKey {
     [VAULT_SEED, matchPda.toBuffer()],
     programId,
   )[0];
+}
+
+function handPdaFor(matchPda: PublicKey, seat: number): PublicKey {
+  return PublicKey.findProgramAddressSync(
+    [HAND_SEED, matchPda.toBuffer(), Buffer.from([seat])],
+    programId,
+  )[0];
+}
+
+function permissionPdaFor(handPda: PublicKey): PublicKey {
+  return PublicKey.findProgramAddressSync(
+    [PERMISSION_SEED, handPda.toBuffer()],
+    PERMISSION_PROGRAM_ID,
+  )[0];
+}
+
+function randomness(seed: number): number[] {
+  const out = new Array<number>(32);
+  for (let i = 0; i < 32; i++) out[i] = (seed * 31 + i * 17 + 3) % 256;
+  return out;
 }
 
 const num = (v: any): number =>
@@ -272,6 +324,161 @@ async function testFinish(
       matchAccount: matchPda,
     })
     .rpc();
+}
+
+async function initHand(
+  matchPda: PublicKey,
+  seat: number,
+  host: Keypair,
+): Promise<string> {
+  return program.methods
+    .initHand(seat)
+    .accounts({
+      payer: host.publicKey,
+      matchAccount: matchPda,
+      hand: handPdaFor(matchPda, seat),
+      systemProgram: SystemProgram.programId,
+    })
+    .signers([host])
+    .rpc();
+}
+
+async function testSetRound(
+  matchPda: PublicKey,
+  hands: PublicKey[],
+  rnd: number[] = randomness(1),
+  signer: Keypair = admin,
+): Promise<string> {
+  const builder = program.methods
+    .testSetRound(rnd)
+    .accounts({
+      admin: signer.publicKey,
+      config: configPda,
+      matchAccount: matchPda,
+    })
+    .remainingAccounts(remaining(hands));
+  if (signer !== admin) builder.signers([signer]);
+  return builder.rpc();
+}
+
+async function placeBid(
+  matchPda: PublicKey,
+  player: Keypair,
+  quantity: number,
+  face: number,
+): Promise<string> {
+  return program.methods
+    .placeBid(quantity, face)
+    .accounts({ player: player.publicKey, matchAccount: matchPda })
+    .signers([player])
+    .rpc();
+}
+
+async function challengeBid(
+  matchPda: PublicKey,
+  player: Keypair,
+  hands: PublicKey[],
+): Promise<string> {
+  return program.methods
+    .challenge()
+    .accounts({ player: player.publicKey, matchAccount: matchPda })
+    .remainingAccounts(remaining(hands))
+    .signers([player])
+    .rpc();
+}
+
+async function claimTimeout(
+  matchPda: PublicKey,
+  caller: Keypair = admin,
+): Promise<string> {
+  const builder = program.methods
+    .claimTimeout()
+    .accounts({ caller: caller.publicKey, matchAccount: matchPda });
+  if (caller !== admin) builder.signers([caller]);
+  return builder.rpc();
+}
+
+async function leaveMatch(matchPda: PublicKey, player: Keypair): Promise<string> {
+  return program.methods
+    .leaveMatch()
+    .accounts({ player: player.publicKey, matchAccount: matchPda })
+    .signers([player])
+    .rpc();
+}
+
+async function scrubHand(
+  matchPda: PublicKey,
+  seat: number,
+  payer: Keypair = admin,
+): Promise<string> {
+  const hand = handPdaFor(matchPda, seat);
+  const builder = program.methods.scrubHand(seat).accounts({
+    payer: payer.publicKey,
+    matchAccount: matchPda,
+    hand,
+    permission: permissionPdaFor(hand),
+    permissionProgram: PERMISSION_PROGRAM_ID,
+    ephemeralVault: EPHEMERAL_VAULT_ID,
+    magicProgram: MAGIC_PROGRAM_ID,
+  });
+  if (payer !== admin) builder.signers([payer]);
+  return builder.rpc();
+}
+
+async function initPlayableMatch(
+  host: Keypair,
+  guests: Keypair[],
+  opts: { stake?: number; startingDice?: number; turnSeconds?: number } = {},
+): Promise<{
+  id: bigint;
+  matchPda: PublicKey;
+  vaultPda: PublicKey;
+  players: Keypair[];
+  hands: PublicKey[];
+}> {
+  if (opts.startingDice !== undefined || opts.turnSeconds !== undefined) {
+    await updateConfig({
+      ...(opts.startingDice !== undefined ? { startingDice: opts.startingDice } : {}),
+      ...(opts.turnSeconds !== undefined ? { turnSeconds: opts.turnSeconds } : {}),
+    });
+  }
+  const players = [host, ...guests];
+  const m = await createMatch(host, {
+    stake: opts.stake ?? MIN_STAKE,
+    maxPlayers: players.length,
+  });
+  for (const guest of guests) await joinMatch(m.matchPda, m.vaultPda, guest);
+  for (let seat = 0; seat < players.length; seat++) {
+    await initHand(m.matchPda, seat, host);
+  }
+  await updateConfig();
+  return {
+    id: m.id,
+    matchPda: m.matchPda,
+    vaultPda: m.vaultPda,
+    players,
+    hands: players.map((_, seat) => handPdaFor(m.matchPda, seat)),
+  };
+}
+
+async function fetchHand(matchPda: PublicKey, seat: number): Promise<any> {
+  return program.account.hand.fetch(handPdaFor(matchPda, seat));
+}
+
+function decodedEvents(logs: string[]): any[] {
+  const out: any[] = [];
+  for (const line of logs) {
+    const marker = "Program data: ";
+    const i = line.indexOf(marker);
+    if (i < 0) continue;
+    try {
+      const decoded = program.coder.events.decode(line.slice(i + marker.length).trim());
+      if (decoded) out.push(decoded);
+    } catch {
+      // ignore non-event program data
+    }
+  }
+  return out;
 }
 
 function anchorErrorCode(e: any): string | undefined {
@@ -658,6 +865,26 @@ async function main(): Promise<void> {
       assert.equal(c.length, 32);
       assert.ok(c.every((b: number) => b === 0));
     }
+    assert.equal(num(match.lastRevealRound), 0);
+    assert.equal(match.lastBidQty, 0);
+    assert.equal(match.lastBidFace, 0);
+    assert.equal(match.lastActualCount, 0);
+    assert.equal(match.lastBidderWins, false);
+    assert.equal(match.lastLoserSeat, SEAT_NONE);
+    assert.equal(match.revealedDice.length, MAX_SEATS);
+    for (const row of match.revealedDice) {
+      assert.deepEqual(Array.from(row as number[]), [0, 0, 0, 0, 0]);
+    }
+    assert.deepEqual(
+      Array.from(match.revealedCounts as number[]),
+      [0, 0, 0, 0, 0, 0],
+    );
+    assert.equal(num(match.rollRequestedAt), 0);
+    assert.equal(num(match.vrfNonce), 0);
+    assert.equal(
+      match.bump,
+      PublicKey.findProgramAddressSync([MATCH_SEED, u64Le(m.id)], programId)[1],
+    );
     assert.ok(num(match.createdAt) > 0);
     assert.equal(
       num(match.emergencyDeadline),
@@ -1246,6 +1473,716 @@ async function main(): Promise<void> {
       () => settleMatch(m.matchPda, m.vaultPda, treasury.publicKey, []),
       "InvalidPlayerCount",
     );
+  });
+
+  // -------------------------------------------------------------------------
+  // Phase 3: Hand setup / ER game logic (local validator, test-harness round fixture)
+  // -------------------------------------------------------------------------
+
+  await test("init_hand is host-only, seat-bounded, Funded-only and prefunds permission rent", async () => {
+    const host = players[0];
+    const guest = players[1];
+    const m = await createMatch(host, { stake: MIN_STAKE, maxPlayers: 2 });
+
+    await expectErr(
+      "init_hand before the match is funded",
+      () => initHand(m.matchPda, 0, host),
+      "InvalidStatus",
+    );
+    await joinMatch(m.matchPda, m.vaultPda, guest);
+
+    await expectErr(
+      "init_hand by non-host",
+      () => initHand(m.matchPda, 0, guest),
+      "Unauthorized",
+    );
+    await expectErr(
+      "init_hand seat out of range",
+      () => initHand(m.matchPda, 2, host),
+      "InvalidHand",
+    );
+    await expectErr(
+      "init_hand wrong hand PDA",
+      () =>
+        program.methods
+          .initHand(0)
+          .accounts({
+            payer: host.publicKey,
+            matchAccount: m.matchPda,
+            hand: handPdaFor(m.matchPda, 1),
+            systemProgram: SystemProgram.programId,
+          })
+          .signers([host])
+          .rpc(),
+      "ConstraintSeeds",
+    );
+
+    const handPda = handPdaFor(m.matchPda, 0);
+    await initHand(m.matchPda, 0, host);
+    const hand = await program.account.hand.fetch(handPda);
+    assert.equal(hand.matchKey.toBase58(), m.matchPda.toBase58());
+    assert.equal(hand.owner.toBase58(), host.publicKey.toBase58());
+    assert.equal(hand.seat, 0);
+    assert.equal(num(hand.round), 0);
+    assert.deepEqual(Array.from(hand.dice as number[]), [0, 0, 0, 0, 0]);
+    assert.ok((hand.salt as number[]).every((b) => b === 0));
+
+    const info = await connection.getAccountInfo(handPda);
+    assert.equal(info?.data.length, 8 + HAND_SIZE);
+    const handRent = BigInt(
+      await connection.getMinimumBalanceForRentExemption(8 + HAND_SIZE),
+    );
+    // EphemeralPermission::size_of(1) = 35 + (1 + 1) * 33 = 101 bytes; ER rent is
+    // (data_len + 60) * 32 lamports per ephemeral-rollups-sdk 0.18.2.
+    const permissionRent = BigInt((101 + 60) * 32);
+    assert.equal(BigInt(info!.lamports), handRent + permissionRent);
+
+    await assert.rejects(
+      () => initHand(m.matchPda, 0, host),
+      "init_hand must not be idempotent (Anchor init fails when the account exists)",
+    );
+  });
+
+  await test("delegate/start validation rejects unauthorized, wrong-seat and non-delegated state before CPI", async () => {
+    const host = players[0];
+    const guest = players[1];
+    const m = await createMatch(host, { stake: MIN_STAKE, maxPlayers: 2 });
+    await joinMatch(m.matchPda, m.vaultPda, guest);
+    const hand0 = handPdaFor(m.matchPda, 0);
+    await initHand(m.matchPda, 0, host);
+
+    await expectErr(
+      "start_match by non-host",
+      () =>
+        program.methods
+          .startMatch()
+          .accounts({ host: guest.publicKey, matchAccount: m.matchPda })
+          .remainingAccounts(remaining([hand0, handPdaFor(m.matchPda, 1)]))
+          .signers([guest])
+          .rpc(),
+      "Unauthorized",
+    );
+    await expectErr(
+      "start_match wrong hand count",
+      () =>
+        program.methods
+          .startMatch()
+          .accounts({ host: host.publicKey, matchAccount: m.matchPda })
+          .remainingAccounts(remaining([hand0]))
+          .signers([host])
+          .rpc(),
+      "InvalidHand",
+    );
+    await expectErr(
+      "start_match program-owned (not delegated) hands",
+      () =>
+        program.methods
+          .startMatch()
+          .accounts({ host: host.publicKey, matchAccount: m.matchPda })
+          .remainingAccounts(remaining([hand0, handPdaFor(m.matchPda, 1)]))
+          .signers([host])
+          .rpc(),
+      "InvalidDelegateState",
+    );
+
+    await expectErr(
+      "delegate_hand by non-host",
+      () =>
+        program.methods
+          .delegateHand(0)
+          .accounts({ host: guest.publicKey, matchAccount: m.matchPda, hand: hand0 })
+          .signers([guest])
+          .rpc(),
+      "Unauthorized",
+    );
+    await expectErr(
+      "delegate_hand seat out of range",
+      () =>
+        program.methods
+          .delegateHand(2)
+          .accounts({
+            host: host.publicKey,
+            matchAccount: m.matchPda,
+            hand: handPdaFor(m.matchPda, 2),
+          })
+          .signers([host])
+          .rpc(),
+      "InvalidHand",
+    );
+    await expectErr(
+      "delegate_hand missing Hand account",
+      () =>
+        program.methods
+          .delegateHand(1)
+          .accounts({
+            host: host.publicKey,
+            matchAccount: m.matchPda,
+            hand: handPdaFor(m.matchPda, 1),
+          })
+          .signers([host])
+          .rpc(),
+      "InvalidAccountOwner",
+    );
+
+    await expectErr(
+      "delegate_match wrong match id",
+      () =>
+        program.methods
+          .delegateMatch(new BN(Number(m.id) + 1))
+          .accounts({ host: host.publicKey, matchAccount: m.matchPda })
+          .signers([host])
+          .rpc(),
+      "ConstraintSeeds",
+    );
+    await expectErr(
+      "delegate_match by non-host",
+      () =>
+        program.methods
+          .delegateMatch(new BN(Number(m.id)))
+          .accounts({ host: guest.publicKey, matchAccount: m.matchPda })
+          .signers([guest])
+          .rpc(),
+      "Unauthorized",
+    );
+    await expectErr(
+      "delegate_match before Delegated status",
+      () =>
+        program.methods
+          .delegateMatch(new BN(Number(m.id)))
+          .accounts({ host: host.publicKey, matchAccount: m.matchPda })
+          .signers([host])
+          .rpc(),
+      "InvalidStatus",
+    );
+
+    // init_hand_permission must be called by the Hand owner (constraint before any CPI).
+    await expectErr(
+      "init_hand_permission wrong owner",
+      () =>
+        program.methods
+          .initHandPermission(0)
+          .accounts({
+            owner: guest.publicKey,
+            matchAccount: m.matchPda,
+            hand: hand0,
+            permission: permissionPdaFor(hand0),
+            permissionProgram: PERMISSION_PROGRAM_ID,
+            ephemeralVault: EPHEMERAL_VAULT_ID,
+            magicProgram: MAGIC_PROGRAM_ID,
+          })
+          .signers([guest])
+          .rpc(),
+      "Unauthorized",
+    );
+  });
+
+  await test("test_set_round validates admin/hands and derives private hands with public commitments", async () => {
+    const host = players[0];
+    const m = await initPlayableMatch(host, [players[1], players[2]], {
+      stake: MIN_STAKE,
+    });
+
+    await expectErr(
+      "test_set_round by non-admin",
+      () => testSetRound(m.matchPda, m.hands, randomness(2), players[7]),
+      "ConstraintHasOne",
+    );
+    await expectErr(
+      "test_set_round wrong hand count",
+      () => testSetRound(m.matchPda, [m.hands[0]]),
+      "InvalidHand",
+    );
+    await expectErr(
+      "test_set_round reordered hands",
+      () => testSetRound(m.matchPda, [m.hands[1], m.hands[0], m.hands[2]]),
+      "InvalidHand",
+    );
+
+    const rnd = randomness(7);
+    const sig = await testSetRound(m.matchPda, m.hands, rnd);
+    const match = await program.account.match.fetch(m.matchPda);
+    assert.equal(match.status, STATUS.IN_ROUND);
+    assert.equal(num(match.round), 1);
+    assert.equal(match.turnSeat, 0);
+    assert.ok(num(match.turnDeadline) > 0);
+    assert.equal(match.vrfPending, false);
+    assert.equal(num(match.rollRequestedAt), 0);
+    for (let seat = 0; seat < 3; seat++) {
+      assert.ok(
+        !(match.commitments[seat] as number[]).every((b) => b === 0),
+        `seat ${seat} commitment must be nonzero`,
+      );
+    }
+    for (let seat = 3; seat < MAX_SEATS; seat++) {
+      assert.ok((match.commitments[seat] as number[]).every((b) => b === 0));
+    }
+    for (const row of match.revealedDice) {
+      assert.deepEqual(Array.from(row as number[]), [0, 0, 0, 0, 0]);
+    }
+
+    const matchInfo = await connection.getAccountInfo(m.matchPda);
+    for (let seat = 0; seat < 3; seat++) {
+      const hand = await fetchHand(m.matchPda, seat);
+      assert.equal(num(hand.round), 1);
+      assert.equal(hand.seat, seat);
+      assert.equal(hand.owner.toBase58(), m.players[seat].publicKey.toBase58());
+      const dice = Array.from(hand.dice as number[]);
+      for (let i = 0; i < DEFAULT_CONFIG.startingDice; i++) {
+        assert.ok(dice[i] >= 1 && dice[i] <= 6, `seat ${seat} die ${i}`);
+      }
+      assert.deepEqual(
+        dice.slice(DEFAULT_CONFIG.startingDice),
+        new Array(5 - DEFAULT_CONFIG.startingDice).fill(0),
+      );
+      const salt = Buffer.from(hand.salt as number[]);
+      assert.equal(salt.length, 16);
+      assert.ok(!salt.every((b) => b === 0), "salt must be nonzero");
+      // The public Match account must not contain the hidden salt.
+      assert.equal(
+        matchInfo!.data.includes(salt),
+        false,
+        `Match leaked seat ${seat} salt`,
+      );
+      assert.deepEqual(
+        Buffer.from(match.commitments[seat] as number[]),
+        handCommitment(
+          dice.slice(0, DEFAULT_CONFIG.startingDice),
+          1,
+          seat,
+          salt,
+        ),
+        `seat ${seat} commitment must match dice/round/seat/salt`,
+      );
+    }
+
+    const tx = await connection.getTransaction(sig, {
+      commitment: "confirmed",
+      maxSupportedTransactionVersion: 0,
+    });
+    const events = decodedEvents(tx?.meta?.logMessages ?? []);
+    const roll = events.find((e) => e.name === "rollFulfilled");
+    assert.ok(roll, "RollFulfilled event must be emitted");
+    assert.deepEqual(Object.keys(roll.data).sort(), ["matchId", "nonce", "round"]);
+    assert.equal(num(roll.data.round), 1);
+
+    await expectErr(
+      "test_set_round while already InRound",
+      () => testSetRound(m.matchPda, m.hands, randomness(8)),
+      "InvalidStatus",
+    );
+  });
+
+  await test("place_bid enforces round, turn, bounds and strictly-higher ordering", async () => {
+    const host = players[0];
+    const m = await initPlayableMatch(host, [players[1], players[2]], {
+      stake: MIN_STAKE,
+    });
+
+    await expectErr(
+      "bid before the round starts",
+      () => placeBid(m.matchPda, host, 1, 1),
+      "InvalidStatus",
+    );
+    await testSetRound(m.matchPda, m.hands, randomness(11));
+
+    await expectErr(
+      "bid by non-participant",
+      () => placeBid(m.matchPda, players[7], 1, 1),
+      "RulesInvalidSeat",
+    );
+    await expectErr(
+      "bid out of turn",
+      () => placeBid(m.matchPda, players[1], 1, 1),
+      "RulesNotYourTurn",
+    );
+    for (const [qty, face, label] of [
+      [0, 1, "quantity 0"],
+      [16, 1, "quantity above total dice"],
+      [1, 0, "face 0"],
+      [1, 7, "face 7"],
+    ] as Array<[number, number, string]>) {
+      await expectErr(
+        `bid ${label}`,
+        () => placeBid(m.matchPda, host, qty, face),
+        "RulesBidOutOfBounds",
+      );
+    }
+
+    const before = await program.account.match.fetch(m.matchPda);
+    await placeBid(m.matchPda, host, 2, 3);
+    let match = await program.account.match.fetch(m.matchPda);
+    assert.equal(match.standingBidQty, 2);
+    assert.equal(match.standingBidFace, 3);
+    assert.equal(match.bidSeat, 0);
+    assert.equal(num(match.bidsInRound), 1);
+    assert.equal(match.turnSeat, 1);
+    assert.ok(num(match.turnDeadline) >= num(before.turnDeadline));
+    assert.ok(num(match.turnDeadline) > 0);
+
+    await expectErr(
+      "equal quantity lower face",
+      () => placeBid(m.matchPda, players[1], 2, 2),
+      "RulesBidNotHigher",
+    );
+    await expectErr(
+      "lower quantity",
+      () => placeBid(m.matchPda, players[1], 1, 6),
+      "RulesBidNotHigher",
+    );
+    await placeBid(m.matchPda, players[1], 2, 4);
+    match = await program.account.match.fetch(m.matchPda);
+    assert.equal(match.standingBidQty, 2);
+    assert.equal(match.standingBidFace, 4);
+    assert.equal(match.bidSeat, 1);
+    assert.equal(num(match.bidsInRound), 2);
+    assert.equal(match.turnSeat, 2);
+    await expectErr(
+      "same bid again",
+      () => placeBid(m.matchPda, players[2], 2, 4),
+      "RulesBidNotHigher",
+    );
+  });
+
+  await test("challenge verifies every hand/commitment, reveals publicly and rotates the round", async () => {
+    const host = players[0];
+    const m = await initPlayableMatch(host, [players[1], players[2]], {
+      stake: MIN_STAKE,
+    });
+    await testSetRound(m.matchPda, m.hands, randomness(13));
+
+    await expectErr(
+      "challenge with no standing bid",
+      () => challengeBid(m.matchPda, host, m.hands),
+      "RulesChallengeNotAllowed",
+    );
+    await placeBid(m.matchPda, host, 2, 3);
+
+    await expectErr(
+      "challenge out of turn",
+      () => challengeBid(m.matchPda, host, m.hands),
+      "RulesNotYourTurn",
+    );
+    await expectErr(
+      "challenge with missing hands",
+      () => challengeBid(m.matchPda, players[1], [m.hands[0]]),
+      "InvalidHand",
+    );
+    await expectErr(
+      "challenge with reordered hands",
+      () =>
+        challengeBid(m.matchPda, players[1], [m.hands[1], m.hands[0], m.hands[2]]),
+      "InvalidHand",
+    );
+
+    const handsBefore = await Promise.all(
+      m.hands.map((_, seat) => fetchHand(m.matchPda, seat)),
+    );
+    const diceBySeat = handsBefore.map((h) =>
+      Array.from(h.dice as number[]).slice(0, DEFAULT_CONFIG.startingDice),
+    );
+    const actualCount = diceBySeat
+      .flat()
+      .filter((die) => die === 3).length;
+    const bidderWins = actualCount >= 2;
+    const expectedLoser = bidderWins ? 1 : 0;
+
+    const sig = await challengeBid(m.matchPda, players[1], m.hands);
+    const match = await program.account.match.fetch(m.matchPda);
+    assert.equal(match.status, STATUS.AWAITING_ROLL);
+    assert.equal(num(match.round), 1);
+    assert.equal(num(match.lastRevealRound), 1);
+    assert.equal(match.lastBidQty, 2);
+    assert.equal(match.lastBidFace, 3);
+    assert.equal(match.lastActualCount, actualCount);
+    assert.equal(match.lastBidderWins, bidderWins);
+    assert.equal(match.lastLoserSeat, expectedLoser);
+    assert.equal(match.standingBidQty, 0);
+    assert.equal(match.standingBidFace, 0);
+    assert.equal(match.bidSeat, SEAT_NONE);
+    assert.equal(num(match.bidsInRound), 0);
+    assert.equal(num(match.turnDeadline), 0);
+    assert.equal(match.starterSeat, expectedLoser);
+    assert.equal(match.turnSeat, expectedLoser);
+    assert.equal(match.diceCount[expectedLoser], DEFAULT_CONFIG.startingDice - 1);
+    for (const c of match.commitments) {
+      assert.ok((c as number[]).every((b) => b === 0));
+    }
+    for (let seat = 0; seat < 3; seat++) {
+      assert.deepEqual(
+        Array.from(match.revealedDice[seat] as number[]),
+        [...diceBySeat[seat], 0, 0, 0, 0, 0].slice(0, 5),
+        `revealed dice for seat ${seat}`,
+      );
+    }
+    const expectedCounts = [0, 0, 0, 0, 0, 0];
+    for (const die of diceBySeat.flat()) expectedCounts[die - 1]++;
+    assert.deepEqual(Array.from(match.revealedCounts as number[]), expectedCounts);
+
+    const tx = await connection.getTransaction(sig, {
+      commitment: "confirmed",
+      maxSupportedTransactionVersion: 0,
+    });
+    const events = decodedEvents(tx?.meta?.logMessages ?? []);
+    const resolved = events.find((e) => e.name === "challengeResolved");
+    assert.ok(resolved, "ChallengeResolved event must be emitted");
+    assert.equal(num(resolved.data.actualCount), actualCount);
+    assert.equal(resolved.data.loserSeat, expectedLoser);
+    assert.deepEqual(
+      Array.from(resolved.data.revealedCounts as number[]),
+      expectedCounts,
+    );
+    // The reveal event contains dice (public at challenge time) but never the salt.
+    const eventJson = JSON.stringify(resolved.data);
+    for (const hand of handsBefore) {
+      const salt = Buffer.from(hand.salt as number[]).toString("hex");
+      assert.equal(eventJson.includes(salt), false, "event leaked a hand salt");
+    }
+
+    await expectErr(
+      "challenge after the round resolved",
+      () => challengeBid(m.matchPda, players[1], m.hands),
+      "InvalidHand",
+    );
+
+    await testSetRound(m.matchPda, m.hands, randomness(14));
+    const next = await program.account.match.fetch(m.matchPda);
+    assert.equal(next.status, STATUS.IN_ROUND);
+    assert.equal(num(next.round), 2);
+    assert.equal(next.turnSeat, expectedLoser);
+    for (let seat = 0; seat < 3; seat++) {
+      const hand = await fetchHand(m.matchPda, seat);
+      assert.equal(num(hand.round), 2);
+      const expectedDice = seat === expectedLoser ? DEFAULT_CONFIG.startingDice - 1 : DEFAULT_CONFIG.startingDice;
+      assert.ok((hand.dice as number[]).slice(0, expectedDice).every((d) => d >= 1 && d <= 6));
+      assert.ok((hand.dice as number[]).slice(expectedDice).every((d) => d === 0));
+    }
+  });
+
+  await test("claim_timeout requires the deadline, forfeits on the second consecutive timeout", async () => {
+    const host = players[0];
+    const m = await initPlayableMatch(host, [players[1]], {
+      stake: MIN_STAKE,
+      turnSeconds: 1,
+    });
+    await testSetRound(m.matchPda, m.hands, randomness(21));
+
+    await expectErr(
+      "claim before the turn deadline",
+      () => claimTimeout(m.matchPda, players[7]),
+      "RulesTimeoutNotDue",
+    );
+    await new Promise((r) => setTimeout(r, 2200));
+    await claimTimeout(m.matchPda, players[7]);
+    let match = await program.account.match.fetch(m.matchPda);
+    assert.equal(match.status, STATUS.AWAITING_ROLL);
+    assert.equal(num(match.round), 1);
+    assert.equal(match.active[0], true);
+    assert.equal(match.diceCount[0], DEFAULT_CONFIG.startingDice - 1);
+    assert.equal(match.timeoutStreaks[0], 1);
+    assert.equal(num(match.turnDeadline), 0);
+    assert.equal(match.starterSeat, 0);
+
+    await expectErr(
+      "claim while awaiting the next roll",
+      () => claimTimeout(m.matchPda),
+      "RulesNotInRound",
+    );
+
+    await testSetRound(m.matchPda, m.hands, randomness(22));
+    await new Promise((r) => setTimeout(r, 2200));
+    await claimTimeout(m.matchPda);
+    match = await program.account.match.fetch(m.matchPda);
+    assert.equal(match.status, STATUS.FINISHED);
+    assert.equal(match.active[0], false);
+    assert.equal(match.diceCount[0], 0);
+    assert.equal(match.winnerSeat, 1);
+    assert.equal(match.rankingLen, 2);
+    assert.deepEqual(Array.from(match.finalRanking as number[]), [1, 0, 0, 0, 0, 0]);
+
+    await expectErr(
+      "claim after the match finished",
+      () => claimTimeout(m.matchPda),
+      "RulesMatchFinished",
+    );
+  });
+
+  await test("turn expiry rejects bids/challenges and is recoverable via claim_timeout", async () => {
+    const host = players[0];
+    const m = await initPlayableMatch(host, [players[1]], {
+      stake: MIN_STAKE,
+      turnSeconds: 1,
+    });
+    await testSetRound(m.matchPda, m.hands, randomness(23));
+    await new Promise((r) => setTimeout(r, 2200));
+
+    await expectErr(
+      "expired bid",
+      () => placeBid(m.matchPda, host, 1, 1),
+      "RulesTurnExpired",
+    );
+    await expectErr(
+      "expired challenge",
+      () => challengeBid(m.matchPda, host, m.hands),
+      "RulesTurnExpired",
+    );
+    await claimTimeout(m.matchPda);
+    const match = await program.account.match.fetch(m.matchPda);
+    assert.equal(match.status, STATUS.AWAITING_ROLL);
+    assert.equal(match.timeoutStreaks[0], 1);
+  });
+
+  await test("leave_match forfeits the seat, rotates the round and finishes with the last player", async () => {
+    const host = players[0];
+    const m = await initPlayableMatch(host, [players[1], players[2]], {
+      stake: MIN_STAKE,
+    });
+    await testSetRound(m.matchPda, m.hands, randomness(31));
+
+    await leaveMatch(m.matchPda, players[2]);
+    let match = await program.account.match.fetch(m.matchPda);
+    assert.equal(match.active[2], false);
+    assert.equal(match.diceCount[2], 0);
+    assert.equal(match.eliminationLen, 1);
+    assert.equal(match.eliminationOrder[0], 2);
+    assert.equal(match.status, STATUS.AWAITING_ROLL);
+    assert.equal(num(match.round), 1);
+    assert.equal(match.starterSeat, 0);
+    assert.equal(match.turnSeat, 0);
+
+    await expectErr(
+      "leave twice",
+      () => leaveMatch(m.matchPda, players[2]),
+      "RulesSeatInactive",
+    );
+    await expectErr(
+      "leave by outsider",
+      () => leaveMatch(m.matchPda, players[7]),
+      "RulesInvalidSeat",
+    );
+
+    await testSetRound(m.matchPda, m.hands, randomness(32));
+    const inactive = await fetchHand(m.matchPda, 2);
+    assert.equal(num(inactive.round), 0);
+    assert.ok((inactive.dice as number[]).every((d) => d === 0));
+    assert.ok((inactive.salt as number[]).every((b) => b === 0));
+
+    await leaveMatch(m.matchPda, host);
+    match = await program.account.match.fetch(m.matchPda);
+    assert.equal(match.status, STATUS.FINISHED);
+    assert.equal(match.winnerSeat, 1);
+    assert.equal(match.rankingLen, 3);
+    assert.deepEqual(
+      Array.from(match.finalRanking as number[]),
+      [1, 0, 2, 0, 0, 0],
+    );
+    await expectErr(
+      "leave after finish",
+      () => leaveMatch(m.matchPda, host),
+      "RulesMatchFinished",
+    );
+  });
+
+  await test("scrub_hand zeroes dice/salt/round, is idempotent and requires a Finished match", async () => {
+    const host = players[0];
+    const m = await initPlayableMatch(host, [players[1]], {
+      stake: MIN_STAKE,
+    });
+    await testSetRound(m.matchPda, m.hands, randomness(41));
+
+    await expectErr(
+      "scrub before Finished",
+      () => scrubHand(m.matchPda, 0),
+      "InvalidStatus",
+    );
+
+    await testFinish(m.matchPda, 0, [0, 1]);
+    for (let seat = 0; seat < 2; seat++) {
+      const before = await fetchHand(m.matchPda, seat);
+      assert.ok((before.salt as number[]).some((b) => b !== 0));
+      const sig = await scrubHand(m.matchPda, seat);
+      const after = await fetchHand(m.matchPda, seat);
+      assert.equal(num(after.round), 0);
+      assert.ok((after.dice as number[]).every((d) => d === 0));
+      assert.ok((after.salt as number[]).every((b) => b === 0));
+      assert.equal(after.matchKey.toBase58(), m.matchPda.toBase58());
+      assert.equal(after.owner.toBase58(), m.players[seat].publicKey.toBase58());
+      const tx = await connection.getTransaction(sig, {
+        commitment: "confirmed",
+        maxSupportedTransactionVersion: 0,
+      });
+      const ev = decodedEvents(tx?.meta?.logMessages ?? []).find(
+        (e) => e.name === "handScrubbed",
+      );
+      assert.ok(ev);
+      assert.equal(ev.data.seat, seat);
+      assert.equal(ev.data.permissionClosed, true);
+
+      // Idempotent: a closed/absent permission and an already-zeroed Hand are accepted.
+      await scrubHand(m.matchPda, seat);
+    }
+    await expectErr(
+      "scrub seat out of range",
+      () => scrubHand(m.matchPda, 2),
+      "AccountNotInitialized",
+    );
+  });
+
+  await test("hidden dice and salt never appear in public Match state or roll events", async () => {
+    const host = players[0];
+    const m = await initPlayableMatch(host, [players[1]], {
+      stake: MIN_STAKE,
+    });
+    const sig = await testSetRound(m.matchPda, m.hands, randomness(51));
+    const match = await program.account.match.fetch(m.matchPda);
+    const matchInfo = await connection.getAccountInfo(m.matchPda);
+
+    assert.equal(match.status, STATUS.IN_ROUND);
+    for (const row of match.revealedDice) {
+      assert.ok((row as number[]).every((d) => d === 0));
+    }
+    assert.deepEqual(
+      Array.from(match.revealedCounts as number[]),
+      [0, 0, 0, 0, 0, 0],
+    );
+
+    const tx = await connection.getTransaction(sig, {
+      commitment: "confirmed",
+      maxSupportedTransactionVersion: 0,
+    });
+    const logs = tx?.meta?.logMessages ?? [];
+    const roll = decodedEvents(logs).find((e) => e.name === "rollFulfilled");
+    assert.ok(roll);
+    assert.deepEqual(Object.keys(roll.data).sort(), ["matchId", "nonce", "round"]);
+    const rollJson = JSON.stringify(roll.data);
+    for (let seat = 0; seat < 2; seat++) {
+      const hand = await fetchHand(m.matchPda, seat);
+      const salt = Buffer.from(hand.salt as number[]);
+      assert.equal(salt.length, 16);
+      assert.ok(salt.some((b) => b !== 0));
+      assert.equal(matchInfo!.data.includes(salt), false);
+      assert.equal(rollJson.includes(salt.toString("hex")), false);
+      assert.equal(rollJson.includes(JSON.stringify(Array.from(salt))), false);
+    }
+    // The commitment is a hash; the public Match state has no dice array or salt.
+    assert.equal("salt" in match, false);
+    assert.equal("dice" in match, false);
+    assert.equal("revealedDice" in match, true);
+  });
+
+  await test("leave on a 2-player match immediately finishes and ranks the remaining player", async () => {
+    const host = players[0];
+    const m = await initPlayableMatch(host, [players[1]], {
+      stake: MIN_STAKE,
+    });
+    await testSetRound(m.matchPda, m.hands, randomness(61));
+    await leaveMatch(m.matchPda, players[1]);
+    const match = await program.account.match.fetch(m.matchPda);
+    assert.equal(match.status, STATUS.FINISHED);
+    assert.equal(match.winnerSeat, 0);
+    assert.equal(match.rankingLen, 2);
+    assert.deepEqual(Array.from(match.finalRanking as number[]), [0, 1, 0, 0, 0, 0]);
+    assert.equal(match.active[1], false);
+    assert.equal(match.diceCount[1], 0);
   });
 
   console.log(`\n${passed} passed, ${failures.length} failed`);

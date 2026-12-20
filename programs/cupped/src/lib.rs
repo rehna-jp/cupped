@@ -1,19 +1,42 @@
-// Cupped base-layer program (Phase 2).
+// Cupped program.
 //
-// Scope (docs/ROADMAP.md Phase 2): Config, create, join, cancel, Vault accounting,
-// settlement and emergency refund, with length-6 seat arrays from day one.
+// Phase 2 scope: base-layer Config, create, join, cancel, Vault accounting, settlement,
+// emergency refund. Phase 3 adds ER game logic (docs/ROADMAP.md Phase 3): Match and
+// private Hand delegation to the TEE, VRF rolls, commitments, bids, challenges, timeouts,
+// leave, scrub and terminal commit-and-undelegate with the settle_match Magic Action.
 //
 // Sources:
-// - docs/SPEC.md (rules, payout modes, emergency_refund)
-// - docs/ARCHITECTURE.md (accounts, instructions, invariants)
-// - docs/DECISIONS.md (single terminal commit, fees, payout layout)
-// - MagicBlock Dev Skill v0.5.3 references/magic-actions.md (action handler owner acceptance;
-//   Phase 3 attaches settle_match as the post-commit action and terminal commit is
-//   commit-and-undelegate, so the base Match is program-owned when settlement runs)
+// - docs/SPEC.md, docs/ARCHITECTURE.md, docs/DECISIONS.md
+// - MagicBlock Dev Skill v0.5.3 references/delegation.md (delegate/undelegate, ER-local
+//   EphemeralPermission flow, TEE validator), references/vrf.md (scoped VRF identity,
+//   create_request_randomness_ix_const, #[vrf] + #[vrf_callback], ephemeral queue),
+//   references/magic-actions.md (#[action] handler, escrow signer check, commit-and-undelegate
+//   with post-commit action), references/fees-and-commit-economics.md, references/security.md
+// - ephemeral-rollups-sdk 0.18.2 sources (anchor-compat, access-control, vrf features)
 
 use anchor_lang::prelude::*;
 use anchor_lang::system_program::{self, Transfer as SystemTransfer};
 use anchor_lang::{AccountDeserialize, AccountSerialize};
+use ephemeral_rollups_sdk::{
+    access_control::{
+        instructions::{CloseEphemeralPermissionCpi, CreateEphemeralPermissionCpi},
+        structs::{
+            EphemeralMembersArgs, EphemeralPermission, Member, PERMISSION_SEED,
+            TX_BALANCES_FLAG, TX_LOGS_FLAG, TX_MESSAGE_FLAG,
+        },
+    },
+    anchor::{action, commit, delegate, ephemeral, vrf, vrf_callback},
+    consts::{EPHEMERAL_VAULT_ID, MAGIC_PROGRAM_ID, PERMISSION_PROGRAM_ID},
+    cpi::DelegateConfig,
+    ephem::{CallHandler, MagicIntentBundleBuilder},
+    vrf::{
+        self,
+        consts::program_identity_pubkey,
+        instructions::{create_request_randomness_ix_const, RequestRandomnessParams},
+        types::SerializableAccountMeta,
+    },
+    ActionArgs, ShortAccountMeta,
+};
 
 pub mod rules;
 
@@ -28,6 +51,23 @@ pub const SEAT_NONE: u8 = 255;
 pub const CONFIG_SEED: &[u8] = b"config";
 pub const MATCH_SEED: &[u8] = b"match";
 pub const VAULT_SEED: &[u8] = b"vault";
+pub const HAND_SEED: &[u8] = b"hand";
+
+/// TEE validator pinned when delegating Match and Hands (docs/MAGICBLOCK_NOTES.md, Spike C).
+pub const TEE_VALIDATOR: Pubkey =
+    anchor_lang::pubkey!("MTEWGuqxUpYZGFJQcp8tLN7x5v9BSeoFHYWQQ3n3xzo");
+
+/// Pending ER VRF requests may be retried after this many seconds (e.g. dropped request).
+pub const VRF_RETRY_SECONDS: i64 = 120;
+
+/// One permission member per Hand (its owner); the Hand PDA is pre-funded with permission rent.
+pub const MAX_PERMISSION_MEMBERS: usize = 1;
+
+/// Escrow index used by `ActionArgs::new` (default) for post-commit Magic Actions.
+pub const ACTION_ESCROW_INDEX: u8 = 255;
+
+/// Scoped VRF requester identity PDA for this program (SDK 0.18+, references/vrf.md).
+const PROGRAM_IDENTITY: Pubkey = program_identity_pubkey(&crate::ID);
 
 // Status enum (docs/ARCHITECTURE.md)
 pub const STATUS_OPEN: u8 = 0;
@@ -95,6 +135,64 @@ pub enum CuppedError {
     RecipientMismatch,
     #[msg("Arithmetic overflow")]
     MathOverflow,
+    // Phase 3 ER / hand errors
+    #[msg("Match is not in a delegatable/ER status")]
+    InvalidStatus,
+    #[msg("Match is not delegated to the ER")]
+    MatchNotDelegated,
+    #[msg("A VRF roll request is already pending")]
+    VrfPending,
+    #[msg("No matching pending VRF request")]
+    NoPendingVrf,
+    #[msg("Invalid VRF callback")]
+    InvalidVrfCallback,
+    #[msg("Invalid Hand account")]
+    InvalidHand,
+    #[msg("Hand has not been scrubbed")]
+    HandNotScrubbed,
+    #[msg("Invalid ephemeral permission")]
+    InvalidPermission,
+    #[msg("Permission must be closed before finish")]
+    PermissionNotClosed,
+    #[msg("Invalid delegate account state")]
+    InvalidDelegateState,
+    // rules::RulesError mappings (packages/rules/src/errors.ts)
+    #[msg("Rules: invalid config")]
+    RulesInvalidConfig,
+    #[msg("Rules: wilds are unsupported")]
+    RulesUnsupportedWilds,
+    #[msg("Rules: match is finished")]
+    RulesMatchFinished,
+    #[msg("Rules: match is not finished")]
+    RulesMatchNotFinished,
+    #[msg("Rules: round not started")]
+    RulesRoundNotStarted,
+    #[msg("Rules: round already started")]
+    RulesRoundAlreadyStarted,
+    #[msg("Rules: invalid seat")]
+    RulesInvalidSeat,
+    #[msg("Rules: seat is inactive")]
+    RulesSeatInactive,
+    #[msg("Rules: not your turn")]
+    RulesNotYourTurn,
+    #[msg("Rules: turn expired")]
+    RulesTurnExpired,
+    #[msg("Rules: bid out of bounds")]
+    RulesBidOutOfBounds,
+    #[msg("Rules: bid is not strictly higher")]
+    RulesBidNotHigher,
+    #[msg("Rules: challenge not allowed")]
+    RulesChallengeNotAllowed,
+    #[msg("Rules: cannot challenge own bid")]
+    RulesCannotChallengeOwnBid,
+    #[msg("Rules: invalid reveal")]
+    RulesInvalidReveal,
+    #[msg("Rules: timeout not due")]
+    RulesTimeoutNotDue,
+    #[msg("Rules: not in round")]
+    RulesNotInRound,
+    #[msg("Rules: invalid payout")]
+    RulesInvalidPayout,
 }
 
 #[account]
@@ -151,6 +249,18 @@ pub struct Match {
     pub bids_in_round: u64,
     pub commitments: [[u8; 32]; MAX_SEATS],
     pub vrf_pending: bool,
+    // Phase 3: public reveal log (written only at challenge time), VRF timing and Match bump.
+    pub last_reveal_round: u64,
+    pub last_bid_qty: u8,
+    pub last_bid_face: u8,
+    pub last_actual_count: u8,
+    pub last_bidder_wins: bool,
+    pub last_loser_seat: u8,
+    pub revealed_dice: [[u8; START_DICE_MAX as usize]; MAX_SEATS],
+    pub revealed_counts: [u8; MAX_SEATS],
+    pub roll_requested_at: i64,
+    pub vrf_nonce: u64,
+    pub bump: u8,
 }
 
 impl Match {
@@ -185,7 +295,42 @@ impl Match {
         + 1 // bid_seat
         + 8 // bids_in_round
         + 32 * MAX_SEATS // commitments
-        + 1; // vrf_pending
+        + 1 // vrf_pending
+        + 8 // last_reveal_round
+        + 1 // last_bid_qty
+        + 1 // last_bid_face
+        + 1 // last_actual_count
+        + 1 // last_bidder_wins
+        + 1 // last_loser_seat
+        + 5 * MAX_SEATS // revealed_dice
+        + MAX_SEATS // revealed_counts
+        + 8 // roll_requested_at
+        + 8 // vrf_nonce
+        + 1; // bump
+}
+
+/// Private per-seat Hand, delegated to the TEE ER and protected by an owner-only
+/// EphemeralPermission. Hidden dice/salt must never be committed while populated; they are
+/// zeroed by `scrub_hand` inside the TEE before terminal undelegation.
+#[account]
+pub struct Hand {
+    pub match_key: Pubkey,
+    pub owner: Pubkey,
+    pub seat: u8,
+    pub round: u64,
+    pub dice: [u8; START_DICE_MAX as usize],
+    pub salt: [u8; rules::SALT_BYTES],
+    pub bump: u8,
+}
+
+impl Hand {
+    pub const SIZE: usize = 32 // match_key
+        + 32 // owner
+        + 1 // seat
+        + 8 // round
+        + 5 // dice
+        + 16 // salt
+        + 1; // bump
 }
 
 /// Per-match escrow PDA. Program-owned data account so settlement/refund idempotence is
@@ -304,6 +449,126 @@ pub struct MatchSettled {
     pub base_status_updated: bool,
 }
 
+// Phase 3 events. Hidden dice/salt never appear in any event before challenge; the reveal
+// fields in ChallengeResolved are written only when a challenge resolves publicly.
+
+#[event]
+pub struct MatchStarted {
+    pub match_id: u64,
+    pub host: Pubkey,
+    pub player_count: u8,
+    pub starting_dice: u8,
+}
+
+#[event]
+pub struct HandInitialized {
+    pub match_id: u64,
+    pub seat: u8,
+    pub owner: Pubkey,
+}
+
+#[event]
+pub struct HandDelegated {
+    pub match_id: u64,
+    pub seat: u8,
+    pub owner: Pubkey,
+}
+
+#[event]
+pub struct MatchDelegated {
+    pub match_id: u64,
+    pub host: Pubkey,
+}
+
+#[event]
+pub struct HandPermissionInitialized {
+    pub match_id: u64,
+    pub seat: u8,
+    pub owner: Pubkey,
+}
+
+#[event]
+pub struct RollRequested {
+    pub match_id: u64,
+    pub round: u64,
+    pub nonce: u64,
+    pub requested_at: i64,
+}
+
+#[event]
+pub struct RollFulfilled {
+    pub match_id: u64,
+    pub round: u64,
+    pub nonce: u64,
+}
+
+#[event]
+pub struct BidPlaced {
+    pub match_id: u64,
+    pub round: u64,
+    pub seat: u8,
+    pub quantity: u8,
+    pub face: u8,
+    pub next_turn_seat: u8,
+    pub turn_deadline: i64,
+}
+
+#[event]
+pub struct ChallengeResolved {
+    pub match_id: u64,
+    pub round: u64,
+    pub challenger_seat: u8,
+    pub bidder_seat: u8,
+    pub bid_qty: u8,
+    pub bid_face: u8,
+    pub actual_count: u8,
+    pub bidder_wins: bool,
+    pub loser_seat: u8,
+    pub loser_dice_remaining: u8,
+    pub eliminated: bool,
+    pub match_finished: bool,
+    pub winner_seat: u8,
+    pub revealed_dice: [[u8; START_DICE_MAX as usize]; MAX_SEATS],
+    pub revealed_counts: [u8; MAX_SEATS],
+}
+
+#[event]
+pub struct TimeoutClaimed {
+    pub match_id: u64,
+    pub round: u64,
+    pub stalled_seat: u8,
+    pub timeout_streak: u8,
+    pub forfeited: bool,
+    pub dice_remaining: u8,
+    pub eliminated: bool,
+    pub match_finished: bool,
+    pub winner_seat: u8,
+    pub next_round: u64,
+}
+
+#[event]
+pub struct PlayerLeft {
+    pub match_id: u64,
+    pub seat: u8,
+    pub match_finished: bool,
+    pub winner_seat: u8,
+}
+
+#[event]
+pub struct HandScrubbed {
+    pub match_id: u64,
+    pub seat: u8,
+    pub permission_closed: bool,
+}
+
+#[event]
+pub struct MatchFinishSubmitted {
+    pub match_id: u64,
+    pub winner_seat: u8,
+    pub player_count: u8,
+    pub hand_count: u8,
+}
+
 // ---------------------------------------------------------------------------
 // Pure validation and payout math (unit-tested on host and mirrored with TS)
 // ---------------------------------------------------------------------------
@@ -408,6 +673,29 @@ fn parse_match_unchecked(match_info: &AccountInfo) -> Result<Match> {
     Ok(m)
 }
 
+fn parse_match_strict(match_info: &AccountInfo) -> Result<Match> {
+    require!(
+        *match_info.owner == crate::ID,
+        CuppedError::InvalidAccountOwner
+    );
+    let data = match_info.try_borrow_data()?;
+    let mut slice: &[u8] = &data;
+    let m = Match::try_deserialize(&mut slice)?;
+    Ok(m)
+}
+
+/// Persist Match data on the ER where it must be program-owned (fails if base snapshot).
+fn write_match_required(match_info: &AccountInfo, m: &Match) -> Result<()> {
+    require!(
+        *match_info.owner == crate::ID,
+        CuppedError::InvalidAccountOwner
+    );
+    let mut data = match_info.try_borrow_mut_data()?;
+    let mut cursor: &mut [u8] = &mut data[..];
+    m.try_serialize(&mut cursor)?;
+    Ok(())
+}
+
 /// Persist updated Match data only when the base account is program-owned. A delegated
 /// account is read-only for this program; the Vault.settled flag still makes settlement/refund
 /// idempotent in that case.
@@ -497,9 +785,483 @@ fn refund_players(
 }
 
 // ---------------------------------------------------------------------------
+// Phase 3 rules bridge, Hand helpers and round derivation
+// ---------------------------------------------------------------------------
+
+fn map_rules_error(e: rules::RulesError) -> Error {
+    match e.code {
+        "INVALID_CONFIG" => error!(CuppedError::RulesInvalidConfig),
+        "UNSUPPORTED_WILDS" => error!(CuppedError::RulesUnsupportedWilds),
+        "MATCH_FINISHED" => error!(CuppedError::RulesMatchFinished),
+        "MATCH_NOT_FINISHED" => error!(CuppedError::RulesMatchNotFinished),
+        "ROUND_NOT_STARTED" => error!(CuppedError::RulesRoundNotStarted),
+        "ROUND_ALREADY_STARTED" => error!(CuppedError::RulesRoundAlreadyStarted),
+        "INVALID_SEAT" => error!(CuppedError::RulesInvalidSeat),
+        "SEAT_INACTIVE" => error!(CuppedError::RulesSeatInactive),
+        "NOT_YOUR_TURN" => error!(CuppedError::RulesNotYourTurn),
+        "TURN_EXPIRED" => error!(CuppedError::RulesTurnExpired),
+        "BID_OUT_OF_BOUNDS" => error!(CuppedError::RulesBidOutOfBounds),
+        "BID_NOT_HIGHER" => error!(CuppedError::RulesBidNotHigher),
+        "CHALLENGE_NOT_ALLOWED" => error!(CuppedError::RulesChallengeNotAllowed),
+        "CANNOT_CHALLENGE_OWN_BID" => error!(CuppedError::RulesCannotChallengeOwnBid),
+        "INVALID_REVEAL" => error!(CuppedError::RulesInvalidReveal),
+        "TIMEOUT_NOT_DUE" => error!(CuppedError::RulesTimeoutNotDue),
+        "NOT_IN_ROUND" => error!(CuppedError::RulesNotInRound),
+        "INVALID_PAYOUT" => error!(CuppedError::RulesInvalidPayout),
+        _ => error!(CuppedError::RulesInvalidConfig),
+    }
+}
+
+fn rules_call<T>(res: rules::RulesResult<T>) -> Result<T> {
+    res.map_err(map_rules_error)
+}
+
+fn phase_from_status(status: u8) -> Result<rules::Phase> {
+    match status {
+        STATUS_DELEGATED | STATUS_AWAITING_ROLL => Ok(rules::Phase::AwaitingRoll),
+        STATUS_IN_ROUND => Ok(rules::Phase::InRound),
+        STATUS_FINISHED => Ok(rules::Phase::Finished),
+        _ => Err(error!(CuppedError::InvalidStatus)),
+    }
+}
+
+/// Convert on-chain Match fields into the shared rules state machine input.
+pub fn match_to_rules_state(m: &Match) -> Result<rules::GameState> {
+    let phase = phase_from_status(m.status)?;
+    let payout_mode = match m.payout_mode {
+        PAYOUT_WINNER_TAKES_ALL => rules::PayoutMode::WinnerTakesAll,
+        PAYOUT_SPLIT_60_30_10 => rules::PayoutMode::Split603010,
+        _ => return Err(error!(CuppedError::InvalidPayoutMode)),
+    };
+    let mut elimination_order = Vec::new();
+    let elim_len = (m.elimination_len as usize).min(MAX_SEATS);
+    for i in 0..elim_len {
+        elimination_order.push(m.elimination_order[i]);
+    }
+    let mut final_ranking = Vec::new();
+    let rank_len = (m.ranking_len as usize).min(MAX_SEATS);
+    for i in 0..rank_len {
+        final_ranking.push(m.final_ranking[i]);
+    }
+    let bids_in_round = u32::try_from(m.bids_in_round)
+        .map_err(|_| error!(CuppedError::MathOverflow))?;
+    Ok(rules::GameState {
+        config: rules::GameConfig {
+            starting_dice: m.starting_dice,
+            turn_seconds: m.turn_seconds,
+            fee_bps: m.fee_bps,
+            payout_mode,
+            wilds_enabled: false,
+        },
+        seat_count: m.player_count,
+        active: m.active,
+        dice_count: m.dice_count,
+        timeout_streaks: m.timeout_streaks,
+        round: m.round,
+        starter_seat: m.starter_seat,
+        turn_seat: m.turn_seat,
+        turn_deadline: m.turn_deadline,
+        phase,
+        standing_bid: if m.standing_bid_qty > 0 {
+            Some(rules::Bid {
+                quantity: m.standing_bid_qty,
+                face: m.standing_bid_face,
+            })
+        } else {
+            None
+        },
+        bid_seat: if m.bid_seat != SEAT_NONE {
+            Some(m.bid_seat)
+        } else {
+            None
+        },
+        bids_in_round,
+        elimination_order,
+        winner_seat: if m.winner_seat != SEAT_NONE {
+            Some(m.winner_seat)
+        } else {
+            None
+        },
+        final_ranking,
+    })
+}
+
+/// Write a rules state machine output back onto Match fields.
+pub fn apply_rules_state(m: &mut Match, s: &rules::GameState) {
+    m.active = s.active;
+    m.dice_count = s.dice_count;
+    m.timeout_streaks = s.timeout_streaks;
+    m.round = s.round;
+    m.starter_seat = s.starter_seat;
+    m.turn_seat = s.turn_seat;
+    m.turn_deadline = s.turn_deadline;
+    m.elimination_order = [0u8; MAX_SEATS];
+    for (i, seat) in s.elimination_order.iter().take(MAX_SEATS).enumerate() {
+        m.elimination_order[i] = *seat;
+    }
+    m.elimination_len = s.elimination_order.len().min(MAX_SEATS) as u8;
+    m.final_ranking = [0u8; MAX_SEATS];
+    for (i, seat) in s.final_ranking.iter().take(MAX_SEATS).enumerate() {
+        m.final_ranking[i] = *seat;
+    }
+    m.ranking_len = s.final_ranking.len().min(MAX_SEATS) as u8;
+    m.winner_seat = s.winner_seat.unwrap_or(SEAT_NONE);
+    match s.standing_bid {
+        Some(b) => {
+            m.standing_bid_qty = b.quantity;
+            m.standing_bid_face = b.face;
+            m.bid_seat = s.bid_seat.unwrap_or(SEAT_NONE);
+        }
+        None => {
+            m.standing_bid_qty = 0;
+            m.standing_bid_face = 0;
+            m.bid_seat = SEAT_NONE;
+        }
+    }
+    m.bids_in_round = s.bids_in_round as u64;
+    m.status = match s.phase {
+        rules::Phase::AwaitingRoll => STATUS_AWAITING_ROLL,
+        rules::Phase::InRound => STATUS_IN_ROUND,
+        rules::Phase::Finished => STATUS_FINISHED,
+    };
+}
+
+fn parse_hand(hand_info: &AccountInfo) -> Result<Hand> {
+    require!(
+        *hand_info.owner == crate::ID,
+        CuppedError::InvalidAccountOwner
+    );
+    let data = hand_info.try_borrow_data()?;
+    let mut slice: &[u8] = &data;
+    let hand = Hand::try_deserialize(&mut slice)?;
+    Ok(hand)
+}
+
+/// Parse a Hand during base-layer delegation setup, where the account may already be
+/// owned by the Delegation Program right after `delegate_hand`.
+fn parse_hand_any_owner(hand_info: &AccountInfo) -> Result<Hand> {
+    require!(
+        *hand_info.owner == crate::ID || *hand_info.owner == DELEGATION_PROGRAM_ID,
+        CuppedError::InvalidAccountOwner
+    );
+    let data = hand_info.try_borrow_data()?;
+    let mut slice: &[u8] = &data;
+    let hand = Hand::try_deserialize(&mut slice)?;
+    Ok(hand)
+}
+
+fn seat_of_player(m: &Match, key: &Pubkey) -> Option<u8> {
+    for seat in 0..m.player_count as usize {
+        if m.players[seat] == *key {
+            return Some(seat as u8);
+        }
+    }
+    None
+}
+
+fn is_participant(m: &Match, key: &Pubkey) -> bool {
+    seat_of_player(m, key).is_some()
+}
+
+fn verify_hand_binding(
+    hand: &Hand,
+    match_key: &Pubkey,
+    seat: u8,
+    owner: &Pubkey,
+) -> Result<()> {
+    require_keys_eq!(hand.match_key, *match_key, CuppedError::InvalidHand);
+    require!(hand.seat == seat, CuppedError::InvalidHand);
+    require_keys_eq!(hand.owner, *owner, CuppedError::InvalidHand);
+    Ok(())
+}
+
+/// Verify an ER-local EphemeralPermission for a Hand from its raw account bytes:
+/// private, permissioned account = Hand, and the only member with any flags is the
+/// owner with logs/message/balances read flags. An implicit zero-flag default member
+/// (the owning program) may accompany the owner, matching the 101-byte funded size.
+fn verify_private_hand_permission_bytes(
+    data: &[u8],
+    hand_key: &Pubkey,
+    expected_owner: &Pubkey,
+) -> Result<()> {
+    let perm = EphemeralPermission::from_bytes(data)
+        .map_err(|_| error!(CuppedError::InvalidPermission))?;
+    require_keys_eq!(
+        perm.permissioned_account,
+        *hand_key,
+        CuppedError::InvalidPermission
+    );
+    require!(perm.private, CuppedError::InvalidPermission);
+    require!(
+        perm.members.len() >= MAX_PERMISSION_MEMBERS
+            && perm.members.len() <= MAX_PERMISSION_MEMBERS + 1,
+        CuppedError::InvalidPermission
+    );
+    let required_flags = TX_LOGS_FLAG | TX_MESSAGE_FLAG | TX_BALANCES_FLAG;
+    let mut owner_seen = false;
+    for member in perm.members {
+        if member.pubkey == *expected_owner {
+            require!(!owner_seen, CuppedError::InvalidPermission);
+            require!(
+                (member.flags & required_flags) == required_flags,
+                CuppedError::InvalidPermission
+            );
+            owner_seen = true;
+        } else {
+            // Only the implicit default member may exist, and it must have no extra flags.
+            require!(member.flags == 0, CuppedError::InvalidPermission);
+        }
+    }
+    require!(owner_seen, CuppedError::InvalidPermission);
+    Ok(())
+}
+
+fn verify_private_hand_permission(
+    permission_info: &AccountInfo,
+    hand_key: &Pubkey,
+    expected_owner: &Pubkey,
+) -> Result<()> {
+    require!(
+        *permission_info.owner == PERMISSION_PROGRAM_ID && !permission_info.data_is_empty(),
+        CuppedError::InvalidPermission
+    );
+    let data = permission_info.try_borrow_data()?;
+    verify_private_hand_permission_bytes(&data, hand_key, expected_owner)
+}
+
+/// Reset a Funded Match into the initial playable AwaitingRoll state. Called by
+/// `start_match` and by the local `test_set_round` fixture.
+fn initialize_match_for_play(m: &mut Match) {
+    let n = m.player_count as usize;
+    for seat in 0..MAX_SEATS {
+        if seat < n {
+            m.active[seat] = true;
+            m.dice_count[seat] = m.starting_dice;
+        } else {
+            m.active[seat] = false;
+            m.dice_count[seat] = 0;
+        }
+        m.timeout_streaks[seat] = 0;
+        m.commitments[seat] = [0u8; 32];
+    }
+    m.elimination_order = [0u8; MAX_SEATS];
+    m.elimination_len = 0;
+    m.final_ranking = [0u8; MAX_SEATS];
+    m.ranking_len = 0;
+    m.winner_seat = SEAT_NONE;
+    m.round = 0;
+    m.starter_seat = 0;
+    m.turn_seat = 0;
+    m.turn_deadline = 0;
+    m.standing_bid_qty = 0;
+    m.standing_bid_face = 0;
+    m.bid_seat = SEAT_NONE;
+    m.bids_in_round = 0;
+    m.vrf_pending = false;
+    m.roll_requested_at = 0;
+    m.status = STATUS_DELEGATED;
+}
+
+fn write_hand(hand_info: &AccountInfo, hand: &Hand) -> Result<()> {
+    require!(
+        *hand_info.owner == crate::ID,
+        CuppedError::InvalidAccountOwner
+    );
+    let mut data = hand_info.try_borrow_mut_data()?;
+    let mut cursor: &mut [u8] = &mut data[..];
+    hand.try_serialize(&mut cursor)?;
+    Ok(())
+}
+
+fn hand_pda_for(match_key: &Pubkey, seat: u8) -> Pubkey {
+    Pubkey::find_program_address(
+        &[HAND_SEED, match_key.as_ref(), &[seat]],
+        &crate::ID,
+    )
+    .0
+}
+
+fn verify_hand_pda(hand_info: &AccountInfo, match_key: &Pubkey, seat: u8) -> Result<()> {
+    require_keys_eq!(
+        hand_info.key(),
+        hand_pda_for(match_key, seat),
+        CuppedError::InvalidHand
+    );
+    Ok(())
+}
+
+fn permission_pda_for(hand_key: &Pubkey) -> Pubkey {
+    Pubkey::find_program_address(&[PERMISSION_SEED, hand_key.as_ref()], &PERMISSION_PROGRAM_ID).0
+}
+
+fn verify_permission_pda(permission_info: &AccountInfo, hand_key: &Pubkey) -> Result<()> {
+    require_keys_eq!(
+        permission_info.key(),
+        permission_pda_for(hand_key),
+        CuppedError::InvalidPermission
+    );
+    Ok(())
+}
+
+fn permission_is_closed(permission_info: &AccountInfo) -> bool {
+    // On the ER an open EphemeralPermission has lamports 0 but non-empty data owned by the
+    // Permission Program (observed in Phase 0 Spike C), so lamports alone do not mean closed.
+    *permission_info.owner != PERMISSION_PROGRAM_ID || permission_info.data_is_empty()
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RoundHandPayload {
+    pub dice: [u8; START_DICE_MAX as usize],
+    pub salt: [u8; rules::SALT_BYTES],
+    pub round: u64,
+}
+
+/// Shared by `vrf_roll_callback` and the local `test_set_round` harness fixture: derive the
+/// next round state and per-seat hand payloads from VRF randomness. Dice/salt stay in memory
+/// here and are only written to Hand accounts (never logged or emitted).
+pub fn build_round_state(
+    m: &Match,
+    randomness: &[u8; 32],
+    expected_round: u64,
+    now_sec: i64,
+) -> Result<(
+    rules::GameState,
+    [[u8; 32]; MAX_SEATS],
+    [RoundHandPayload; MAX_SEATS],
+)> {
+    let state = match_to_rules_state(m)?;
+    let next = rules_call(rules::start_round(&state, now_sec))?;
+    require!(
+        next.round == expected_round,
+        CuppedError::InvalidVrfCallback
+    );
+    let mut commitments = [[0u8; 32]; MAX_SEATS];
+    let empty = RoundHandPayload {
+        dice: [0u8; START_DICE_MAX as usize],
+        salt: [0u8; rules::SALT_BYTES],
+        round: 0,
+    };
+    let mut payloads = [empty; MAX_SEATS];
+    let n = m.player_count as usize;
+    require!(n >= MIN_PLAYERS && n <= MAX_SEATS, CuppedError::InvalidPlayerCount);
+    for seat in 0..n {
+        if next.active[seat] {
+            let derived = rules_call(rules::hand_from_randomness(
+                randomness,
+                next.round,
+                seat as u8,
+                next.dice_count[seat],
+            ))?;
+            let mut dice = [0u8; START_DICE_MAX as usize];
+            for (i, d) in derived.dice.iter().enumerate() {
+                dice[i] = *d;
+            }
+            commitments[seat] = derived.commitment;
+            payloads[seat] = RoundHandPayload {
+                dice,
+                salt: derived.salt,
+                round: next.round,
+            };
+        }
+    }
+    Ok((next, commitments, payloads))
+}
+
+// ---------------------------------------------------------------------------
+// Shared settlement validation (direct settle_match and Magic Action handler)
+// ---------------------------------------------------------------------------
+
+fn validate_settlement(
+    config: &Config,
+    config_info: &AccountInfo,
+    match_info: &AccountInfo,
+    vault_info: &AccountInfo,
+    vault: &Vault,
+    treasury_info: &AccountInfo,
+) -> Result<(Match, PayoutBreakdown)> {
+    let (expected_config, _) = Pubkey::find_program_address(&[CONFIG_SEED], &crate::ID);
+    require_keys_eq!(config_info.key(), expected_config, CuppedError::InvalidConfig);
+    let m = parse_match_unchecked(match_info)?;
+    verify_match_pda(match_info, &m)?;
+    verify_vault_pda(vault_info, &m, &match_info.key())?;
+    require!(!vault.settled, CuppedError::VaultAlreadySettled);
+    require_keys_eq!(
+        vault.match_key,
+        match_info.key(),
+        CuppedError::InvalidVaultAccount
+    );
+    require_keys_eq!(
+        treasury_info.key(),
+        config.treasury,
+        CuppedError::InvalidTreasury
+    );
+    let n = m.player_count as usize;
+    require!(
+        n >= MIN_PLAYERS && n <= MAX_SEATS,
+        CuppedError::InvalidPlayerCount
+    );
+    require!(
+        vault.match_id == m.match_id
+            && vault.stake == m.stake
+            && vault.player_count as usize == n
+            && vault.bump == m.vault_bump,
+        CuppedError::InvalidVaultAccount
+    );
+    for seat in 0..n {
+        require_keys_eq!(
+            vault.players[seat],
+            m.players[seat],
+            CuppedError::InvalidVaultAccount
+        );
+    }
+    let expected_pot = m
+        .stake
+        .checked_mul(n as u64)
+        .ok_or(CuppedError::MathOverflow)?;
+    require!(
+        vault.total_deposited == expected_pot,
+        CuppedError::InvalidVaultAccount
+    );
+    require!(
+        vault.total_paid_out == 0,
+        CuppedError::VaultAlreadySettled
+    );
+    let pot = vault.total_deposited;
+    require!(
+        config.fee_bps as u64 <= MAX_BPS,
+        CuppedError::InvalidFeeBps
+    );
+    let breakdown = compute_payouts(&m, pot)?;
+    let total_out = breakdown
+        .fee_lamports
+        .checked_add(breakdown.net_lamports)
+        .ok_or(CuppedError::MathOverflow)?;
+    require!(total_out == pot, CuppedError::InvalidPayout);
+    Ok((m, breakdown))
+}
+
+fn finalize_settlement(
+    match_info: &AccountInfo,
+    vault: &mut Vault,
+    m: &Match,
+    _breakdown: &PayoutBreakdown,
+    pot: u64,
+) -> Result<bool> {
+    vault.total_paid_out = vault
+        .total_paid_out
+        .checked_add(pot)
+        .ok_or(CuppedError::MathOverflow)?;
+    vault.settled = true;
+    let mut updated = m.clone();
+    updated.status = STATUS_SETTLED;
+    write_match_if_owned(match_info, &updated)
+}
+
+// ---------------------------------------------------------------------------
 // Program
 // ---------------------------------------------------------------------------
 
+#[ephemeral]
 #[program]
 pub mod cupped {
     use super::*;
@@ -670,6 +1432,17 @@ pub mod cupped {
         m.bids_in_round = 0;
         m.commitments = [[0u8; 32]; MAX_SEATS];
         m.vrf_pending = false;
+        m.last_reveal_round = 0;
+        m.last_bid_qty = 0;
+        m.last_bid_face = 0;
+        m.last_actual_count = 0;
+        m.last_bidder_wins = false;
+        m.last_loser_seat = SEAT_NONE;
+        m.revealed_dice = [[0u8; START_DICE_MAX as usize]; MAX_SEATS];
+        m.revealed_counts = [0u8; MAX_SEATS];
+        m.roll_requested_at = 0;
+        m.vrf_nonce = 0;
+        m.bump = ctx.bumps.match_account;
 
         let vault = &mut ctx.accounts.vault;
         vault.match_key = match_key;
@@ -954,65 +1727,20 @@ pub mod cupped {
     pub fn settle_match(ctx: Context<SettleMatch>) -> Result<()> {
         let match_info = ctx.accounts.match_account.to_account_info();
         let vault_info = ctx.accounts.vault.to_account_info();
-        let m = parse_match_unchecked(&match_info)?;
-        verify_match_pda(&match_info, &m)?;
-        verify_vault_pda(&vault_info, &m, &ctx.accounts.match_account.key())?;
-        require!(!ctx.accounts.vault.settled, CuppedError::VaultAlreadySettled);
-        require_keys_eq!(
-            ctx.accounts.vault.match_key,
-            ctx.accounts.match_account.key(),
-            CuppedError::InvalidVaultAccount
-        );
-        require_keys_eq!(
-            ctx.accounts.treasury.key(),
-            ctx.accounts.config.treasury,
-            CuppedError::InvalidTreasury
-        );
-        let n = m.player_count as usize;
-        require!(
-            n >= MIN_PLAYERS && n <= MAX_SEATS,
-            CuppedError::InvalidPlayerCount
-        );
-        require!(
-            ctx.accounts.vault.match_id == m.match_id
-                && ctx.accounts.vault.stake == m.stake
-                && ctx.accounts.vault.player_count as usize == n
-                && ctx.accounts.vault.bump == m.vault_bump,
-            CuppedError::InvalidVaultAccount
-        );
-        for seat in 0..n {
-            require_keys_eq!(
-                ctx.accounts.vault.players[seat],
-                m.players[seat],
-                CuppedError::InvalidVaultAccount
-            );
-        }
-        let expected_pot = m
-            .stake
-            .checked_mul(n as u64)
-            .ok_or(CuppedError::MathOverflow)?;
-        require!(
-            ctx.accounts.vault.total_deposited == expected_pot,
-            CuppedError::InvalidVaultAccount
-        );
-        require!(
-            ctx.accounts.vault.total_paid_out == 0,
-            CuppedError::VaultAlreadySettled
-        );
+        let treasury_info = ctx.accounts.treasury.to_account_info();
+        let config_info = ctx.accounts.config.to_account_info();
+        let (m, breakdown) = validate_settlement(
+            &ctx.accounts.config,
+            &config_info,
+            &match_info,
+            &vault_info,
+            &ctx.accounts.vault,
+            &treasury_info,
+        )?;
         let pot = ctx.accounts.vault.total_deposited;
-        let breakdown = compute_payouts(&m, pot)?;
-        let total_out = breakdown
-            .fee_lamports
-            .checked_add(breakdown.net_lamports)
-            .ok_or(CuppedError::MathOverflow)?;
-        require!(total_out == pot, CuppedError::InvalidPayout);
 
         if breakdown.fee_lamports > 0 {
-            pay_from_vault(
-                &vault_info,
-                &ctx.accounts.treasury.to_account_info(),
-                breakdown.fee_lamports,
-            )?;
+            pay_from_vault(&vault_info, &treasury_info, breakdown.fee_lamports)?;
         }
 
         // Remaining accounts: payout recipients in ascending seat order for seats with nonzero payout.
@@ -1036,16 +1764,8 @@ pub mod cupped {
             CuppedError::RecipientMismatch
         );
 
-        let vault = &mut ctx.accounts.vault;
-        vault.total_paid_out = vault
-            .total_paid_out
-            .checked_add(pot)
-            .ok_or(CuppedError::MathOverflow)?;
-        vault.settled = true;
-
-        let mut updated = m.clone();
-        updated.status = STATUS_SETTLED;
-        let base_status_updated = write_match_if_owned(&match_info, &updated)?;
+        let base_status_updated =
+            finalize_settlement(&match_info, &mut ctx.accounts.vault, &m, &breakdown, pot)?;
         emit!(MatchSettled {
             match_id: m.match_id,
             winner_seat: m.winner_seat,
@@ -1053,6 +1773,845 @@ pub mod cupped {
             net_lamports: breakdown.net_lamports,
             payouts: breakdown.payouts,
             base_status_updated,
+        });
+        Ok(())
+    }
+
+    // ------------------------------------------------------------------
+    // Phase 3: base-layer setup / delegation
+    // ------------------------------------------------------------------
+
+    /// Create the per-seat Hand PDA on base, pre-funded with rent for its ER-local permission.
+    pub fn init_hand(ctx: Context<InitHand>, seat: u8) -> Result<()> {
+        let match_key = ctx.accounts.match_account.key();
+        let m = &ctx.accounts.match_account;
+        require!(m.status == STATUS_FUNDED, CuppedError::InvalidStatus);
+        require_keys_eq!(
+            ctx.accounts.payer.key(),
+            m.host,
+            CuppedError::Unauthorized
+        );
+        let n = m.player_count as usize;
+        require!(
+            n >= MIN_PLAYERS && n <= MAX_SEATS,
+            CuppedError::InvalidPlayerCount
+        );
+        require!((seat as usize) < n, CuppedError::InvalidHand);
+        let owner = m.players[seat as usize];
+
+        let hand = &mut ctx.accounts.hand;
+        hand.match_key = match_key;
+        hand.owner = owner;
+        hand.seat = seat;
+        hand.round = 0;
+        hand.dice = [0u8; START_DICE_MAX as usize];
+        hand.salt = [0u8; rules::SALT_BYTES];
+        hand.bump = ctx.bumps.hand;
+
+        let permission_rent = ephemeral_rollups_sdk::ephemeral_accounts::rent(
+            EphemeralPermission::size_of(MAX_PERMISSION_MEMBERS) as u32,
+        );
+        system_program::transfer(
+            CpiContext::new(
+                ctx.accounts.system_program.to_account_info(),
+                SystemTransfer {
+                    from: ctx.accounts.payer.to_account_info(),
+                    to: ctx.accounts.hand.to_account_info(),
+                },
+            ),
+            permission_rent,
+        )?;
+
+        emit!(HandInitialized {
+            match_id: m.match_id,
+            seat,
+            owner,
+        });
+        Ok(())
+    }
+
+    /// Delegate a Hand PDA to the pinned TEE validator (idempotent if already delegated).
+    pub fn delegate_hand(ctx: Context<DelegateHand>, seat: u8) -> Result<()> {
+        let match_key = ctx.accounts.match_account.key();
+        let m = &ctx.accounts.match_account;
+        require!(m.status == STATUS_FUNDED, CuppedError::InvalidStatus);
+        require_keys_eq!(
+            ctx.accounts.host.key(),
+            m.host,
+            CuppedError::Unauthorized
+        );
+        require!((seat as usize) < m.player_count as usize, CuppedError::InvalidHand);
+        let hand_info = ctx.accounts.hand.to_account_info();
+        let hand = parse_hand_any_owner(&hand_info)?;
+        verify_hand_binding(&hand, &match_key, seat, &m.players[seat as usize])?;
+        let match_id = m.match_id;
+        let owner = hand.owner;
+
+        if *hand_info.owner != ephemeral_rollups_sdk::id() {
+            ctx.accounts.delegate_hand(
+                &ctx.accounts.host,
+                &[HAND_SEED, match_key.as_ref(), &[seat]],
+                DelegateConfig {
+                    validator: Some(TEE_VALIDATOR),
+                    ..Default::default()
+                },
+            )?;
+        }
+        emit!(HandDelegated {
+            match_id,
+            seat,
+            owner,
+        });
+        Ok(())
+    }
+
+    /// Validate every seat's delegated Hand and move Match Funded -> Delegated (AwaitingRoll).
+    pub fn start_match<'info>(
+        ctx: Context<'_, '_, '_, 'info, StartMatch<'info>>,
+    ) -> Result<()> {
+        let match_key = ctx.accounts.match_account.key();
+        let m = &mut ctx.accounts.match_account;
+        require!(m.status == STATUS_FUNDED, CuppedError::InvalidStatus);
+        require_keys_eq!(
+            ctx.accounts.host.key(),
+            m.host,
+            CuppedError::Unauthorized
+        );
+        let n = m.player_count as usize;
+        require!(
+            n >= MIN_PLAYERS && n <= MAX_SEATS,
+            CuppedError::InvalidPlayerCount
+        );
+        require!(
+            ctx.remaining_accounts.len() == n,
+            CuppedError::InvalidHand
+        );
+        for seat in 0..n {
+            let hand_info = &ctx.remaining_accounts[seat];
+            verify_hand_pda(hand_info, &match_key, seat as u8)?;
+            require!(
+                *hand_info.owner == DELEGATION_PROGRAM_ID,
+                CuppedError::InvalidDelegateState
+            );
+            let hand = parse_hand_any_owner(hand_info)?;
+            verify_hand_binding(&hand, &match_key, seat as u8, &m.players[seat])?;
+            require!(
+                hand.round == 0
+                    && hand.dice == [0u8; START_DICE_MAX as usize]
+                    && hand.salt == [0u8; rules::SALT_BYTES],
+                CuppedError::InvalidDelegateState
+            );
+        }
+        let match_id = m.match_id;
+        let host = m.host;
+        let player_count = m.player_count;
+        let starting_dice = m.starting_dice;
+        initialize_match_for_play(m);
+        emit!(MatchStarted {
+            match_id,
+            host,
+            player_count,
+            starting_dice,
+        });
+        Ok(())
+    }
+
+    /// Delegate the Match PDA to the pinned TEE validator (idempotent if already delegated).
+    pub fn delegate_match(ctx: Context<DelegateMatch>, match_id: u64) -> Result<()> {
+        let match_info = ctx.accounts.match_account.to_account_info();
+        let m = parse_match_unchecked(&match_info)?;
+        verify_match_pda(&match_info, &m)?;
+        require!(m.match_id == match_id, CuppedError::InvalidMatchAccount);
+        require_keys_eq!(
+            ctx.accounts.host.key(),
+            m.host,
+            CuppedError::Unauthorized
+        );
+        require!(
+            m.status == STATUS_DELEGATED,
+            CuppedError::InvalidStatus
+        );
+        if *match_info.owner != ephemeral_rollups_sdk::id() {
+            ctx.accounts.delegate_match_account(
+                &ctx.accounts.host,
+                &[MATCH_SEED, &match_id.to_le_bytes()],
+                DelegateConfig {
+                    validator: Some(TEE_VALIDATOR),
+                    ..Default::default()
+                },
+            )?;
+        }
+        emit!(MatchDelegated {
+            match_id,
+            host: m.host,
+        });
+        Ok(())
+    }
+
+    // ------------------------------------------------------------------
+    // Phase 3: ER game logic (Private ER / TEE)
+    // ------------------------------------------------------------------
+
+    /// Create the ER-local private EphemeralPermission for a Hand, readable only by its owner.
+    pub fn init_hand_permission(ctx: Context<HandPermissionContext>, seat: u8) -> Result<()> {
+        let match_key = ctx.accounts.match_account.key();
+        let m = &ctx.accounts.match_account;
+        verify_match_pda(&ctx.accounts.match_account.to_account_info(), m)?;
+        let owner_key = ctx.accounts.owner.key();
+        let hand = &ctx.accounts.hand;
+        require!(
+            hand.owner == owner_key && m.players[seat as usize] == owner_key,
+            CuppedError::Unauthorized
+        );
+        require!(hand.seat == seat, CuppedError::InvalidHand);
+        let hand_key = ctx.accounts.hand.key();
+        let permission_info = ctx.accounts.permission.to_account_info();
+
+        if *permission_info.owner == PERMISSION_PROGRAM_ID && !permission_info.data_is_empty() {
+            verify_private_hand_permission(&permission_info, &hand_key, &owner_key)?;
+        } else {
+            let seat_bytes = [seat];
+            let signer_seeds: &[&[u8]] = &[
+                HAND_SEED,
+                match_key.as_ref(),
+                &seat_bytes,
+                &[hand.bump],
+            ];
+            CreateEphemeralPermissionCpi {
+                payer: ctx.accounts.hand.to_account_info(),
+                permissioned_account: ctx.accounts.hand.to_account_info(),
+                permission: permission_info,
+                vault: ctx.accounts.ephemeral_vault.to_account_info(),
+                magic_program: ctx.accounts.magic_program.to_account_info(),
+                permission_program: ctx.accounts.permission_program.to_account_info(),
+                args: EphemeralMembersArgs {
+                    is_private: true,
+                    members: vec![Member {
+                        flags: TX_LOGS_FLAG | TX_MESSAGE_FLAG | TX_BALANCES_FLAG,
+                        pubkey: owner_key,
+                    }],
+                },
+            }
+            .invoke_signed(&[signer_seeds])?;
+        }
+        emit!(HandPermissionInitialized {
+            match_id: m.match_id,
+            seat,
+            owner: owner_key,
+        });
+        Ok(())
+    }
+
+    /// Request a VRF roll for the next round from inside the ER. Verifies that every Hand is
+    /// currently protected by an owner-only private permission before requesting randomness.
+    pub fn request_roll<'info>(
+        ctx: Context<'_, '_, '_, 'info, RequestRoll<'info>>,
+    ) -> Result<()> {
+        let match_info = ctx.accounts.match_account.to_account_info();
+        let match_key = match_info.key();
+        let now = Clock::get()?.unix_timestamp;
+        let (match_id, requested_round, nonce) = {
+            let m = &mut ctx.accounts.match_account;
+            verify_match_pda(&match_info, m)?;
+            require!(
+                m.status == STATUS_DELEGATED || m.status == STATUS_AWAITING_ROLL,
+                CuppedError::InvalidStatus
+            );
+            require!(
+                is_participant(m, &ctx.accounts.payer.key()),
+                CuppedError::Unauthorized
+            );
+            if m.vrf_pending {
+                let retry_at = m
+                    .roll_requested_at
+                    .checked_add(VRF_RETRY_SECONDS)
+                    .ok_or(CuppedError::MathOverflow)?;
+                require!(now >= retry_at, CuppedError::VrfPending);
+            }
+            let n = m.player_count as usize;
+            require!(
+                ctx.remaining_accounts.len() == n * 2,
+                CuppedError::InvalidHand
+            );
+
+            for seat in 0..n {
+                let hand_info = &ctx.remaining_accounts[seat];
+                let permission_info = &ctx.remaining_accounts[n + seat];
+                verify_hand_pda(hand_info, &match_key, seat as u8)?;
+                require!(hand_info.is_writable, CuppedError::InvalidHand);
+                let hand = parse_hand(hand_info)?;
+                verify_hand_binding(&hand, &match_key, seat as u8, &m.players[seat])?;
+                verify_permission_pda(permission_info, &hand_info.key())?;
+                verify_private_hand_permission(
+                    permission_info,
+                    &hand_info.key(),
+                    &m.players[seat],
+                )?;
+            }
+
+            let requested_round = m.round.checked_add(1).ok_or(CuppedError::MathOverflow)?;
+            let nonce = m.vrf_nonce.checked_add(1).ok_or(CuppedError::MathOverflow)?;
+            m.vrf_nonce = nonce;
+            m.vrf_pending = true;
+            m.roll_requested_at = now;
+            (m.match_id, requested_round, nonce)
+        };
+
+        let n = ctx.accounts.match_account.player_count as usize;
+        let round_le = requested_round.to_le_bytes();
+        let nonce_le = nonce.to_le_bytes();
+        let caller_seed = rules::sha256v(&[
+            b"cupped-roll-v1",
+            match_key.as_ref(),
+            &round_le,
+            &nonce_le,
+        ]);
+        let mut callback_args = Vec::with_capacity(16);
+        callback_args.extend_from_slice(&round_le);
+        callback_args.extend_from_slice(&nonce_le);
+
+        let mut accounts_metas = Vec::with_capacity(n + 1);
+        accounts_metas.push(SerializableAccountMeta {
+            pubkey: match_key,
+            is_signer: false,
+            is_writable: true,
+        });
+        for seat in 0..n {
+            accounts_metas.push(SerializableAccountMeta {
+                pubkey: ctx.remaining_accounts[seat].key(),
+                is_signer: false,
+                is_writable: true,
+            });
+        }
+
+        let ix = create_request_randomness_ix_const(
+            RequestRandomnessParams {
+                payer: ctx.accounts.payer.key(),
+                oracle_queue: ctx.accounts.oracle_queue.key(),
+                callback_program_id: crate::ID,
+                callback_discriminator: crate::instruction::VrfRollCallback::DISCRIMINATOR.to_vec(),
+                caller_seed,
+                accounts_metas: Some(accounts_metas),
+                callback_args: Some(callback_args),
+            },
+            PROGRAM_IDENTITY,
+        );
+        ctx.accounts
+            .invoke_signed_vrf(&ctx.accounts.payer.to_account_info(), &ix)?;
+        emit!(RollRequested {
+            match_id,
+            round: requested_round,
+            nonce,
+            requested_at: now,
+        });
+        Ok(())
+    }
+
+    /// VRF callback: derive the round's hands from randomness, write private Hands and public
+    /// commitments, and move the Match to InRound. Never logs dice/salt.
+    pub fn vrf_roll_callback<'info>(
+        ctx: Context<'_, '_, '_, 'info, VrfRollCallback<'info>>,
+        randomness: [u8; 32],
+        round: u64,
+        nonce: u64,
+    ) -> Result<()> {
+        let match_info = ctx.accounts.match_account.to_account_info();
+        let match_key = match_info.key();
+        let m = parse_match_strict(&match_info)?;
+        verify_match_pda(&match_info, &m)?;
+        require!(
+            m.vrf_pending && m.vrf_nonce == nonce,
+            CuppedError::NoPendingVrf
+        );
+        require!(
+            m.status == STATUS_DELEGATED || m.status == STATUS_AWAITING_ROLL,
+            CuppedError::InvalidStatus
+        );
+        let expected_round = m
+            .round
+            .checked_add(1)
+            .ok_or(CuppedError::MathOverflow)?;
+        require!(round == expected_round, CuppedError::InvalidVrfCallback);
+        let n = m.player_count as usize;
+        require!(
+            ctx.remaining_accounts.len() == n,
+            CuppedError::InvalidHand
+        );
+        let now = Clock::get()?.unix_timestamp;
+        let (next, commitments, payloads) =
+            build_round_state(&m, &randomness, round, now)?;
+
+        for seat in 0..n {
+            let hand_info = &ctx.remaining_accounts[seat];
+            verify_hand_pda(hand_info, &match_key, seat as u8)?;
+            let mut hand = parse_hand(hand_info)?;
+            verify_hand_binding(&hand, &match_key, seat as u8, &m.players[seat])?;
+            hand.round = payloads[seat].round;
+            hand.dice = payloads[seat].dice;
+            hand.salt = payloads[seat].salt;
+            write_hand(hand_info, &hand)?;
+        }
+
+        let mut updated = m.clone();
+        apply_rules_state(&mut updated, &next);
+        updated.commitments = commitments;
+        updated.vrf_pending = false;
+        updated.roll_requested_at = 0;
+        write_match_required(&match_info, &updated)?;
+        emit!(RollFulfilled {
+            match_id: updated.match_id,
+            round,
+            nonce,
+        });
+        Ok(())
+    }
+
+    pub fn place_bid(ctx: Context<PlayerMatch>, quantity: u8, face: u8) -> Result<()> {
+        let match_info = ctx.accounts.match_account.to_account_info();
+        let m = &mut ctx.accounts.match_account;
+        verify_match_pda(&match_info, m)?;
+        let player_key = ctx.accounts.player.key();
+        let seat = seat_of_player(m, &player_key)
+            .ok_or_else(|| error!(CuppedError::RulesInvalidSeat))?;
+        let state = match_to_rules_state(m)?;
+        let now = Clock::get()?.unix_timestamp;
+        let next = rules_call(rules::apply_bid(
+            &state,
+            seat as i64,
+            rules::Bid { quantity, face },
+            now,
+        ))?;
+        apply_rules_state(m, &next);
+        emit!(BidPlaced {
+            match_id: m.match_id,
+            round: m.round,
+            seat,
+            quantity,
+            face,
+            next_turn_seat: m.turn_seat,
+            turn_deadline: m.turn_deadline,
+        });
+        Ok(())
+    }
+
+    /// Challenge the standing bid: verify every Hand against its round commitment, resolve via
+    /// the shared rules, publish the reveal in the public Match log and event, clear commitments.
+    pub fn challenge<'info>(
+        ctx: Context<'_, '_, '_, 'info, PlayerMatch<'info>>,
+    ) -> Result<()> {
+        let match_info = ctx.accounts.match_account.to_account_info();
+        let match_key = match_info.key();
+        let player_key = ctx.accounts.player.key();
+        let m = &mut ctx.accounts.match_account;
+        verify_match_pda(&match_info, m)?;
+        let seat = seat_of_player(m, &player_key)
+            .ok_or_else(|| error!(CuppedError::RulesInvalidSeat))?;
+        let n = m.player_count as usize;
+        require!(
+            ctx.remaining_accounts.len() == n,
+            CuppedError::InvalidHand
+        );
+
+        let mut revealed_hands: [Vec<u8>; MAX_SEATS] = core::array::from_fn(|_| Vec::new());
+        let mut revealed_dice = [[0u8; START_DICE_MAX as usize]; MAX_SEATS];
+        let mut revealed_counts = [0u8; MAX_SEATS];
+        for s in 0..n {
+            let hand_info = &ctx.remaining_accounts[s];
+            verify_hand_pda(hand_info, &match_key, s as u8)?;
+            let hand = parse_hand(hand_info)?;
+            verify_hand_binding(&hand, &match_key, s as u8, &m.players[s])?;
+            if m.active[s] {
+                let dice_count = m.dice_count[s] as usize;
+                require!(
+                    dice_count >= 1 && dice_count <= START_DICE_MAX as usize,
+                    CuppedError::InvalidHand
+                );
+                require!(hand.round == m.round, CuppedError::InvalidHand);
+                for i in 0..START_DICE_MAX as usize {
+                    if i < dice_count {
+                        require!(
+                            hand.dice[i] >= 1 && hand.dice[i] <= 6,
+                            CuppedError::InvalidHand
+                        );
+                    } else {
+                        require!(hand.dice[i] == 0, CuppedError::InvalidHand);
+                    }
+                }
+                let computed = rules_call(rules::compute_hand_commitment(
+                    &hand.dice[..dice_count],
+                    m.round,
+                    s as u8,
+                    &hand.salt,
+                ))?;
+                require!(
+                    computed == m.commitments[s],
+                    CuppedError::InvalidHand
+                );
+                revealed_hands[s] = hand.dice[..dice_count].to_vec();
+                revealed_dice[s] = hand.dice;
+                for i in 0..dice_count {
+                    let face = hand.dice[i] as usize;
+                    revealed_counts[face - 1] = revealed_counts[face - 1]
+                        .checked_add(1)
+                        .ok_or(CuppedError::MathOverflow)?;
+                }
+            } else {
+                require!(
+                    hand.round == 0
+                        && hand.dice == [0u8; START_DICE_MAX as usize]
+                        && hand.salt == [0u8; rules::SALT_BYTES],
+                    CuppedError::InvalidHand
+                );
+            }
+        }
+
+        let state = match_to_rules_state(m)?;
+        let now = Clock::get()?.unix_timestamp;
+        let (next, resolution) = rules_call(rules::apply_challenge(
+            &state,
+            seat as i64,
+            &revealed_hands,
+            now,
+        ))?;
+        let round_before = m.round;
+        let bidder_seat = state.bid_seat.unwrap_or(SEAT_NONE);
+        apply_rules_state(m, &next);
+        m.last_reveal_round = round_before;
+        m.last_bid_qty = resolution.standing_bid.quantity;
+        m.last_bid_face = resolution.standing_bid.face;
+        m.last_actual_count = resolution.actual_count;
+        m.last_bidder_wins = resolution.bidder_wins;
+        m.last_loser_seat = resolution.loser_seat;
+        m.revealed_dice = revealed_dice;
+        m.revealed_counts = revealed_counts;
+        m.commitments = [[0u8; 32]; MAX_SEATS];
+        m.vrf_pending = false;
+        m.roll_requested_at = 0;
+
+        emit!(ChallengeResolved {
+            match_id: m.match_id,
+            round: round_before,
+            challenger_seat: seat,
+            bidder_seat,
+            bid_qty: resolution.standing_bid.quantity,
+            bid_face: resolution.standing_bid.face,
+            actual_count: resolution.actual_count,
+            bidder_wins: resolution.bidder_wins,
+            loser_seat: resolution.loser_seat,
+            loser_dice_remaining: resolution.loser_dice_remaining,
+            eliminated: resolution.eliminated,
+            match_finished: resolution.match_finished,
+            winner_seat: resolution.match_winner_seat.unwrap_or(SEAT_NONE),
+            revealed_dice,
+            revealed_counts,
+        });
+        Ok(())
+    }
+
+    /// Claim a turn timeout after the turn deadline; permissionless.
+    pub fn claim_timeout(ctx: Context<ClaimTimeout>) -> Result<()> {
+        let match_info = ctx.accounts.match_account.to_account_info();
+        let m = &mut ctx.accounts.match_account;
+        verify_match_pda(&match_info, m)?;
+        let state = match_to_rules_state(m)?;
+        let now = Clock::get()?.unix_timestamp;
+        let (next, event) = rules_call(rules::apply_timeout(&state, now))?;
+        let round_before = m.round;
+        apply_rules_state(m, &next);
+        m.commitments = [[0u8; 32]; MAX_SEATS];
+        m.vrf_pending = false;
+        m.roll_requested_at = 0;
+        emit!(TimeoutClaimed {
+            match_id: m.match_id,
+            round: round_before,
+            stalled_seat: event.stalled_seat,
+            timeout_streak: event.timeout_streak,
+            forfeited: event.forfeited,
+            dice_remaining: event.dice_remaining,
+            eliminated: event.eliminated,
+            match_finished: event.match_finished,
+            winner_seat: event.match_winner_seat.unwrap_or(SEAT_NONE),
+            next_round: event.next_round.unwrap_or(0),
+        });
+        Ok(())
+    }
+
+    /// A seated player leaves/forfeits.
+    pub fn leave_match(ctx: Context<PlayerMatch>) -> Result<()> {
+        let match_info = ctx.accounts.match_account.to_account_info();
+        let m = &mut ctx.accounts.match_account;
+        verify_match_pda(&match_info, m)?;
+        let player_key = ctx.accounts.player.key();
+        let seat = seat_of_player(m, &player_key)
+            .ok_or_else(|| error!(CuppedError::RulesInvalidSeat))?;
+        let state = match_to_rules_state(m)?;
+        let (next, event) = rules_call(rules::apply_leave(&state, seat as i64))?;
+        apply_rules_state(m, &next);
+        m.commitments = [[0u8; 32]; MAX_SEATS];
+        m.vrf_pending = false;
+        m.roll_requested_at = 0;
+        emit!(PlayerLeft {
+            match_id: m.match_id,
+            seat: event.left_seat,
+            match_finished: event.match_finished,
+            winner_seat: event.match_winner_seat.unwrap_or(SEAT_NONE),
+        });
+        Ok(())
+    }
+
+    /// Scrub a Finished match's Hand inside the ER: zero dice/salt/round and close the ER-local
+    /// permission. Must be called for every seat before `finish_match`.
+    pub fn scrub_hand(ctx: Context<ScrubHand>, seat: u8) -> Result<()> {
+        let match_key = ctx.accounts.match_account.key();
+        let m = &ctx.accounts.match_account;
+        verify_match_pda(&ctx.accounts.match_account.to_account_info(), m)?;
+        require!(m.status == STATUS_FINISHED, CuppedError::InvalidStatus);
+        require!(
+            (seat as usize) < m.player_count as usize,
+            CuppedError::InvalidHand
+        );
+        let match_id = m.match_id;
+        let expected_owner = m.players[seat as usize];
+        let hand = &mut ctx.accounts.hand;
+        verify_hand_binding(hand, &match_key, seat, &expected_owner)?;
+        hand.round = 0;
+        hand.dice = [0u8; START_DICE_MAX as usize];
+        hand.salt = [0u8; rules::SALT_BYTES];
+
+        let permission_info = ctx.accounts.permission.to_account_info();
+        let permission_open = !permission_is_closed(&permission_info);
+        if permission_open {
+            let seat_bytes = [seat];
+            let signer_seeds: &[&[u8]] = &[
+                HAND_SEED,
+                match_key.as_ref(),
+                &seat_bytes,
+                &[hand.bump],
+            ];
+            CloseEphemeralPermissionCpi {
+                payer: ctx.accounts.hand.to_account_info(),
+                permissioned_account: ctx.accounts.hand.to_account_info(),
+                permission: permission_info.clone(),
+                vault: ctx.accounts.ephemeral_vault.to_account_info(),
+                magic_program: ctx.accounts.magic_program.to_account_info(),
+                permission_program: ctx.accounts.permission_program.to_account_info(),
+                authority: ctx.accounts.hand.to_account_info(),
+                authority_is_signer: false,
+            }
+            .invoke_signed(&[signer_seeds])?;
+        }
+        emit!(HandScrubbed {
+            match_id,
+            seat,
+            permission_closed: permission_open || permission_is_closed(&permission_info),
+        });
+        Ok(())
+    }
+
+    /// Terminal single commit-and-undelegate of the Finished Match and all scrubbed Hands,
+    /// with the post-commit `settle_match_action` Magic Action attached.
+    pub fn finish_match<'info>(
+        ctx: Context<'_, '_, '_, 'info, FinishMatch<'info>>,
+    ) -> Result<()> {
+        let match_key = ctx.accounts.match_account.key();
+        let payer_key = ctx.accounts.payer.key();
+        let m = &ctx.accounts.match_account;
+        verify_match_pda(&ctx.accounts.match_account.to_account_info(), m)?;
+        require!(m.status == STATUS_FINISHED, CuppedError::InvalidStatus);
+        require!(is_participant(m, &payer_key), CuppedError::Unauthorized);
+        let n = m.player_count as usize;
+        require!(
+            ctx.remaining_accounts.len() == n * 3,
+            CuppedError::InvalidHand
+        );
+        for seat in 0..n {
+            let hand_info = &ctx.remaining_accounts[seat];
+            let permission_info = &ctx.remaining_accounts[n + seat];
+            let wallet_info = &ctx.remaining_accounts[2 * n + seat];
+            verify_hand_pda(hand_info, &match_key, seat as u8)?;
+            let hand = parse_hand(hand_info)?;
+            verify_hand_binding(&hand, &match_key, seat as u8, &m.players[seat])?;
+            require!(
+                hand.round == 0
+                    && hand.dice == [0u8; START_DICE_MAX as usize]
+                    && hand.salt == [0u8; rules::SALT_BYTES],
+                CuppedError::HandNotScrubbed
+            );
+            verify_permission_pda(permission_info, &hand_info.key())?;
+            require!(
+                permission_is_closed(permission_info),
+                CuppedError::PermissionNotClosed
+            );
+            require_keys_eq!(
+                wallet_info.key(),
+                m.players[seat],
+                CuppedError::RecipientMismatch
+            );
+        }
+
+        let config_key = ctx.accounts.config.key();
+        let vault_key = Pubkey::find_program_address(
+            &[VAULT_SEED, match_key.as_ref()],
+            &crate::ID,
+        )
+        .0;
+        let treasury_key = ctx.accounts.config.treasury;
+        let instruction_data =
+            anchor_lang::InstructionData::data(&crate::instruction::SettleMatchAction {});
+        let mut action_accounts = Vec::with_capacity(4 + MAX_SEATS);
+        action_accounts.push(ShortAccountMeta {
+            pubkey: config_key.to_bytes().into(),
+            is_writable: false,
+        });
+        action_accounts.push(ShortAccountMeta {
+            pubkey: match_key.to_bytes().into(),
+            is_writable: true,
+        });
+        action_accounts.push(ShortAccountMeta {
+            pubkey: vault_key.to_bytes().into(),
+            is_writable: true,
+        });
+        action_accounts.push(ShortAccountMeta {
+            pubkey: treasury_key.to_bytes().into(),
+            is_writable: true,
+        });
+        for seat in 0..MAX_SEATS {
+            let (pubkey, is_writable) = if seat < n {
+                (m.players[seat], true)
+            } else {
+                (config_key, false)
+            };
+            action_accounts.push(ShortAccountMeta {
+                pubkey: pubkey.to_bytes().into(),
+                is_writable,
+            });
+        }
+        let action = CallHandler {
+            destination_program: crate::ID,
+            accounts: action_accounts,
+            args: ActionArgs::new(instruction_data),
+            escrow_authority: ctx.accounts.payer.to_account_info(),
+            compute_units: 400_000,
+        };
+
+        let mut infos: Vec<AccountInfo> = Vec::with_capacity(n + 1);
+        infos.push(ctx.accounts.match_account.to_account_info());
+        for seat in 0..n {
+            infos.push(ctx.remaining_accounts[seat].clone());
+        }
+        MagicIntentBundleBuilder::new(
+            ctx.accounts.payer.to_account_info(),
+            ctx.accounts.magic_context.to_account_info(),
+            ctx.accounts.magic_program.to_account_info(),
+        )
+        .commit_and_undelegate(&infos)
+        .add_post_commit_actions([action])
+        .build_and_invoke()?;
+
+        emit!(MatchFinishSubmitted {
+            match_id: m.match_id,
+            winner_seat: m.winner_seat,
+            player_count: m.player_count,
+            hand_count: n as u8,
+        });
+        Ok(())
+    }
+
+    /// Base-layer post-commit Magic Action handler: pays out the committed Finished Match once.
+    pub fn settle_match_action(ctx: Context<SettleMatchAction>) -> Result<()> {
+        let config_info = ctx.accounts.config.to_account_info();
+        let match_info = ctx.accounts.match_account.to_account_info();
+        let vault_info = ctx.accounts.vault.to_account_info();
+        let treasury_info = ctx.accounts.treasury.to_account_info();
+        let (m, breakdown) = validate_settlement(
+            &ctx.accounts.config,
+            &config_info,
+            &match_info,
+            &vault_info,
+            &ctx.accounts.vault,
+            &treasury_info,
+        )?;
+        let pot = ctx.accounts.vault.total_deposited;
+        if breakdown.fee_lamports > 0 {
+            pay_from_vault(&vault_info, &treasury_info, breakdown.fee_lamports)?;
+        }
+        let payout_infos = [
+            ctx.accounts.payout_0.to_account_info(),
+            ctx.accounts.payout_1.to_account_info(),
+            ctx.accounts.payout_2.to_account_info(),
+            ctx.accounts.payout_3.to_account_info(),
+            ctx.accounts.payout_4.to_account_info(),
+            ctx.accounts.payout_5.to_account_info(),
+        ];
+        for seat in 0..MAX_SEATS {
+            let amount = breakdown.payouts[seat];
+            if amount == 0 {
+                continue;
+            }
+            require_keys_eq!(
+                payout_infos[seat].key(),
+                m.players[seat],
+                CuppedError::RecipientMismatch
+            );
+            pay_from_vault(&vault_info, &payout_infos[seat], amount)?;
+        }
+        let base_status_updated =
+            finalize_settlement(&match_info, &mut ctx.accounts.vault, &m, &breakdown, pot)?;
+        emit!(MatchSettled {
+            match_id: m.match_id,
+            winner_seat: m.winner_seat,
+            fee_lamports: breakdown.fee_lamports,
+            net_lamports: breakdown.net_lamports,
+            payouts: breakdown.payouts,
+            base_status_updated,
+        });
+        Ok(())
+    }
+
+    /// Test-only fixture: derive a round from provided randomness without VRF/permissions.
+    /// Compiled only with `--features test-harness`; never part of the production SBF build.
+    #[cfg(feature = "test-harness")]
+    pub fn test_set_round<'info>(
+        ctx: Context<'_, '_, '_, 'info, TestSetRound<'info>>,
+        randomness: [u8; 32],
+    ) -> Result<()> {
+        let match_info = ctx.accounts.match_account.to_account_info();
+        let match_key = match_info.key();
+        let m = &mut ctx.accounts.match_account;
+        verify_match_pda(&match_info, m)?;
+        if m.status == STATUS_FUNDED {
+            initialize_match_for_play(m);
+        }
+        require!(
+            m.status == STATUS_DELEGATED || m.status == STATUS_AWAITING_ROLL,
+            CuppedError::InvalidStatus
+        );
+        let n = m.player_count as usize;
+        require!(
+            ctx.remaining_accounts.len() == n,
+            CuppedError::InvalidHand
+        );
+        let round = m.round.checked_add(1).ok_or(CuppedError::MathOverflow)?;
+        let now = Clock::get()?.unix_timestamp;
+        let (next, commitments, payloads) = build_round_state(m, &randomness, round, now)?;
+        for seat in 0..n {
+            let hand_info = &ctx.remaining_accounts[seat];
+            verify_hand_pda(hand_info, &match_key, seat as u8)?;
+            let mut hand = parse_hand(hand_info)?;
+            verify_hand_binding(&hand, &match_key, seat as u8, &m.players[seat])?;
+            hand.round = payloads[seat].round;
+            hand.dice = payloads[seat].dice;
+            hand.salt = payloads[seat].salt;
+            write_hand(hand_info, &hand)?;
+        }
+        apply_rules_state(m, &next);
+        m.commitments = commitments;
+        m.vrf_pending = false;
+        m.roll_requested_at = 0;
+        emit!(RollFulfilled {
+            match_id: m.match_id,
+            round,
+            nonce: m.vrf_nonce,
         });
         Ok(())
     }
@@ -1198,6 +2757,228 @@ pub struct SettleMatch<'info> {
 }
 
 // ---------------------------------------------------------------------------
+// Phase 3 contexts (base setup/delegation, ER game logic, terminal commit)
+// ---------------------------------------------------------------------------
+
+#[derive(Accounts)]
+#[instruction(seat: u8)]
+pub struct InitHand<'info> {
+    #[account(mut)]
+    pub payer: Signer<'info>,
+    pub match_account: Account<'info, Match>,
+    #[account(
+        init,
+        payer = payer,
+        space = 8 + Hand::SIZE,
+        seeds = [HAND_SEED, match_account.key().as_ref(), &[seat]],
+        bump
+    )]
+    pub hand: Account<'info, Hand>,
+    pub system_program: Program<'info, System>,
+}
+
+#[delegate]
+#[derive(Accounts)]
+#[instruction(seat: u8)]
+pub struct DelegateHand<'info> {
+    #[account(mut)]
+    pub host: Signer<'info>,
+    pub match_account: Account<'info, Match>,
+    /// CHECK: Hand PDA to delegate to the TEE validator.
+    #[account(
+        mut,
+        del,
+        seeds = [HAND_SEED, match_account.key().as_ref(), &[seat]],
+        bump
+    )]
+    pub hand: UncheckedAccount<'info>,
+}
+
+#[derive(Accounts)]
+pub struct StartMatch<'info> {
+    pub host: Signer<'info>,
+    #[account(mut)]
+    pub match_account: Account<'info, Match>,
+}
+
+#[delegate]
+#[derive(Accounts)]
+#[instruction(match_id: u64)]
+pub struct DelegateMatch<'info> {
+    #[account(mut)]
+    pub host: Signer<'info>,
+    /// CHECK: Match PDA to delegate to the TEE validator.
+    #[account(
+        mut,
+        del,
+        seeds = [MATCH_SEED, match_id.to_le_bytes().as_ref()],
+        bump
+    )]
+    pub match_account: UncheckedAccount<'info>,
+}
+
+#[derive(Accounts)]
+#[instruction(seat: u8)]
+pub struct HandPermissionContext<'info> {
+    #[account(mut)]
+    pub owner: Signer<'info>,
+    pub match_account: Account<'info, Match>,
+    #[account(
+        mut,
+        seeds = [HAND_SEED, match_account.key().as_ref(), &[seat]],
+        bump = hand.bump,
+        constraint = hand.owner == owner.key() @ CuppedError::Unauthorized
+    )]
+    pub hand: Account<'info, Hand>,
+    /// CHECK: ER-local ephemeral permission PDA, derived under the Permission Program.
+    #[account(
+        mut,
+        seeds = [PERMISSION_SEED, hand.key().as_ref()],
+        bump,
+        seeds::program = PERMISSION_PROGRAM_ID
+    )]
+    pub permission: UncheckedAccount<'info>,
+    /// CHECK: Permission Program.
+    #[account(address = PERMISSION_PROGRAM_ID)]
+    pub permission_program: UncheckedAccount<'info>,
+    /// CHECK: ephemeral vault that collects permission rent.
+    #[account(mut, address = EPHEMERAL_VAULT_ID)]
+    pub ephemeral_vault: UncheckedAccount<'info>,
+    /// CHECK: Magic Program.
+    #[account(address = MAGIC_PROGRAM_ID)]
+    pub magic_program: UncheckedAccount<'info>,
+}
+
+#[vrf]
+#[derive(Accounts)]
+pub struct RequestRoll<'info> {
+    #[account(mut)]
+    pub payer: Signer<'info>,
+    #[account(mut)]
+    pub match_account: Account<'info, Match>,
+    /// CHECK: delegated ephemeral oracle queue.
+    #[account(mut, address = vrf::consts::DEFAULT_EPHEMERAL_QUEUE)]
+    pub oracle_queue: UncheckedAccount<'info>,
+}
+
+#[vrf_callback]
+#[derive(Accounts)]
+pub struct VrfRollCallback<'info> {
+    /// CHECK: Match PDA on the ER; owner and fields validated in the handler.
+    #[account(mut)]
+    pub match_account: UncheckedAccount<'info>,
+}
+
+#[derive(Accounts)]
+pub struct PlayerMatch<'info> {
+    #[account(mut)]
+    pub player: Signer<'info>,
+    #[account(mut)]
+    pub match_account: Account<'info, Match>,
+}
+
+#[derive(Accounts)]
+pub struct ClaimTimeout<'info> {
+    #[account(mut)]
+    pub caller: Signer<'info>,
+    #[account(mut)]
+    pub match_account: Account<'info, Match>,
+}
+
+#[derive(Accounts)]
+#[instruction(seat: u8)]
+pub struct ScrubHand<'info> {
+    #[account(mut)]
+    pub payer: Signer<'info>,
+    pub match_account: Account<'info, Match>,
+    #[account(
+        mut,
+        seeds = [HAND_SEED, match_account.key().as_ref(), &[seat]],
+        bump = hand.bump
+    )]
+    pub hand: Account<'info, Hand>,
+    /// CHECK: ER-local ephemeral permission PDA; may already be closed/absent.
+    #[account(
+        mut,
+        seeds = [PERMISSION_SEED, hand.key().as_ref()],
+        bump,
+        seeds::program = PERMISSION_PROGRAM_ID
+    )]
+    pub permission: UncheckedAccount<'info>,
+    /// CHECK: Permission Program.
+    #[account(address = PERMISSION_PROGRAM_ID)]
+    pub permission_program: UncheckedAccount<'info>,
+    /// CHECK: ephemeral vault.
+    #[account(mut, address = EPHEMERAL_VAULT_ID)]
+    pub ephemeral_vault: UncheckedAccount<'info>,
+    /// CHECK: Magic Program.
+    #[account(address = MAGIC_PROGRAM_ID)]
+    pub magic_program: UncheckedAccount<'info>,
+}
+
+#[commit]
+#[derive(Accounts)]
+pub struct FinishMatch<'info> {
+    #[account(mut)]
+    pub payer: Signer<'info>,
+    #[account(mut)]
+    pub match_account: Account<'info, Match>,
+    #[account(seeds = [CONFIG_SEED], bump = config.bump)]
+    pub config: Account<'info, Config>,
+}
+
+#[action]
+#[derive(Accounts)]
+pub struct SettleMatchAction<'info> {
+    #[account(seeds = [CONFIG_SEED], bump = config.bump)]
+    pub config: Account<'info, Config>,
+    /// CHECK: Match PDA on base; owner may be this program or the Delegation Program.
+    #[account(mut)]
+    pub match_account: UncheckedAccount<'info>,
+    #[account(mut)]
+    pub vault: Account<'info, Vault>,
+    /// CHECK: pinned to config.treasury; receives the protocol fee.
+    #[account(mut)]
+    pub treasury: UncheckedAccount<'info>,
+    /// CHECK: payout recipient for seat 0; validated in handler if nonzero.
+    pub payout_0: UncheckedAccount<'info>,
+    /// CHECK: payout recipient for seat 1; validated in handler if nonzero.
+    pub payout_1: UncheckedAccount<'info>,
+    /// CHECK: payout recipient for seat 2; validated in handler if nonzero.
+    pub payout_2: UncheckedAccount<'info>,
+    /// CHECK: payout recipient for seat 3; validated in handler if nonzero.
+    pub payout_3: UncheckedAccount<'info>,
+    /// CHECK: payout recipient for seat 4; validated in handler if nonzero.
+    pub payout_4: UncheckedAccount<'info>,
+    /// CHECK: payout recipient for seat 5; validated in handler if nonzero.
+    pub payout_5: UncheckedAccount<'info>,
+    /// CHECK: program that scheduled this action.
+    #[account(address = crate::ID)]
+    pub source_program: UncheckedAccount<'info>,
+    /// CHECK: escrow authority the action was scheduled with.
+    pub escrow_auth: UncheckedAccount<'info>,
+    /// CHECK: only the Delegation Program can sign for this PDA.
+    #[account(
+        signer @ CuppedError::Unauthorized,
+        address = ephemeral_rollups_sdk::pda::ephemeral_balance_pda_from_payer(
+            &escrow_auth.key(),
+            ACTION_ESCROW_INDEX,
+        ) @ CuppedError::Unauthorized,
+    )]
+    pub escrow: UncheckedAccount<'info>,
+}
+
+#[cfg(feature = "test-harness")]
+#[derive(Accounts)]
+pub struct TestSetRound<'info> {
+    pub admin: Signer<'info>,
+    #[account(seeds = [CONFIG_SEED], bump = config.bump, has_one = admin)]
+    pub config: Account<'info, Config>,
+    #[account(mut)]
+    pub match_account: Account<'info, Match>,
+}
+
+// ---------------------------------------------------------------------------
 // Host unit tests (payout/fee invariants and failure cases)
 // ---------------------------------------------------------------------------
 
@@ -1244,12 +3025,36 @@ mod tests {
             bids_in_round: 0,
             commitments: [[0u8; 32]; MAX_SEATS],
             vrf_pending: false,
+            last_reveal_round: 0,
+            last_bid_qty: 0,
+            last_bid_face: 0,
+            last_actual_count: 0,
+            last_bidder_wins: false,
+            last_loser_seat: SEAT_NONE,
+            revealed_dice: [[0u8; START_DICE_MAX as usize]; MAX_SEATS],
+            revealed_counts: [0u8; MAX_SEATS],
+            roll_requested_at: 0,
+            vrf_nonce: 0,
+            bump: 0,
         };
         for (i, seat) in ranking.iter().enumerate() {
             m.final_ranking[i] = *seat;
         }
         m.ranking_len = ranking.len() as u8;
         m.winner_seat = ranking[0];
+        m
+    }
+
+    fn playable_match(player_count: u8) -> Match {
+        let mut m = finished_match(player_count, PAYOUT_WINNER_TAKES_ALL, 250, &[0, 1]);
+        m.ranking_len = 0;
+        m.final_ranking = [0u8; MAX_SEATS];
+        m.winner_seat = SEAT_NONE;
+        m.status = STATUS_DELEGATED;
+        initialize_match_for_play(&mut m);
+        for seat in 0..player_count as usize {
+            m.players[seat] = Pubkey::new_unique();
+        }
         m
     }
 
@@ -1375,7 +3180,8 @@ mod tests {
     fn account_sizes_are_serialized_borsh_sizes() {
         // Matches the fixed layout used by Anchor init space checks.
         assert_eq!(Config::SIZE, 109);
-        assert_eq!(Match::SIZE, 527);
+        assert_eq!(Match::SIZE, 593);
+        assert_eq!(Hand::SIZE, 95);
         assert_eq!(Vault::SIZE, 267);
 
         use anchor_lang::Discriminator;
@@ -1414,5 +3220,250 @@ mod tests {
         };
         let vault_bytes = vault.try_to_vec().unwrap();
         assert_eq!(vault_bytes.len(), Vault::SIZE);
+
+        let hand = Hand {
+            match_key: Pubkey::new_unique(),
+            owner: Pubkey::new_unique(),
+            seat: 2,
+            round: 7,
+            dice: [1, 6, 3, 4, 5],
+            salt: [9u8; rules::SALT_BYTES],
+            bump: 253,
+        };
+        let hand_bytes = hand.try_to_vec().unwrap();
+        assert_eq!(hand_bytes.len(), Hand::SIZE);
+        // On-chain allocated size is 8-byte discriminator + borsh body.
+        assert_eq!(Hand::DISCRIMINATOR.len() + Hand::SIZE, 103);
+    }
+
+    #[test]
+    fn build_round_state_is_deterministic_and_hides_inactive_seats() {
+        let mut m = playable_match(3);
+        m.active[2] = false;
+        m.dice_count[2] = 0;
+        let randomness = [7u8; 32];
+        let (next, commitments, payloads) =
+            build_round_state(&m, &randomness, 1, 1_000).unwrap();
+        assert_eq!(next.round, 1);
+        assert_eq!(next.phase, rules::Phase::InRound);
+        assert_eq!(next.turn_seat, 0);
+        assert_eq!(next.turn_deadline, 1_000 + m.turn_seconds);
+
+        for seat in 0..3usize {
+            if seat < 2 {
+                let derived = rules::hand_from_randomness(
+                    &randomness,
+                    1,
+                    seat as u8,
+                    next.dice_count[seat],
+                )
+                .unwrap();
+                assert_eq!(commitments[seat], derived.commitment);
+                assert_eq!(payloads[seat].salt, derived.salt);
+                assert_eq!(payloads[seat].round, 1);
+                for (i, d) in derived.dice.iter().enumerate() {
+                    assert_eq!(payloads[seat].dice[i], *d);
+                    assert!(*d >= 1 && *d <= 6);
+                }
+                for i in derived.dice.len()..START_DICE_MAX as usize {
+                    assert_eq!(payloads[seat].dice[i], 0);
+                }
+            } else {
+                assert_eq!(commitments[seat], [0u8; 32]);
+                assert_eq!(payloads[seat].dice, [0u8; START_DICE_MAX as usize]);
+                assert_eq!(payloads[seat].salt, [0u8; rules::SALT_BYTES]);
+                assert_eq!(payloads[seat].round, 0);
+            }
+        }
+
+        // Same randomness + state gives the same commitments and hands.
+        let (_, commitments2, payloads2) =
+            build_round_state(&m, &randomness, 1, 1_000).unwrap();
+        assert_eq!(commitments, commitments2);
+        assert_eq!(payloads, payloads2);
+        // Different randomness changes them.
+        let (_, commitments3, _) =
+            build_round_state(&m, &[8u8; 32], 1, 1_000).unwrap();
+        assert_ne!(commitments, commitments3);
+    }
+
+    #[test]
+    fn build_round_state_rejects_wrong_expected_round_and_phase() {
+        let m = playable_match(2);
+        assert!(build_round_state(&m, &[1u8; 32], 2, 1_000).is_err());
+        let mut in_round = m.clone();
+        in_round.status = STATUS_IN_ROUND;
+        assert!(build_round_state(&in_round, &[1u8; 32], 1, 1_000).is_err());
+        let mut finished = m.clone();
+        finished.status = STATUS_FINISHED;
+        assert!(build_round_state(&finished, &[1u8; 32], 1, 1_000).is_err());
+    }
+
+    #[test]
+    fn rules_state_roundtrip_maps_all_fields() {
+        let mut m = playable_match(4);
+        m.status = STATUS_AWAITING_ROLL;
+        let s = match_to_rules_state(&m).unwrap();
+        assert_eq!(s.phase, rules::Phase::AwaitingRoll);
+        assert_eq!(s.seat_count, 4);
+        assert_eq!(s.round, 0);
+        let mut back = m.clone();
+        apply_rules_state(&mut back, &s);
+        assert_eq!(back.status, STATUS_AWAITING_ROLL);
+        assert_eq!(back.active, m.active);
+        assert_eq!(back.dice_count, m.dice_count);
+        assert_eq!(back.round, 0);
+    }
+
+    fn permission_bytes(
+        permissioned_account: &Pubkey,
+        private: bool,
+        members: &[(u8, Pubkey)],
+    ) -> Vec<u8> {
+        let mut bytes = Vec::new();
+        bytes.push(1);
+        bytes.push(254);
+        bytes.extend_from_slice(permissioned_account.as_ref());
+        bytes.push(if private { 1 } else { 0 });
+        for (flags, pubkey) in members {
+            bytes.push(*flags);
+            bytes.extend_from_slice(pubkey.as_ref());
+        }
+        bytes
+    }
+
+    #[test]
+    fn private_hand_permission_bytes_accepts_owner_layout() {
+        let hand = Pubkey::new_unique();
+        let owner = Pubkey::new_unique();
+        let required = TX_LOGS_FLAG | TX_MESSAGE_FLAG | TX_BALANCES_FLAG;
+
+        // Observed TEE layout from Phase 0 Spike C: implicit zero-flag default member
+        // (the owning program) plus the owner with read flags.
+        let two_members = permission_bytes(
+            &hand,
+            true,
+            &[(0, crate::ID), (required, owner)],
+        );
+        assert_eq!(two_members.len(), EphemeralPermission::size_of(1));
+        assert!(verify_private_hand_permission_bytes(&two_members, &hand, &owner).is_ok());
+
+        // Owner-only member layout is also a valid private permission.
+        let one_member = permission_bytes(&hand, true, &[(required, owner)]);
+        assert!(verify_private_hand_permission_bytes(&one_member, &hand, &owner).is_ok());
+    }
+
+    #[test]
+    fn private_hand_permission_bytes_rejects_invalid_layouts() {
+        let hand = Pubkey::new_unique();
+        let owner = Pubkey::new_unique();
+        let other = Pubkey::new_unique();
+        let required = TX_LOGS_FLAG | TX_MESSAGE_FLAG | TX_BALANCES_FLAG;
+
+        // Public permission or permission on another account.
+        let public = permission_bytes(&hand, false, &[]);
+        assert!(verify_private_hand_permission_bytes(&public, &hand, &owner).is_err());
+        let wrong_hand = permission_bytes(&hand, true, &[(required, owner)]);
+        assert!(verify_private_hand_permission_bytes(&wrong_hand, &other, &owner).is_err());
+
+        // Missing owner or wrong owner key.
+        let only_other = permission_bytes(&hand, true, &[(0, other)]);
+        assert!(verify_private_hand_permission_bytes(&only_other, &hand, &owner).is_err());
+
+        // Owner lacking any required read flag.
+        for flags in [
+            0u8,
+            TX_LOGS_FLAG,
+            TX_MESSAGE_FLAG,
+            TX_BALANCES_FLAG,
+            TX_LOGS_FLAG | TX_MESSAGE_FLAG,
+            TX_LOGS_FLAG | TX_BALANCES_FLAG,
+            TX_MESSAGE_FLAG | TX_BALANCES_FLAG,
+        ] {
+            let bytes = permission_bytes(&hand, true, &[(flags, owner)]);
+            assert!(
+                verify_private_hand_permission_bytes(&bytes, &hand, &owner).is_err(),
+                "flags {flags} must be rejected"
+            );
+        }
+
+        // Another member with read flags must not be granted access.
+        let extra_flagged = permission_bytes(
+            &hand,
+            true,
+            &[(0, crate::ID), (required, owner), (required, other)],
+        );
+        assert!(verify_private_hand_permission_bytes(&extra_flagged, &hand, &owner).is_err());
+        // Too many zero-flag members beyond the implicit default one.
+        let too_many = permission_bytes(
+            &hand,
+            true,
+            &[(0, crate::ID), (0, other), (required, owner)],
+        );
+        assert!(verify_private_hand_permission_bytes(&too_many, &hand, &owner).is_err());
+        // Duplicate owner member.
+        let duplicate = permission_bytes(
+            &hand,
+            true,
+            &[(required, owner), (required, owner)],
+        );
+        assert!(verify_private_hand_permission_bytes(&duplicate, &hand, &owner).is_err());
+        // Malformed data.
+        let truncated = permission_bytes(&hand, true, &[(required, owner)]);
+        assert!(verify_private_hand_permission_bytes(&truncated[..20], &hand, &owner).is_err());
+        assert!(verify_private_hand_permission_bytes(
+            &permission_bytes(&hand, false, &[])[..34],
+            &hand,
+            &owner
+        )
+        .is_err());
+    }
+
+    #[test]
+    fn permission_is_closed_distinguishes_open_er_accounts_from_closed() {
+        let key = Pubkey::new_unique();
+        let open_data = permission_bytes(&key, false, &[]);
+        let mut open_buf = open_data.clone();
+        let mut zero_lamports = 0u64;
+        let open = AccountInfo::new(
+            &key,
+            false,
+            false,
+            &mut zero_lamports,
+            &mut open_buf,
+            &PERMISSION_PROGRAM_ID,
+            false,
+            0,
+        );
+        // Open ER permissions have 0 lamports but non-empty data owned by the Permission Program.
+        assert!(!permission_is_closed(&open));
+
+        let mut empty_data: Vec<u8> = Vec::new();
+        let mut empty_lamports = 0u64;
+        let closed = AccountInfo::new(
+            &key,
+            false,
+            false,
+            &mut empty_lamports,
+            &mut empty_data,
+            &PERMISSION_PROGRAM_ID,
+            false,
+            0,
+        );
+        assert!(permission_is_closed(&closed));
+
+        let mut foreign_data = open_data;
+        let mut foreign_lamports = 0u64;
+        let foreign = AccountInfo::new(
+            &key,
+            false,
+            false,
+            &mut foreign_lamports,
+            &mut foreign_data,
+            &crate::ID,
+            false,
+            0,
+        );
+        assert!(permission_is_closed(&foreign));
     }
 }
