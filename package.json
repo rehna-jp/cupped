@@ -15,15 +15,18 @@
     "dev:web": "echo 'dev:web: web client scaffold arrives in Phase 4' >&2 && exit 1",
     "dev:bot": "echo 'dev:bot: bot service scaffold arrives in Phase 5' >&2 && exit 1",
     "deploy:devnet": "bash scripts/deploy-devnet.sh",
-    "e2e": "echo 'e2e: arrives once web client and program exist' >&2 && exit 1",
+    "e2e": "npm run e2e:phase3",
+    "e2e:phase3": "tsx scripts/e2e-phase3.ts",
     "budget:devnet": "tsx scripts/devnet-budget.ts",
     "topup:devnet": "tsx scripts/topup-devnet.ts"
   },
   "devDependencies": {
     "@coral-xyz/anchor": "^0.32.1",
+    "@magicblock-labs/ephemeral-rollups-sdk": "^0.18.2",
     "@solana/web3.js": "^1.98.4",
     "@types/node": "^22.10.0",
     "tsx": "^4.19.0",
+    "tweetnacl": "^1.0.3",
     "typescript": "^5.6.0"
   }
 }
