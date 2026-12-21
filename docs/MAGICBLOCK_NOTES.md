@@ -201,3 +201,10 @@ was used for the Phase 0 spikes. (Verified in Phase 0 Spike A, see `docs/PHASE0_
    - Wallet visibility via standard SPL token accounts; Solana FM HTTP 200; explorer.solana.com rate-limited automated fetch (429).
    - Marketplace: list_item transfers token to listing-owned ATA (escrow); buy_item pays seller in lamports and transfers escrow -> buyer ATA atomically via listing PDA signer; second buy fails ListingInactive.
    - No on-chain metadata in SPL Token; item traits stored in program PackDraw account. Metaplex Core optional later if rich metadata needed.
+
+## Phase 5 findings (Node bot on devnet TEE, 2026-12-21)
+- A server-side Node process can act as a full TEE participant using `@cupped/sdk`: `getTeeAuthForKeypair` (fetch challenge + tweetnacl sign) works outside the browser; the 30-day token stays valid for the server process; `new Connection(auth.endpoint, "confirmed")` + Anchor `Program` works for `init_hand_permission`, `request_roll`, `place_bid`, `challenge`, `claim_timeout`, `scrub_hand`, `finish_match`. Anchor `.rpc()` uses its own WS/polling confirmation and succeeded in the Phase 5 e2e.
+- Polling base RPC (Match/Vault) plus unauthenticated HTTP `getAccountInfo` on the TEE public Match is sufficient for the bot loop (~550 ms tick). As in Phase 4, the TEE mirrors non-delegated base accounts, so only TEE statuses 2–7 count as live.
+- The bot fetches its own Hand over the authenticated TEE connection (`getAccountInfo` on `handPda(match, botSeat)`) and only when it is the bot's turn; it never requests the human's Hand address authenticated, and public API responses contain only public state.
+- At `Finished` the bot scrubs every seat's Hand (payer = bot) then submits `finish_match`; concurrent scrub/finish attempts from the human are benign races reconciled against base `Vault.settled` and the TEE Match status.
+- Devnet cost observed for one bot-hosted match (bot wins): bot balance 0.500 → 0.487835186 SOL (stake 0.001 SOL + fees + hand prefund/rent net of refunds; settlement returned net 0.00195 SOL + 0.00031968 SOL rent refunds).
