@@ -60,7 +60,13 @@ export function ResultPanel({
             ? mySeat === 0
               ? "You out-lasted the challenger and kept the pot."
               : "You took the host's seat and walked away with the pot."
-            : `${winnerName === "Host" ? "The host" : winnerName} (${shortSig(winnerAddr)}) out-bluffed you this time.`}
+            : `${
+                winnerName === "Cupped Bot"
+                  ? "The bot"
+                  : winnerName === "Host"
+                    ? "The host"
+                    : winnerName
+              } (${shortSig(winnerAddr)}) out-bluffed you this time.`}
         </p>
       </div>
 

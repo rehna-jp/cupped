@@ -1,6 +1,6 @@
 import type { PublicMatch } from "@cupped/sdk";
 import { cx, ordinal, short } from "../lib/format";
-import { seatDisplayName, seatOwner } from "../lib/match";
+import { isBotSeat, seatDisplayName, seatOwner } from "../lib/match";
 import { Die } from "./Dice";
 
 export function SeatCard({
@@ -33,8 +33,9 @@ export function SeatCard({
   const streaks = joined ? (match.timeoutStreaks[seat] ?? 0) : 0;
 
   let roleLine: string;
-  if (seat === 0) roleLine = mine ? "You · Host" : "Host";
-  else roleLine = mine ? "You · Challenger" : "Challenger";
+  if (seat === 0) {
+    roleLine = mine ? "You · Host" : isBotSeat(match, seat) ? "Bot · Host" : "Host";
+  } else roleLine = mine ? "You · Challenger" : "Challenger";
   if (!joined) roleLine = "Seat open";
 
   return (

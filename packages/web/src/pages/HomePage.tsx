@@ -4,9 +4,13 @@ import {
   DEFAULT_STAKE_LAMPORTS,
   MIN_STAKE_LAMPORTS,
   describeError,
+  joinMatchTx,
+  makeProgram,
+  matchPda,
   type PublicConfig,
 } from "@cupped/sdk";
-import { fetchConfig } from "../lib/chain";
+import { baseConnection, fetchConfig } from "../lib/chain";
+import { createBotChallenge } from "../lib/bot";
 import { sol, cx } from "../lib/format";
 import { loadRecentTables, rememberTable, timeAgo } from "../lib/recent";
 import { createTableOnChain } from "../lib/tables";
@@ -33,6 +37,7 @@ export function HomePage() {
   const [configError, setConfigError] = useState<string | null>(null);
   const [stakeText, setStakeText] = useState("0.001");
   const [creating, setCreating] = useState(false);
+  const [playingBot, setPlayingBot] = useState(false);
   const [recent, setRecent] = useState(() => loadRecentTables());
   const mounted = useRef(true);
 
@@ -93,6 +98,55 @@ export function HomePage() {
       if (mounted.current) setCreating(false);
     }
   }, [creating, stakeValid, stakeLamports, minStake, maxStake, session, toast, navigate]);
+
+  const onPlayBot = useCallback(async () => {
+    if (playingBot || creating) return;
+    if (!stakeValid || stakeLamports === null) {
+      toast.error(
+        `Stake must be between ${sol(minStake, 9)} and ${sol(maxStake, 6)} devnet SOL.`,
+      );
+      return;
+    }
+    setPlayingBot(true);
+    try {
+      // One click: auto-fund the fresh session wallet, let the house bot open its table,
+      // then take the second seat from this browser.
+      const ok = await session.ensureFunded();
+      if (!ok) {
+        toast.error("Couldn't fund this session wallet from the faucet — try again in a moment.");
+        return;
+      }
+      const challenge = await createBotChallenge(stakeLamports);
+      const { program } = makeProgram(baseConnection, session.keypair);
+      await joinMatchTx(program, {
+        player: session.keypair.publicKey,
+        match: matchPda(challenge.matchId),
+      });
+      rememberTable({
+        matchId: challenge.matchId,
+        createdAt: Date.now(),
+        role: "guest",
+        stake: challenge.stake,
+      });
+      setRecent(loadRecentTables());
+      toast.success(`Matched with the house bot at table #${challenge.matchId}.`);
+      navigate(`/t/${challenge.matchId}`);
+    } catch (e) {
+      toast.error(describeError(e));
+    } finally {
+      if (mounted.current) setPlayingBot(false);
+    }
+  }, [
+    playingBot,
+    creating,
+    stakeValid,
+    stakeLamports,
+    minStake,
+    maxStake,
+    session,
+    toast,
+    navigate,
+  ]);
 
   return (
     <div className="home">
@@ -177,9 +231,29 @@ export function HomePage() {
             <div className="open-table__actions">
               <button
                 type="button"
+                className="btn btn--challenge btn--lg open-table__bot"
+                onClick={() => void onPlayBot()}
+                disabled={playingBot || creating || !stakeValid}
+                data-testid="play-bot"
+              >
+                {playingBot ? (
+                  <>
+                    <span className="spinner spinner--dark" /> Seating you with the bot…
+                  </>
+                ) : (
+                  <>
+                    Play vs Bot
+                    <span className="btn__sub">
+                      One click · auto-funds your devnet session · the bot stakes the other half
+                    </span>
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
                 className="btn btn--primary btn--lg"
                 onClick={() => void onCreate()}
-                disabled={creating || !stakeValid}
+                disabled={creating || playingBot || !stakeValid}
                 data-testid="open-table"
               >
                 {creating ? (

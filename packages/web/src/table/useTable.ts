@@ -41,10 +41,12 @@ import {
   liveMatchOf,
   mySeatOf,
   roleOf,
+  setKnownBotAddress,
   showdownFromMatch,
   type Role,
   type ShowdownInfo,
 } from "../lib/match";
+import { fetchBotAddress } from "../lib/bot";
 import { rememberTable } from "../lib/recent";
 import { useSession } from "../state/SessionContext";
 import { useToast } from "../state/ToastContext";
@@ -123,6 +125,21 @@ export function useTable(matchId: string): TableController {
   const [tick, setTick] = useState(0);
   const [joining, setJoining] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [botResolved, setBotResolved] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetchBotAddress()
+      .then((addr) => {
+        if (cancelled) return;
+        setKnownBotAddress(addr);
+        setBotResolved(true);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const baseMatch = snap.base?.match ?? null;
   const tee = snap.tee;

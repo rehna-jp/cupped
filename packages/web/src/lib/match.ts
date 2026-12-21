@@ -4,6 +4,22 @@ import { STATUS, totalDiceInPlay, type PublicMatch } from "@cupped/sdk";
 
 export type Role = "host" | "guest" | "none";
 
+// Set once from /api/bot/info so labels can say "Cupped Bot" instead of "Host" at bot tables.
+let knownBotAddress: string | null = null;
+
+export function setKnownBotAddress(address: string | null): void {
+  knownBotAddress = address && address.length > 0 ? address : null;
+}
+
+export function isBotSeat(match: PublicMatch | null | undefined, seat: number): boolean {
+  return (
+    Boolean(match) &&
+    seat === 0 &&
+    knownBotAddress !== null &&
+    match!.players[0] === knownBotAddress
+  );
+}
+
 export function liveMatchOf(
   baseMatch: PublicMatch | null | undefined,
   teeMatch: PublicMatch | null | undefined,
@@ -32,7 +48,10 @@ export function playerLabel(
   seat: number,
   mySeat: number | null,
 ): string {
-  if (seat === 0) return mySeat === 0 ? "You" : "Host";
+  if (seat === 0) {
+    if (mySeat === 0) return "You";
+    return isBotSeat(match, seat) ? "Bot" : "Host";
+  }
   const name = `Seat ${seat + 1}`;
   if (mySeat === seat) return "You";
   return name;
@@ -41,13 +60,14 @@ export function playerLabel(
 /** Human name for a seat without the "You" alias (used in third-person sentences). */
 export function seatName(match: PublicMatch | null, seat: number, mySeat: number | null): string {
   if (mySeat === seat) return "You";
-  if (seat === 0) return "the host";
+  if (seat === 0) return isBotSeat(match, seat) ? "the bot" : "the host";
   return `Seat ${seat + 1}`;
 }
 
 export function seatDisplayName(match: PublicMatch | null, seat: number, mySeat: number | null): string {
   if (mySeat === seat) return "You";
-  return seat === 0 ? "Host" : `Guest · Seat ${seat + 1}`;
+  if (seat === 0) return isBotSeat(match, seat) ? "Cupped Bot" : "Host";
+  return `Guest · Seat ${seat + 1}`;
 }
 
 export function seatOwner(match: PublicMatch | null, seat: number): string | null {

@@ -1202,6 +1202,10 @@ ol {
   flex: 1 1 240px;
 }
 
+.open-table__actions .open-table__bot {
+  flex: 1 1 100%;
+}
+
 .open-table__fine {
   margin-top: 2px;
 }
