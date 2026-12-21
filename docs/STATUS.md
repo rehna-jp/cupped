@@ -5,6 +5,40 @@ Last updated: 2026-12-20 (Phase 3 ER game logic COMPLETE on devnet; continuing t
 ## Current phase
 Phase 3: **COMPLETE** (delegated ER game logic deployed and proven end-to-end on devnet with two keypairs). Proceeding to Phase 4 (web client) next, then Phases 5–6 to M1 checkpoint.
 
+# STATUS
+
+Last updated: 2026-12-21 (Phase 4 web client COMPLETE on devnet; continuing to Phase 5–6 under standing instruction to M1)
+
+## Current phase
+Phase 4: **COMPLETE** — accepted with `npm run e2e:phase4` (table #12, all checks true). Proceeding to Phase 5 (bot service) and then Phase 6 (spectator + indexer) to M1 (`v0.1-demo`), where work stops for the human checkpoint.
+
+## Done (Phase 4)
+- **Shared chain layer (`@cupped/sdk`, commit `ae4ac09` + Phase 4 follow-ups):** account decoders/normalizers (`Match`, `Hand`, `Vault`, `Config`), PDA helpers, TEE auth (`getTeeAuthForKeypair`, 30-day token), unauthenticated public TEE reads (3 retries on transient fetch failure), transaction builders for every base/ER instruction (create/join/cancel/initHand/delegateHand/start/delegateMatch/initHandPermission/requestRoll/placeBid/challenge/claimTimeout/leave/scrubHand/finishMatch), `isBenignRace`/`isSettledError`, IDL sync script. Relative imports use `.js`; root `tsconfig.json` uses `module: ESNext` / `moduleResolution: Bundler` so root scripts can typecheck workspace TS sources.
+- **API server (`@cupped/server`):** Express 5 on `PORT` (default 8787): `GET /api/health`, `GET /api/faucet/status`, `POST /api/faucet` (devnet-only; funds 0.1 SOL only when the requesting wallet is below 0.03 SOL from the gitignored dispenser `keys/faucet-keypair.json`), serves `packages/web/dist` when built. Devnet guard refuses mainnet RPC. New env documented in `.env.example`: `PORT`, `FAUCET_KEYPAIR`, `FAUCET_LAMPORTS`, `FAUCET_MIN_BALANCE`, `VITE_BASE_RPC`, `VITE_TEE_FQDN`, `CUPPED_API`.
+- **Web client (`@cupped/web`, Vite 8 + React 19 + TS):**
+  - Session wallet generated in-browser and persisted in `localStorage` (`cupped.session.v1`), optional secret import (64-byte JSON array or 32-byte base58), wallet menu with balance and devnet faucet top-up. No Phantom integration yet (session key is the Phase 4 wallet).
+  - Home: stake picker (presets + custom SOL, validated against `Config` bounds), pot/fee preview, one-click Open a table (auto faucet + `create_match`), rules/why/FAQ, recent tables. Lobby: base-layer open tables + recent tables + join-by-id. Table `/t/:id`: open/invite/cancel state, host handshake progress, roll animation, turn banner + timer, standing bid, owner-only hand panel (read directly from private Hand with the session key), bid pad with valid-raise guidance, challenge, timeout claim, showdown overlay with revealed hands and verdict, waiting states, result panel with net payout + settlement receipt link.
+  - Host handshake (resume-safe): `init_hand` → `delegate_hand` (wait owner = Delegation Program) for every seat → `start_match` → `delegate_match` (wait delegation) → wait for live TEE Match. A transient RPC lag after `start_match` retries from the `DELEGATED` (2) base state instead of getting stuck.
+  - Each participant creates their own owner-only ER permission (`init_hand_permission`). Roll driver: host requests the VRF roll as soon as permissions allow; guest takes over after a 3 s grace period if the host tab is gone. Own Hand is fetched from the TEE only by its owner (`fetchOwnHand`); all other data comes from the public Match.
+  - Finalize: whoever sees `Finished` (host immediately, guest after 6 s grace) runs `scrub_hand` per seat then `finish_match` (single terminal commit-and-undelegate + Magic Action settlement). Settlement is detected from base `Vault.settled`; the receipt is located by scanning Vault signatures for the `matchSettled` event and decoding fee/net/payouts.
+  - TEE mirror guard: the unauthenticated TEE RPC mirrors base accounts that are not delegated, so a TEE Match at Open/Funded is not "live"; only statuses 2–7 count as ER-live for skipping the host handshake.
+  - Theme: dark emerald felt, brass, Fraunces/Manrope/JetBrains Mono via `@fontsource`, responsive layout, dice SVGs, inline SVG favicon (no 404s). Visual review of `evidence/phase4-*.png`.
+- **Phase 4 e2e (`scripts/e2e-phase4.ts`, `npm run e2e:phase4`):** two isolated headless Chrome contexts via `playwright-core` (system Chrome, `channel: "chrome"`; `HEADED=1` to watch). Host creates a table through the UI (auto faucet + `create_match`), guest opens the invite link and joins through the UI, both wait for a live round with own dice, then play alternating bid/challenge moves (with timeout-claim support) until the result panel appears on both. Captures a privacy snapshot from the raw unauthenticated public TEE Match at round 1 before any challenge and verifies base-layer settlement directly against devnet (`Vault`, clean `Match`, settlement tx logs/event, treasury and winner balance deltas, UI payout text).
+
+## Phase 4 evidence
+- `npm run e2e:phase4` -> **PASS**, table **#12**, `durationMs=112,871`, 77 loop iterations, 18 moves (bids/challenges), 8 showdowns.
+  - Timings: create table 5.9 s; guest join → Funded 4.9 s; Funded → live round 1 with own dice 20.6 s; create → live round 1 38.0 s.
+  - Browser console errors: host `[]`, guest `[]`; page errors: host `[]`, guest `[]`.
+  - Hands (own browser only): host `[5,4,6,6,3]`, guest `[6,4,4,1,4]` at round 1.
+  - Privacy snapshot (unauthenticated TEE `getAccountInfo`, 601 B Match, `status=4`, `round=1`, `lastRevealRound=0`): `revealedDice` all zeros, commitments present for both seats, zero hand/dice/salt fields in the public account. `publicTeeHasNoRevealBeforeChallenge=true`.
+  - Settlement tx `4CwKj6oXFMSL7wXjYWRZZZ5UV3ta4qW855WE2fvT6Wm9EP72FjvUJnbfBqNRcQKK7tNDmRRR93BKaP38VacKN2sB` (slot `535373736`): base Match status `6` (Finished), winner seat `0`, `Vault.settled=true`, `totalDeposited=2,000,000`, `totalPaidOut=2,000,000` (gross pot = fee + net per program), `matchSettled` event `{feeLamports: 50000, netLamports: 1950000, winnerPayout: 1950000, baseStatusUpdated: false}`; tx deltas vault `-2,000,000`, treasury `+50,000`, winner `+2,269,680` (= net `1,950,000` + `319,680` rent refund on host win). Both UIs show winner seat `0`, same settlement sig, payout `0.00195 SOL`.
+  - All 15 checks in `evidence/phase4-e2e.json` are `true`; screenshots `evidence/phase4-{home,open-host,open-guest,handshake-host,handshake-guest,round-host,round-guest,round-action,showdown,result-host,result-guest}.png`.
+- `npm run typecheck` -> clean (rules, sdk, server, web, root scripts); `npm run build:web` -> `packages/web/dist` built (bundle-size warning only).
+- `npm run faucet:topup -- 2` tops the devnet dispenser to 2 SOL from the local main wallet.
+- Devnet debris left by development runs (harmless, disclosed): earlier tables #4–#7 remain Funded (debug runs before the host-setup fix), #8 and #10 and #11 and #12 settled, #9 reached base status Delegated (2) when its host tab closed during a timeout; faucet dispenser is topped up before e2e as needed.
+- Mocked/faked in Phase 4: **none in the devnet e2e** — real devnet faucet transfers, real create/join/handshake/permission/VRF/bid/challenge/scrub/finish/settlement transactions, real private TEE reads. The session wallet is a browser-generated devnet keypair (not Phantom) and the faucet dispenser is a local gitignored devnet keypair; both are intentional devnet-only choices.
+- Commits: `b8503c8 feat(web): two-browser Liar's Dice client on devnet` + phase-completion commit `phase 4: web client complete` (this STATUS evidence + docs).
+
 ## Done (Phase 3)
 - Program (`programs/cupped/src/lib.rs`, production IDL 22 instructions including `process_undelegation`; devnet program `G6vasp6BiBnCAeMSeZaCp6icRRA6jefhHh3rcsVaKpRS`):
   - Added production instructions: `init_hand`, `delegate_hand`, `start_match`, `delegate_match`, `init_hand_permission`, `request_roll`, `vrf_roll_callback`, `place_bid`, `challenge`, `claim_timeout`, `leave_match`, `scrub_hand`, `finish_match`, `settle_match_action`.
@@ -24,7 +58,7 @@ Phase 3: **COMPLETE** (delegated ER game logic deployed and proven end-to-end on
   - Devnet leftovers cleaned/noted: match 0 created during an earlier failed script run was cancelled (`49tcLK7QS1ag13os7wqFsMPMyvym9uYUrppm7gLxGvqsxu3iDGWS7jjTosswZej7XXKXzhDVv2EpGHCE3DvypmSz`, host refunded 1,000,000); match 1 from an earlier script iteration settled successfully; match 2 settled; match 3 remains delegated on base after refund (expected for delegated-path refund; Vault settled).
 - Deployment: production `anchor build` + `npm run deploy:devnet` upgraded devnet program (ProgramData `9GJSBYVr5uDi2Purziq8VVMvp1nN1MPbzvwocctAdfnp`, data length `727,704` bytes, deploy sig `3ZHHrWPhGJU2WTRDiSZKK3jqQQRGT9frPP2hV2aZ9ZHkyLfrRzEWGs1Te6bvKcSgedwaVPLjRM8MdzANKcRUqzEW`, slot `535002172`); production IDL excludes `test_set_round`/`test_finish_match`.
 - Root devDependencies added: `@magicblock-labs/ephemeral-rollups-sdk@0.18.2`, `tweetnacl@^1.0.3`; npm scripts `e2e` -> `e2e:phase3` (`tsx scripts/e2e-phase3.ts`). Evidence in `evidence/phase3-e2e.json`.
-- `npm run typecheck` clean after script/package changes.
+- `npm run typecheck` clean after script/package changes (Phase 3).
 
 ## Phase 3 evidence
 - `bash scripts/test-program.sh` -> host Rust 19 passed, 0 failed; Anchor integration 30 passed, 0 failed (local validator `--features test-harness`).
@@ -140,9 +174,10 @@ Phase 0: tool check DONE; risk spikes A-F COMPLETE (all PASS; see `docs/PHASE0_S
 ## Mocked or faked (must be disclosed)
 - Phase 2: Anchor settlement/emergency tests use the local-only `test_finish_match` instruction behind Cargo feature `test-harness` (never built into devnet/production artifacts; deploy script checks the production IDL). The delegated-owner (`Delegation Program`) base `Match` path in `settle_match` and `emergency_refund` is implemented but only exercised locally once Phase 3 adds real delegation.
 - Phase 3: no mocks in the devnet e2e (real TEE, VRF, private permissions, scrub, terminal commit-and-undelegate + Magic Action settlement, delegated-path `emergency_refund`). Local Anchor integration tests still fabricate Finished matches with the local-only `test_finish_match` harness as above; production IDL excludes it.
+- Phase 4: no mocks in the devnet e2e. Session wallet is a browser-generated devnet keypair (no Phantom yet) and onboarding SOL comes from a server-side devnet faucet dispenser keypair (gitignored); no mainnet, no hardcoded keys.
 
 ## Next step
-Phase 3 complete and committed locally (`phase 3: ER game logic complete` evidence in `docs/STATUS.md`). Start Phase 4: 2-player web client, then Phases 5–6 to M1 (`v0.1-demo`), stopping at M1 checkpoint.
+Phase 4 complete and committed locally (`phase 4: web client complete`, evidence above). Continue Phase 5 (bot strategy + tests, server bot worker/endpoints, one-click "Play vs Bot" in web, e2e fresh browser vs bot) then Phase 6 (indexer + public API/SSE, `/watch/:id` spectator page, third-browser privacy check, local tag `v0.1-demo`, backup video). Stop and report at M1 checkpoint.
 
 ## Phase 3 working notes (complete)
 - Read MagicBlock Dev Skill `.agents/skills/magicblock` + Phase 0 spike code before writing ER code.

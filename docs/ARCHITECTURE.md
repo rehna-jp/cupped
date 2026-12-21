@@ -168,6 +168,16 @@
 - Bettors cannot be players in the same match.
 
 ## Client structure
+### As built in Phase 4 (Vite + React + TS, `packages/web`)
+- Workspace layout: `packages/rules` (rules, pure TS source of truth), `packages/sdk` (`@cupped/sdk`: PDA/constants, account normalizers, IDL coder, tx builders for every base/ER instruction, TEE auth/public reads, error helpers), `packages/server` (Express API: health, faucet, static web build), `packages/web` (UI), `scripts/e2e-phase4.ts` (two-browser devnet acceptance). Root `tsconfig.json` typechecks `scripts/**` with `module: ESNext` + `moduleResolution: Bundler`.
+- Session wallet: `SessionContext` generates a devnet keypair into `localStorage` (`cupped.session.v1`), optional import, balance polling; `WalletMenu` can top up via `POST /api/faucet` (API sends 0.1 SOL only when balance < 0.03 SOL, from the gitignored devnet dispenser). No Phantom integration yet.
+- `HomePage`/`LobbyPage`: stake picker bounded by on-chain `Config`, create table, open tables (base `Config.nextMatchId` scan), recent tables, join by id.
+- Table controller `table/useTable.ts` (used by `pages/TablePage.tsx`): polls base `Match`/`Vault` + unauthenticated public TEE `Match` every 700 ms; `live = TEE Match if ER-live else base Match`. Host setup effect (resume-safe): `init_hand` → `delegate_hand` → `start_match` → `delegate_match` → wait for TEE live Match. Each participant creates its own TEE permission; roll driver calls `request_roll` (host drives, guest takes over after 3 s); the owner fetches its own Hand via auth TEE RPC (`fetchOwnHand`) and never exposes it publicly; moves go to the TEE; at `Finished` the finalizer runs `scrub_hand`×n + `finish_match`; settlement is read from base `Vault.settled` and the `matchSettled` event is located by scanning Vault signatures.
+- Components: `SeatCard`, `Dice`/`DiceRow`, `BidPad` (pure validation via `@cupped/rules`), `Showdown` overlay (public reveal fields only), `ResultPanel` (pot, fee, net payout, settlement tx link, final reveal), `Header`/`WalletMenu`/`Modal`/`Layout`. Theme in `styles.css`; fonts bundled via `@fontsource`.
+- Privacy invariant in the UI: before a challenge the only hand values rendered are the owner's own dice (in-browser, fetched from the private TEE Hand); opponents and spectators see only commitments/backed-up counts. All other data comes from the public Match/base accounts.
+- API (`@cupped/server`): `GET /api/health`, `GET /api/faucet/status`, `POST /api/faucet`; Vite dev/preview proxies `/api` to `CUPPED_API` (default `http://localhost:8787`). Phase 5 will add bot endpoints/worker to the same server; Phase 6 adds public match/indexer/SSE routes.
+- Phase 4 acceptance: `npm run e2e:phase4` (requires API + Vite dev, or `WEB_URL`/`API_URL`); proof in `evidence/phase4-e2e.json` and screenshots.
+
 - `/` landing with pitch and "Play vs Bot".
 - `/lobby` open tables and bot roster.
 - `/t/:id` table. `/watch/:id` spectator. `/m/:id` replay. `/m/:id/fairness`. `/bots/:name` profile.
