@@ -5,6 +5,7 @@ import path from "node:path";
 import { SERVER_DIR, REPO_ROOT, PORT, BASE_RPC, TEE_FQDN, baseConnection } from "./config";
 import { createFaucet } from "./faucet";
 import { createBotService } from "./bot";
+import { createIndexer } from "./indexer";
 import { PROGRAM_ID } from "@cupped/sdk";
 
 const app = express();
@@ -14,6 +15,8 @@ app.use(express.json());
 const connection = baseConnection();
 const faucet = createFaucet(connection);
 const bot = createBotService(connection, TEE_FQDN);
+const indexer = createIndexer(connection, TEE_FQDN);
+indexer.start();
 const startedAt = Date.now();
 
 app.get("/api/health", (_req, res) => {
@@ -26,12 +29,14 @@ app.get("/api/health", (_req, res) => {
     programId: PROGRAM_ID.toBase58(),
     faucet: faucet.dispenser.publicKey.toBase58(),
     bot: bot.pubkey,
+    indexer: { ready: indexer.ready, matches: indexer.entries.size, lastPollAt: indexer.lastPollAt },
     uptimeSeconds: Math.round((Date.now() - startedAt) / 1000),
   });
 });
 
 app.use("/api/faucet", faucet.router);
 app.use("/api/bot", bot.router);
+app.use("/api/matches", indexer.router);
 
 // Serve the built web app if present (single-origin demo mode: `npm run build && npm start`).
 const webDist = path.join(REPO_ROOT, "packages", "web", "dist");
@@ -57,4 +62,5 @@ app.listen(PORT, () => {
   console.log(`[server] tee=${TEE_FQDN}`);
   console.log(`[server] faucet=${faucet.dispenser.publicKey.toBase58()}`);
   console.log(`[server] bot=${bot.pubkey}`);
+  console.log(`[server] indexer polling every ${Number(process.env.INDEXER_POLL_MS ?? "1000")}ms (public accounts only)`);
 });
