@@ -7,5 +7,6 @@ export * from "./bids.js";
 export * from "./game.js";
 export * from "./commitment.js";
 export * from "./bot.js";
+export * from "./botStrategy.js";
 export * from "./packOdds.js";
 export * from "./itemGenerator.js";
