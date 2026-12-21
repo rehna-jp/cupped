@@ -1,0 +1,382 @@
+{
+  "phase": 5,
+  "startedAt": "2026-12-21T04:04:22.657Z",
+  "webUrl": "http://localhost:5173",
+  "baseRpc": "https://rpc.magicblock.app/devnet",
+  "teeFqdn": "https://devnet-tee.magicblock.app",
+  "moves": [
+    {
+      "who": "human",
+      "action": "challenge",
+      "round": 1,
+      "mySeat": "1",
+      "turnSeat": "1",
+      "bidQty": 3,
+      "bidFace": 1,
+      "ownDice": "4,5,6,2,1",
+      "at": "2026-12-21T04:04:59.426Z"
+    },
+    {
+      "who": "human",
+      "action": "bid",
+      "round": 2,
+      "mySeat": "1",
+      "turnSeat": "1",
+      "bidQty": 0,
+      "bidFace": 0,
+      "ownDice": "6,1,1,5",
+      "at": "2026-12-21T04:05:02.788Z"
+    },
+    {
+      "who": "human",
+      "action": "challenge",
+      "round": 2,
+      "mySeat": "1",
+      "turnSeat": "1",
+      "bidQty": 2,
+      "bidFace": 4,
+      "ownDice": "6,1,1,5",
+      "at": "2026-12-21T04:05:08.631Z"
+    },
+    {
+      "who": "human",
+      "action": "bid",
+      "round": 3,
+      "mySeat": "1",
+      "turnSeat": "1",
+      "bidQty": 0,
+      "bidFace": 0,
+      "ownDice": "3,4,2",
+      "at": "2026-12-21T04:05:12.246Z"
+    },
+    {
+      "who": "human",
+      "action": "challenge",
+      "round": 3,
+      "mySeat": "1",
+      "turnSeat": "1",
+      "bidQty": 2,
+      "bidFace": 5,
+      "ownDice": "3,4,2",
+      "at": "2026-12-21T04:05:17.916Z"
+    },
+    {
+      "who": "human",
+      "action": "bid",
+      "round": 4,
+      "mySeat": "1",
+      "turnSeat": "1",
+      "bidQty": 0,
+      "bidFace": 0,
+      "ownDice": "1,4",
+      "at": "2026-12-21T04:05:21.612Z"
+    },
+    {
+      "who": "human",
+      "action": "challenge",
+      "round": 5,
+      "mySeat": "1",
+      "turnSeat": "1",
+      "bidQty": 2,
+      "bidFace": 4,
+      "ownDice": "4,1",
+      "at": "2026-12-21T04:05:36.683Z"
+    },
+    {
+      "who": "human",
+      "action": "bid",
+      "round": 6,
+      "mySeat": "1",
+      "turnSeat": "1",
+      "bidQty": 0,
+      "bidFace": 0,
+      "ownDice": "6",
+      "at": "2026-12-21T04:05:40.465Z"
+    },
+    {
+      "who": "human",
+      "action": "challenge",
+      "round": 6,
+      "mySeat": "1",
+      "turnSeat": "1",
+      "bidQty": 2,
+      "bidFace": 6,
+      "ownDice": "6",
+      "at": "2026-12-21T04:05:44.416Z"
+    }
+  ],
+  "showdowns": [
+    {
+      "round": 1,
+      "bidderSeat": "0",
+      "challengerSeat": "1",
+      "loserSeat": "1",
+      "bidderWins": "true",
+      "actual": "4",
+      "verdict": "You lost the call — Cupped Bot keeps the claim. You lose one die and drop to 4. Shake it off."
+    },
+    {
+      "round": 2,
+      "bidderSeat": "0",
+      "challengerSeat": "1",
+      "loserSeat": "1",
+      "bidderWins": "true",
+      "actual": "2",
+      "verdict": "You lost the call — Cupped Bot keeps the claim. You lose one die and drop to 3. Shake it off."
+    },
+    {
+      "round": 3,
+      "bidderSeat": "0",
+      "challengerSeat": "1",
+      "loserSeat": "1",
+      "bidderWins": "true",
+      "actual": "2",
+      "verdict": "You lost the call — Cupped Bot keeps the claim. You lose one die and drop to 2. Shake it off."
+    },
+    {
+      "round": 4,
+      "bidderSeat": "1",
+      "challengerSeat": "0",
+      "loserSeat": "0",
+      "bidderWins": "true",
+      "actual": "1",
+      "verdict": "Cupped Bot lost the call — you keep the claim. Cupped Bot loses one die and drops to 4."
+    },
+    {
+      "round": 5,
+      "bidderSeat": "0",
+      "challengerSeat": "1",
+      "loserSeat": "1",
+      "bidderWins": "true",
+      "actual": "3",
+      "verdict": "You lost the call — Cupped Bot keeps the claim. You lose one die and drop to 1. Shake it off."
+    }
+  ],
+  "screenshots": [
+    "phase5-home.png",
+    "phase5-round.png",
+    "phase5-action.png",
+    "phase5-showdown.png",
+    "phase5-result.png"
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "checks": {
+    "publicTeeHasNoRevealBeforeChallenge": true,
+    "botRecordSettled": true,
+    "botRecordWinnerAgrees": true,
+    "botMadeMoves": true,
+    "botUsedChallenge": true,
+    "freshContextSingleClick": true,
+    "sessionAutoCreated": true,
+    "sessionWalletIsSeatedGuest": true,
+    "botHostedAndSeated": true,
+    "settlementTxOnBase": true,
+    "vaultSettled": true,
+    "vaultDistributedPot": true,
+    "settlementEventEmitted": true,
+    "settlementEventMatches": true,
+    "treasuryReceivedFee": true,
+    "winnerReceivedAtLeastNet": true,
+    "vaultDecreasedByPot": true,
+    "baseMatchFinished": true,
+    "uiWinnerAgreesWithBase": true,
+    "uiShowsNetPayout": true,
+    "resultTitle": true,
+    "noConsoleErrors": true,
+    "noPageErrors": true
+  },
+  "botBefore": {
+    "bot": "byZrdENPGS2u7HSZXfcmWhzmT8YMpYxxwuq16Yv8NmA",
+    "balanceLamports": "500000000",
+    "active": 0
+  },
+  "faucet": {
+    "ok": true,
+    "faucet": "3A5Asa8VyiC9uFEYRXF1SKdefoeHNEqvjsg6JBr1uFLs",
+    "balanceLamports": "2000000000",
+    "amountLamports": "100000000"
+  },
+  "home": {
+    "title": "Cupped — Liar's Dice, kept under the cup",
+    "stake": "0.001",
+    "playBotText": "Play vs BotOne click · auto-funds your devnet session · the bot stakes the other half",
+    "storageAtStart": [
+      "cupped.session.v1"
+    ]
+  },
+  "matchId": "13",
+  "timingsMs": {
+    "clickToTable": 6113,
+    "clickToLiveRound": 28989,
+    "tableToLiveRound": 21059
+  },
+  "session": {
+    "address": "6UFLpSV17gg2GC7i4Hr1UVZH7zaKWUnZWHBNadLoVW22",
+    "autoCreated": true,
+    "storageKeys": [
+      "cupped.recent.v1",
+      "cupped.session.v1"
+    ]
+  },
+  "round1": {
+    "matchId": "13",
+    "status": 4,
+    "statusText": "Round 1 live",
+    "round": 1,
+    "turnSeat": "0",
+    "mySeat": "1",
+    "role": "guest",
+    "settled": false,
+    "myTurn": false,
+    "bidQty": 0,
+    "bidFace": 0,
+    "resultVisible": false,
+    "resultTitle": null,
+    "resultWinnerSeat": null,
+    "resultPayout": null,
+    "settlementState": null,
+    "settlementSig": "",
+    "hand": "4,5,6,2,1"
+  },
+  "privacySnapshot": {
+    "capturedAt": "2026-12-21T04:04:55.864Z",
+    "bytes": 601,
+    "teePublicStatus": 4,
+    "teePublicRound": 1,
+    "lastRevealRound": 0,
+    "revealedDiceAllZero": true,
+    "commitmentsPresent": [
+      "78c017ce21c3f6145627f809f5c7cbc6e68e956ad901c3044c706b2bdcad8df9",
+      "47b98336197f998f00c06ef5cdb3bafa4e665eaa9f127f49049edf2d0d210bda"
+    ],
+    "handDiceFieldsInPublicAccount": []
+  },
+  "final": {
+    "matchId": "13",
+    "status": 6,
+    "statusText": "Settled on Solana",
+    "round": 6,
+    "turnSeat": "",
+    "mySeat": "1",
+    "role": "guest",
+    "settled": true,
+    "myTurn": false,
+    "bidQty": 0,
+    "bidFace": 0,
+    "resultVisible": true,
+    "resultTitle": "Cupped Bot takes the pot.",
+    "resultWinnerSeat": "0",
+    "resultPayout": "0.00195 SOL",
+    "settlementState": "settled",
+    "settlementSig": "2FXRTtRxpvuZctoSLD2oNfvn8HKPfCfe3J99s8ockuezcBmAwHhD1Ndou9VPERmahMYdzqfAddYGz9irFYLhRSfD"
+  },
+  "loopCount": 114,
+  "durationMs": 95616,
+  "botAfter": {
+    "balanceLamports": "487835186",
+    "activeCount": 0,
+    "record": {
+      "matchId": "13",
+      "state": "settled",
+      "createdAt": 1797825869420,
+      "settledAt": 1797825957165,
+      "winnerSeat": 0,
+      "moveCount": 6,
+      "moves": [
+        {
+          "at": "2026-12-21T04:04:59.546Z",
+          "round": 1,
+          "kind": "bid",
+          "quantity": 3,
+          "face": 1,
+          "trueProbability": 1
+        },
+        {
+          "at": "2026-12-21T04:05:08.997Z",
+          "round": 2,
+          "kind": "bid",
+          "quantity": 2,
+          "face": 4,
+          "trueProbability": 1
+        },
+        {
+          "at": "2026-12-21T04:05:18.129Z",
+          "round": 3,
+          "kind": "bid",
+          "quantity": 2,
+          "face": 5,
+          "trueProbability": 1
+        },
+        {
+          "at": "2026-12-21T04:05:27.021Z",
+          "round": 4,
+          "kind": "challenge",
+          "quantity": 1,
+          "face": 1,
+          "falseProbability": 0.6944
+        },
+        {
+          "at": "2026-12-21T04:05:36.966Z",
+          "round": 5,
+          "kind": "bid",
+          "quantity": 2,
+          "face": 4,
+          "trueProbability": 1
+        },
+        {
+          "at": "2026-12-21T04:05:45.515Z",
+          "round": 6,
+          "kind": "bid",
+          "quantity": 2,
+          "face": 6,
+          "trueProbability": 0.1667
+        }
+      ],
+      "lastError": null
+    },
+    "observedMoveCountDuringPlay": 5
+  },
+  "onchain": {
+    "baseMatchAddress": "AJ16dJe3XaksW3NuAbfN98bzdYDAoMM5heyvhxhHjpXm",
+    "vaultAddress": "HeUXktRmuMLcymfbf37zjueUR2xnSJPyGzu6g5vMzsCy",
+    "baseMatchStatus": 6,
+    "baseWinnerSeat": 0,
+    "baseHost": "byZrdENPGS2u7HSZXfcmWhzmT8YMpYxxwuq16Yv8NmA",
+    "players": [
+      "byZrdENPGS2u7HSZXfcmWhzmT8YMpYxxwuq16Yv8NmA",
+      "6UFLpSV17gg2GC7i4Hr1UVZH7zaKWUnZWHBNadLoVW22",
+      "11111111111111111111111111111111",
+      "11111111111111111111111111111111",
+      "11111111111111111111111111111111",
+      "11111111111111111111111111111111"
+    ],
+    "vaultSettled": true,
+    "vaultTotalDeposited": "2000000",
+    "vaultTotalPaidOut": "2000000",
+    "stake": "1000000",
+    "pot": "2000000",
+    "expectedFee": "50000",
+    "expectedNet": "1950000",
+    "settlementSig": "2FXRTtRxpvuZctoSLD2oNfvn8HKPfCfe3J99s8ockuezcBmAwHhD1Ndou9VPERmahMYdzqfAddYGz9irFYLhRSfD",
+    "settlementSlot": 535376644,
+    "settlementBlockTime": 1797825954,
+    "event": {
+      "found": true,
+      "winnerSeat": 0,
+      "feeLamports": "50000",
+      "netLamports": "1950000",
+      "winnerPayout": "1950000",
+      "baseStatusUpdated": false
+    },
+    "balances": {
+      "treasury": "4HKoiNgq41PXCNJL9vgxxWJnE6xN9K89RaCMQd9SsWJa",
+      "treasuryDelta": "50000",
+      "winner": "byZrdENPGS2u7HSZXfcmWhzmT8YMpYxxwuq16Yv8NmA",
+      "winnerDelta": "2269680",
+      "winnerRentAndPayoutOverNet": "319680",
+      "vaultDelta": "-2000000"
+    }
+  },
+  "result": "PASS"
+}
