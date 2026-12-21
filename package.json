@@ -12,13 +12,21 @@
     "test:rules": "npm run test --workspace @cupped/rules",
     "vectors": "npm run vectors --workspace @cupped/rules",
     "test:program": "bash scripts/test-program.sh",
-    "dev:web": "echo 'dev:web: web client scaffold arrives in Phase 4' >&2 && exit 1",
+    "dev:web": "npm run sync:idl && npm run build --workspace @cupped/rules && concurrently -k -n api,web -c cyan,green \"npm run dev:server\" \"npm run dev:web:client\"",
     "dev:bot": "echo 'dev:bot: bot service scaffold arrives in Phase 5' >&2 && exit 1",
     "deploy:devnet": "bash scripts/deploy-devnet.sh",
     "e2e": "npm run e2e:phase3",
     "e2e:phase3": "tsx scripts/e2e-phase3.ts",
     "budget:devnet": "tsx scripts/devnet-budget.ts",
-    "topup:devnet": "tsx scripts/topup-devnet.ts"
+    "topup:devnet": "tsx scripts/topup-devnet.ts",
+    "sync:idl": "tsx scripts/sync-idl.ts",
+    "dev:server": "npm run dev --workspace @cupped/server",
+    "dev:web:client": "npm run dev --workspace @cupped/web",
+    "build:rules": "npm run build --workspace @cupped/rules",
+    "build:web": "npm run build --workspace @cupped/web",
+    "start:server": "npm run start --workspace @cupped/server",
+    "faucet:topup": "tsx scripts/fund-faucet.ts",
+    "e2e:phase4": "tsx scripts/e2e-phase4.ts"
   },
   "devDependencies": {
     "@coral-xyz/anchor": "^0.32.1",
@@ -27,6 +35,8 @@
     "@types/node": "^22.10.0",
     "tsx": "^4.19.0",
     "tweetnacl": "^1.0.3",
-    "typescript": "^5.6.0"
+    "typescript": "^5.6.0",
+    "concurrently": "^10.1.0",
+    "playwright-core": "^1.66.1"
   }
 }

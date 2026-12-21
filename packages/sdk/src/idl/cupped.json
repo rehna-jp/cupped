@@ -1,0 +1,3144 @@
+{
+  "address": "G6vasp6BiBnCAeMSeZaCp6icRRA6jefhHh3rcsVaKpRS",
+  "metadata": {
+    "name": "cupped",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "Cupped: Liar's Dice with real stakes on Solana and MagicBlock Private ER"
+  },
+  "instructions": [
+    {
+      "name": "cancel_match",
+      "docs": [
+        "Host cancels an Open match; every joined player gets their stake back."
+      ],
+      "discriminator": [
+        142,
+        136,
+        247,
+        45,
+        92,
+        112,
+        180,
+        83
+      ],
+      "accounts": [
+        {
+          "name": "host",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "match_account",
+          "writable": true
+        },
+        {
+          "name": "vault",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "challenge",
+      "docs": [
+        "Challenge the standing bid: verify every Hand against its round commitment, resolve via",
+        "the shared rules, publish the reveal in the public Match log and event, clear commitments."
+      ],
+      "discriminator": [
+        16,
+        107,
+        14,
+        39,
+        244,
+        150,
+        81,
+        187
+      ],
+      "accounts": [
+        {
+          "name": "player",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "match_account",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "claim_timeout",
+      "docs": [
+        "Claim a turn timeout after the turn deadline; permissionless."
+      ],
+      "discriminator": [
+        130,
+        234,
+        45,
+        53,
+        120,
+        90,
+        86,
+        178
+      ],
+      "accounts": [
+        {
+          "name": "caller",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "match_account",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "create_match",
+      "discriminator": [
+        107,
+        2,
+        184,
+        145,
+        70,
+        142,
+        17,
+        165
+      ],
+      "accounts": [
+        {
+          "name": "host",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "match_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  116,
+                  99,
+                  104
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "config.next_match_id",
+                "account": "Config"
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "match_account"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "stake",
+          "type": "u64"
+        },
+        {
+          "name": "max_players",
+          "type": "u8"
+        },
+        {
+          "name": "payout_mode",
+          "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "delegate_hand",
+      "docs": [
+        "Delegate a Hand PDA to the pinned TEE validator (idempotent if already delegated)."
+      ],
+      "discriminator": [
+        67,
+        78,
+        31,
+        57,
+        218,
+        26,
+        110,
+        74
+      ],
+      "accounts": [
+        {
+          "name": "host",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "match_account"
+        },
+        {
+          "name": "buffer_hand",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  117,
+                  102,
+                  102,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "hand"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                224,
+                99,
+                203,
+                175,
+                48,
+                17,
+                9,
+                120,
+                14,
+                6,
+                184,
+                5,
+                175,
+                183,
+                162,
+                103,
+                121,
+                241,
+                182,
+                72,
+                79,
+                166,
+                39,
+                54,
+                221,
+                232,
+                125,
+                2,
+                37,
+                204,
+                95,
+                133
+              ]
+            }
+          }
+        },
+        {
+          "name": "delegation_record_hand",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  108,
+                  101,
+                  103,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "hand"
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "delegation_program"
+            }
+          }
+        },
+        {
+          "name": "delegation_metadata_hand",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  108,
+                  101,
+                  103,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110,
+                  45,
+                  109,
+                  101,
+                  116,
+                  97,
+                  100,
+                  97,
+                  116,
+                  97
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "hand"
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "delegation_program"
+            }
+          }
+        },
+        {
+          "name": "hand",
+          "writable": true
+        },
+        {
+          "name": "owner_program",
+          "address": "G6vasp6BiBnCAeMSeZaCp6icRRA6jefhHh3rcsVaKpRS"
+        },
+        {
+          "name": "delegation_program",
+          "address": "DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "seat",
+          "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "delegate_match",
+      "docs": [
+        "Delegate the Match PDA to the pinned TEE validator (idempotent if already delegated)."
+      ],
+      "discriminator": [
+        30,
+        116,
+        9,
+        69,
+        147,
+        61,
+        133,
+        238
+      ],
+      "accounts": [
+        {
+          "name": "host",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "buffer_match_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  117,
+                  102,
+                  102,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "match_account"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                224,
+                99,
+                203,
+                175,
+                48,
+                17,
+                9,
+                120,
+                14,
+                6,
+                184,
+                5,
+                175,
+                183,
+                162,
+                103,
+                121,
+                241,
+                182,
+                72,
+                79,
+                166,
+                39,
+                54,
+                221,
+                232,
+                125,
+                2,
+                37,
+                204,
+                95,
+                133
+              ]
+            }
+          }
+        },
+        {
+          "name": "delegation_record_match_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  108,
+                  101,
+                  103,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "match_account"
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "delegation_program"
+            }
+          }
+        },
+        {
+          "name": "delegation_metadata_match_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  108,
+                  101,
+                  103,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110,
+                  45,
+                  109,
+                  101,
+                  116,
+                  97,
+                  100,
+                  97,
+                  116,
+                  97
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "match_account"
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "delegation_program"
+            }
+          }
+        },
+        {
+          "name": "match_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  116,
+                  99,
+                  104
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "match_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "owner_program",
+          "address": "G6vasp6BiBnCAeMSeZaCp6icRRA6jefhHh3rcsVaKpRS"
+        },
+        {
+          "name": "delegation_program",
+          "address": "DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "match_id",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "emergency_refund",
+      "docs": [
+        "Base-layer safety valve: after the vault's emergency deadline, refund every joined",
+        "player's stake. Operates from base Vault state only (players, stake, deadline); never",
+        "depends on delegated Match/Hand state. If the base Match is program-owned, its status",
+        "is also updated to Cancelled. Vault.settled provides idempotence in all cases."
+      ],
+      "discriminator": [
+        188,
+        73,
+        52,
+        195,
+        137,
+        70,
+        180,
+        147
+      ],
+      "accounts": [
+        {
+          "name": "match_account",
+          "docs": [
+            "Only updated to Cancelled when program-owned; refund math never reads Match data."
+          ],
+          "writable": true
+        },
+        {
+          "name": "vault",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "finish_match",
+      "docs": [
+        "Terminal single commit-and-undelegate of the Finished Match and all scrubbed Hands,",
+        "with the post-commit `settle_match_action` Magic Action attached."
+      ],
+      "discriminator": [
+        65,
+        193,
+        5,
+        71,
+        16,
+        64,
+        11,
+        186
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "match_account",
+          "writable": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "magic_program",
+          "address": "Magic11111111111111111111111111111111111111"
+        },
+        {
+          "name": "magic_context",
+          "writable": true,
+          "address": "MagicContext1111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "init_hand",
+      "docs": [
+        "Create the per-seat Hand PDA on base, pre-funded with rent for its ER-local permission."
+      ],
+      "discriminator": [
+        229,
+        90,
+        219,
+        136,
+        66,
+        73,
+        106,
+        20
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "match_account"
+        },
+        {
+          "name": "hand",
+          "writable": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "seat",
+          "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "init_hand_permission",
+      "docs": [
+        "Create the ER-local private EphemeralPermission for a Hand, readable only by its owner."
+      ],
+      "discriminator": [
+        185,
+        166,
+        70,
+        167,
+        58,
+        78,
+        233,
+        228
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "match_account"
+        },
+        {
+          "name": "hand",
+          "writable": true
+        },
+        {
+          "name": "permission",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  101,
+                  114,
+                  109,
+                  105,
+                  115,
+                  115,
+                  105,
+                  111,
+                  110,
+                  58
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "hand"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                136,
+                161,
+                10,
+                196,
+                33,
+                152,
+                1,
+                214,
+                246,
+                106,
+                29,
+                60,
+                6,
+                152,
+                192,
+                102,
+                169,
+                175,
+                212,
+                217,
+                180,
+                252,
+                231,
+                71,
+                151,
+                141,
+                209,
+                5,
+                168,
+                212,
+                103,
+                82
+              ]
+            }
+          }
+        },
+        {
+          "name": "permission_program",
+          "address": "ACLseoPoyC3cBqoUtkbjZ4aDrkurZW86v19pXz2XQnp1"
+        },
+        {
+          "name": "ephemeral_vault",
+          "writable": true,
+          "address": "MagicVau1t999999999999999999999999999999999"
+        },
+        {
+          "name": "magic_program",
+          "address": "Magic11111111111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "seat",
+          "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "initialize_config",
+      "discriminator": [
+        208,
+        127,
+        21,
+        1,
+        194,
+        190,
+        196,
+        70
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "fee_bps",
+          "type": "u16"
+        },
+        {
+          "name": "turn_seconds",
+          "type": "i64"
+        },
+        {
+          "name": "min_stake",
+          "type": "u64"
+        },
+        {
+          "name": "max_stake",
+          "type": "u64"
+        },
+        {
+          "name": "max_players_cap",
+          "type": "u8"
+        },
+        {
+          "name": "starting_dice",
+          "type": "u8"
+        },
+        {
+          "name": "emergency_timeout_seconds",
+          "type": "i64"
+        },
+        {
+          "name": "treasury",
+          "type": "pubkey"
+        }
+      ]
+    },
+    {
+      "name": "join_match",
+      "discriminator": [
+        244,
+        8,
+        47,
+        130,
+        192,
+        59,
+        179,
+        44
+      ],
+      "accounts": [
+        {
+          "name": "player",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "match_account",
+          "writable": true
+        },
+        {
+          "name": "vault",
+          "writable": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "leave_match",
+      "docs": [
+        "A seated player leaves/forfeits."
+      ],
+      "discriminator": [
+        199,
+        14,
+        16,
+        91,
+        104,
+        95,
+        166,
+        15
+      ],
+      "accounts": [
+        {
+          "name": "player",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "match_account",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "place_bid",
+      "discriminator": [
+        238,
+        77,
+        148,
+        91,
+        200,
+        151,
+        92,
+        146
+      ],
+      "accounts": [
+        {
+          "name": "player",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "match_account",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "quantity",
+          "type": "u8"
+        },
+        {
+          "name": "face",
+          "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "process_undelegation",
+      "discriminator": [
+        196,
+        28,
+        41,
+        206,
+        48,
+        37,
+        51,
+        167
+      ],
+      "accounts": [
+        {
+          "name": "base_account",
+          "writable": true
+        },
+        {
+          "name": "buffer",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  117,
+                  110,
+                  100,
+                  101,
+                  108,
+                  101,
+                  103,
+                  97,
+                  116,
+                  101,
+                  45,
+                  98,
+                  117,
+                  102,
+                  102,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "base_account"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                181,
+                183,
+                0,
+                225,
+                242,
+                87,
+                58,
+                192,
+                204,
+                6,
+                34,
+                1,
+                52,
+                74,
+                207,
+                151,
+                184,
+                53,
+                6,
+                235,
+                140,
+                229,
+                25,
+                152,
+                204,
+                98,
+                126,
+                24,
+                147,
+                128,
+                167,
+                62
+              ]
+            }
+          }
+        },
+        {
+          "name": "payer",
+          "writable": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "account_seeds",
+          "type": {
+            "vec": "bytes"
+          }
+        }
+      ]
+    },
+    {
+      "name": "request_roll",
+      "docs": [
+        "Request a VRF roll for the next round from inside the ER. Verifies that every Hand is",
+        "currently protected by an owner-only private permission before requesting randomness."
+      ],
+      "discriminator": [
+        98,
+        118,
+        98,
+        29,
+        96,
+        208,
+        255,
+        97
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "match_account",
+          "writable": true
+        },
+        {
+          "name": "oracle_queue",
+          "writable": true,
+          "address": "5hBR571xnXppuCPveTrctfTU7tJLSN94nq7kv7FRK5Tc"
+        },
+        {
+          "name": "program_identity",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  105,
+                  100,
+                  101,
+                  110,
+                  116,
+                  105,
+                  116,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "vrf_program",
+          "address": "Vrf1RNUjXmQGjmQrQLvJHs9SNkvDJEsRVFPkfSQUwGz"
+        },
+        {
+          "name": "slot_hashes",
+          "address": "SysvarS1otHashes111111111111111111111111111"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "scrub_hand",
+      "docs": [
+        "Scrub a Finished match's Hand inside the ER: zero dice/salt/round and close the ER-local",
+        "permission. Must be called for every seat before `finish_match`."
+      ],
+      "discriminator": [
+        103,
+        203,
+        116,
+        181,
+        229,
+        74,
+        115,
+        212
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "match_account"
+        },
+        {
+          "name": "hand",
+          "writable": true
+        },
+        {
+          "name": "permission",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  101,
+                  114,
+                  109,
+                  105,
+                  115,
+                  115,
+                  105,
+                  111,
+                  110,
+                  58
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "hand"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                136,
+                161,
+                10,
+                196,
+                33,
+                152,
+                1,
+                214,
+                246,
+                106,
+                29,
+                60,
+                6,
+                152,
+                192,
+                102,
+                169,
+                175,
+                212,
+                217,
+                180,
+                252,
+                231,
+                71,
+                151,
+                141,
+                209,
+                5,
+                168,
+                212,
+                103,
+                82
+              ]
+            }
+          }
+        },
+        {
+          "name": "permission_program",
+          "address": "ACLseoPoyC3cBqoUtkbjZ4aDrkurZW86v19pXz2XQnp1"
+        },
+        {
+          "name": "ephemeral_vault",
+          "writable": true,
+          "address": "MagicVau1t999999999999999999999999999999999"
+        },
+        {
+          "name": "magic_program",
+          "address": "Magic11111111111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "seat",
+          "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "settle_match",
+      "docs": [
+        "Pay out a Finished match from its Vault and mark it Settled (idempotent).",
+        "In Phase 3 this is scheduled as the post-commit Magic Action on the single terminal",
+        "Match commit-and-undelegate. A direct call is also safe: it only pays according to the",
+        "committed Finished Match data, and Vault.settled blocks a second payout."
+      ],
+      "discriminator": [
+        71,
+        124,
+        117,
+        96,
+        191,
+        217,
+        116,
+        24
+      ],
+      "accounts": [
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "match_account",
+          "writable": true
+        },
+        {
+          "name": "vault",
+          "writable": true
+        },
+        {
+          "name": "treasury",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "settle_match_action",
+      "docs": [
+        "Base-layer post-commit Magic Action handler: pays out the committed Finished Match once."
+      ],
+      "discriminator": [
+        119,
+        61,
+        200,
+        87,
+        58,
+        203,
+        13,
+        99
+      ],
+      "accounts": [
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "match_account",
+          "writable": true
+        },
+        {
+          "name": "vault",
+          "writable": true
+        },
+        {
+          "name": "treasury",
+          "writable": true
+        },
+        {
+          "name": "payout_0"
+        },
+        {
+          "name": "payout_1"
+        },
+        {
+          "name": "payout_2"
+        },
+        {
+          "name": "payout_3"
+        },
+        {
+          "name": "payout_4"
+        },
+        {
+          "name": "payout_5"
+        },
+        {
+          "name": "source_program",
+          "address": "G6vasp6BiBnCAeMSeZaCp6icRRA6jefhHh3rcsVaKpRS"
+        },
+        {
+          "name": "escrow_auth"
+        },
+        {
+          "name": "escrow",
+          "signer": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "start_match",
+      "docs": [
+        "Validate every seat's delegated Hand and move Match Funded -> Delegated (AwaitingRoll)."
+      ],
+      "discriminator": [
+        100,
+        246,
+        223,
+        181,
+        176,
+        101,
+        255,
+        19
+      ],
+      "accounts": [
+        {
+          "name": "host",
+          "signer": true
+        },
+        {
+          "name": "match_account",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "update_config",
+      "discriminator": [
+        29,
+        158,
+        252,
+        191,
+        10,
+        83,
+        219,
+        99
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "fee_bps",
+          "type": "u16"
+        },
+        {
+          "name": "turn_seconds",
+          "type": "i64"
+        },
+        {
+          "name": "min_stake",
+          "type": "u64"
+        },
+        {
+          "name": "max_stake",
+          "type": "u64"
+        },
+        {
+          "name": "max_players_cap",
+          "type": "u8"
+        },
+        {
+          "name": "starting_dice",
+          "type": "u8"
+        },
+        {
+          "name": "emergency_timeout_seconds",
+          "type": "i64"
+        },
+        {
+          "name": "treasury",
+          "type": "pubkey"
+        }
+      ]
+    },
+    {
+      "name": "vrf_roll_callback",
+      "docs": [
+        "VRF callback: derive the round's hands from randomness, write private Hands and public",
+        "commitments, and move the Match to InRound. Never logs dice/salt."
+      ],
+      "discriminator": [
+        8,
+        38,
+        165,
+        82,
+        144,
+        162,
+        208,
+        152
+      ],
+      "accounts": [
+        {
+          "name": "vrf_program_identity",
+          "docs": [
+            "Scoped VRF identity PDA, bound to this program. Its presence as a signer proves",
+            "the callback was issued by the VRF program for this program."
+          ],
+          "signer": true,
+          "address": "AzGSPjAfUnzGq4mRZp2w6jKw6LjwxnzSXYd2NurEPm4Y"
+        },
+        {
+          "name": "match_account",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "randomness",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "round",
+          "type": "u64"
+        },
+        {
+          "name": "nonce",
+          "type": "u64"
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Config",
+      "discriminator": [
+        155,
+        12,
+        170,
+        224,
+        30,
+        250,
+        204,
+        130
+      ]
+    },
+    {
+      "name": "Hand",
+      "discriminator": [
+        51,
+        56,
+        101,
+        152,
+        196,
+        199,
+        104,
+        242
+      ]
+    },
+    {
+      "name": "Match",
+      "discriminator": [
+        236,
+        63,
+        169,
+        38,
+        15,
+        56,
+        196,
+        162
+      ]
+    },
+    {
+      "name": "Vault",
+      "discriminator": [
+        211,
+        8,
+        232,
+        43,
+        2,
+        152,
+        117,
+        119
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "BidPlaced",
+      "discriminator": [
+        135,
+        53,
+        176,
+        83,
+        193,
+        69,
+        108,
+        61
+      ]
+    },
+    {
+      "name": "ChallengeResolved",
+      "discriminator": [
+        100,
+        153,
+        38,
+        123,
+        172,
+        250,
+        166,
+        105
+      ]
+    },
+    {
+      "name": "ConfigInitialized",
+      "discriminator": [
+        181,
+        49,
+        200,
+        156,
+        19,
+        167,
+        178,
+        91
+      ]
+    },
+    {
+      "name": "ConfigUpdated",
+      "discriminator": [
+        40,
+        241,
+        230,
+        122,
+        11,
+        19,
+        198,
+        194
+      ]
+    },
+    {
+      "name": "EmergencyRefunded",
+      "discriminator": [
+        194,
+        30,
+        0,
+        61,
+        84,
+        46,
+        236,
+        163
+      ]
+    },
+    {
+      "name": "HandDelegated",
+      "discriminator": [
+        191,
+        196,
+        203,
+        73,
+        185,
+        66,
+        244,
+        97
+      ]
+    },
+    {
+      "name": "HandInitialized",
+      "discriminator": [
+        100,
+        119,
+        23,
+        237,
+        28,
+        165,
+        246,
+        169
+      ]
+    },
+    {
+      "name": "HandPermissionInitialized",
+      "discriminator": [
+        49,
+        219,
+        51,
+        63,
+        203,
+        20,
+        146,
+        178
+      ]
+    },
+    {
+      "name": "HandScrubbed",
+      "discriminator": [
+        40,
+        159,
+        120,
+        122,
+        124,
+        245,
+        144,
+        191
+      ]
+    },
+    {
+      "name": "MatchCancelled",
+      "discriminator": [
+        99,
+        86,
+        22,
+        122,
+        82,
+        247,
+        60,
+        113
+      ]
+    },
+    {
+      "name": "MatchCreated",
+      "discriminator": [
+        151,
+        176,
+        11,
+        24,
+        34,
+        225,
+        227,
+        16
+      ]
+    },
+    {
+      "name": "MatchDelegated",
+      "discriminator": [
+        30,
+        172,
+        182,
+        174,
+        181,
+        53,
+        114,
+        138
+      ]
+    },
+    {
+      "name": "MatchFinishSubmitted",
+      "discriminator": [
+        235,
+        19,
+        35,
+        172,
+        116,
+        14,
+        183,
+        138
+      ]
+    },
+    {
+      "name": "MatchJoined",
+      "discriminator": [
+        94,
+        7,
+        113,
+        154,
+        236,
+        126,
+        100,
+        39
+      ]
+    },
+    {
+      "name": "MatchSettled",
+      "discriminator": [
+        243,
+        201,
+        134,
+        151,
+        193,
+        131,
+        223,
+        150
+      ]
+    },
+    {
+      "name": "MatchStarted",
+      "discriminator": [
+        69,
+        179,
+        169,
+        249,
+        67,
+        123,
+        163,
+        173
+      ]
+    },
+    {
+      "name": "PlayerLeft",
+      "discriminator": [
+        7,
+        106,
+        62,
+        150,
+        175,
+        170,
+        96,
+        84
+      ]
+    },
+    {
+      "name": "RollFulfilled",
+      "discriminator": [
+        191,
+        9,
+        176,
+        98,
+        45,
+        64,
+        133,
+        156
+      ]
+    },
+    {
+      "name": "RollRequested",
+      "discriminator": [
+        225,
+        43,
+        126,
+        11,
+        108,
+        114,
+        143,
+        63
+      ]
+    },
+    {
+      "name": "TimeoutClaimed",
+      "discriminator": [
+        144,
+        121,
+        253,
+        197,
+        88,
+        115,
+        135,
+        218
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "Unauthorized",
+      "msg": "Unauthorized"
+    },
+    {
+      "code": 6001,
+      "name": "InvalidConfig",
+      "msg": "Invalid configuration"
+    },
+    {
+      "code": 6002,
+      "name": "InvalidStake",
+      "msg": "Invalid stake"
+    },
+    {
+      "code": 6003,
+      "name": "InvalidPlayerCount",
+      "msg": "Invalid player count"
+    },
+    {
+      "code": 6004,
+      "name": "MatchNotOpen",
+      "msg": "Match is not open"
+    },
+    {
+      "code": 6005,
+      "name": "MatchFull",
+      "msg": "Match is full"
+    },
+    {
+      "code": 6006,
+      "name": "AlreadyJoined",
+      "msg": "Player already joined"
+    },
+    {
+      "code": 6007,
+      "name": "MatchNotFinished",
+      "msg": "Match is not finished"
+    },
+    {
+      "code": 6008,
+      "name": "InvalidPayout",
+      "msg": "Invalid payout"
+    },
+    {
+      "code": 6009,
+      "name": "InvalidFeeBps",
+      "msg": "Invalid fee basis points"
+    },
+    {
+      "code": 6010,
+      "name": "InvalidPayoutMode",
+      "msg": "Invalid payout mode"
+    },
+    {
+      "code": 6011,
+      "name": "InvalidRanking",
+      "msg": "Invalid ranking"
+    },
+    {
+      "code": 6012,
+      "name": "VaultAlreadySettled",
+      "msg": "Vault already settled"
+    },
+    {
+      "code": 6013,
+      "name": "InsufficientVaultBalance",
+      "msg": "Insufficient vault balance"
+    },
+    {
+      "code": 6014,
+      "name": "EmergencyNotAvailable",
+      "msg": "Emergency refund not yet available"
+    },
+    {
+      "code": 6015,
+      "name": "RefundNotAllowed",
+      "msg": "Match cannot be refunded in this state"
+    },
+    {
+      "code": 6016,
+      "name": "InvalidAccountOwner",
+      "msg": "Invalid account owner"
+    },
+    {
+      "code": 6017,
+      "name": "InvalidMatchAccount",
+      "msg": "Invalid match account"
+    },
+    {
+      "code": 6018,
+      "name": "InvalidVaultAccount",
+      "msg": "Invalid vault account"
+    },
+    {
+      "code": 6019,
+      "name": "InvalidTreasury",
+      "msg": "Invalid treasury account"
+    },
+    {
+      "code": 6020,
+      "name": "RecipientMismatch",
+      "msg": "Recipient mismatch"
+    },
+    {
+      "code": 6021,
+      "name": "MathOverflow",
+      "msg": "Arithmetic overflow"
+    },
+    {
+      "code": 6022,
+      "name": "InvalidStatus",
+      "msg": "Match is not in a delegatable/ER status"
+    },
+    {
+      "code": 6023,
+      "name": "MatchNotDelegated",
+      "msg": "Match is not delegated to the ER"
+    },
+    {
+      "code": 6024,
+      "name": "VrfPending",
+      "msg": "A VRF roll request is already pending"
+    },
+    {
+      "code": 6025,
+      "name": "NoPendingVrf",
+      "msg": "No matching pending VRF request"
+    },
+    {
+      "code": 6026,
+      "name": "InvalidVrfCallback",
+      "msg": "Invalid VRF callback"
+    },
+    {
+      "code": 6027,
+      "name": "InvalidHand",
+      "msg": "Invalid Hand account"
+    },
+    {
+      "code": 6028,
+      "name": "HandNotScrubbed",
+      "msg": "Hand has not been scrubbed"
+    },
+    {
+      "code": 6029,
+      "name": "InvalidPermission",
+      "msg": "Invalid ephemeral permission"
+    },
+    {
+      "code": 6030,
+      "name": "PermissionNotClosed",
+      "msg": "Permission must be closed before finish"
+    },
+    {
+      "code": 6031,
+      "name": "InvalidDelegateState",
+      "msg": "Invalid delegate account state"
+    },
+    {
+      "code": 6032,
+      "name": "RulesInvalidConfig",
+      "msg": "Rules: invalid config"
+    },
+    {
+      "code": 6033,
+      "name": "RulesUnsupportedWilds",
+      "msg": "Rules: wilds are unsupported"
+    },
+    {
+      "code": 6034,
+      "name": "RulesMatchFinished",
+      "msg": "Rules: match is finished"
+    },
+    {
+      "code": 6035,
+      "name": "RulesMatchNotFinished",
+      "msg": "Rules: match is not finished"
+    },
+    {
+      "code": 6036,
+      "name": "RulesRoundNotStarted",
+      "msg": "Rules: round not started"
+    },
+    {
+      "code": 6037,
+      "name": "RulesRoundAlreadyStarted",
+      "msg": "Rules: round already started"
+    },
+    {
+      "code": 6038,
+      "name": "RulesInvalidSeat",
+      "msg": "Rules: invalid seat"
+    },
+    {
+      "code": 6039,
+      "name": "RulesSeatInactive",
+      "msg": "Rules: seat is inactive"
+    },
+    {
+      "code": 6040,
+      "name": "RulesNotYourTurn",
+      "msg": "Rules: not your turn"
+    },
+    {
+      "code": 6041,
+      "name": "RulesTurnExpired",
+      "msg": "Rules: turn expired"
+    },
+    {
+      "code": 6042,
+      "name": "RulesBidOutOfBounds",
+      "msg": "Rules: bid out of bounds"
+    },
+    {
+      "code": 6043,
+      "name": "RulesBidNotHigher",
+      "msg": "Rules: bid is not strictly higher"
+    },
+    {
+      "code": 6044,
+      "name": "RulesChallengeNotAllowed",
+      "msg": "Rules: challenge not allowed"
+    },
+    {
+      "code": 6045,
+      "name": "RulesCannotChallengeOwnBid",
+      "msg": "Rules: cannot challenge own bid"
+    },
+    {
+      "code": 6046,
+      "name": "RulesInvalidReveal",
+      "msg": "Rules: invalid reveal"
+    },
+    {
+      "code": 6047,
+      "name": "RulesTimeoutNotDue",
+      "msg": "Rules: timeout not due"
+    },
+    {
+      "code": 6048,
+      "name": "RulesNotInRound",
+      "msg": "Rules: not in round"
+    },
+    {
+      "code": 6049,
+      "name": "RulesInvalidPayout",
+      "msg": "Rules: invalid payout"
+    }
+  ],
+  "types": [
+    {
+      "name": "BidPlaced",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "match_id",
+            "type": "u64"
+          },
+          {
+            "name": "round",
+            "type": "u64"
+          },
+          {
+            "name": "seat",
+            "type": "u8"
+          },
+          {
+            "name": "quantity",
+            "type": "u8"
+          },
+          {
+            "name": "face",
+            "type": "u8"
+          },
+          {
+            "name": "next_turn_seat",
+            "type": "u8"
+          },
+          {
+            "name": "turn_deadline",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ChallengeResolved",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "match_id",
+            "type": "u64"
+          },
+          {
+            "name": "round",
+            "type": "u64"
+          },
+          {
+            "name": "challenger_seat",
+            "type": "u8"
+          },
+          {
+            "name": "bidder_seat",
+            "type": "u8"
+          },
+          {
+            "name": "bid_qty",
+            "type": "u8"
+          },
+          {
+            "name": "bid_face",
+            "type": "u8"
+          },
+          {
+            "name": "actual_count",
+            "type": "u8"
+          },
+          {
+            "name": "bidder_wins",
+            "type": "bool"
+          },
+          {
+            "name": "loser_seat",
+            "type": "u8"
+          },
+          {
+            "name": "loser_dice_remaining",
+            "type": "u8"
+          },
+          {
+            "name": "eliminated",
+            "type": "bool"
+          },
+          {
+            "name": "match_finished",
+            "type": "bool"
+          },
+          {
+            "name": "winner_seat",
+            "type": "u8"
+          },
+          {
+            "name": "revealed_dice",
+            "type": {
+              "array": [
+                {
+                  "array": [
+                    "u8",
+                    5
+                  ]
+                },
+                6
+              ]
+            }
+          },
+          {
+            "name": "revealed_counts",
+            "type": {
+              "array": [
+                "u8",
+                6
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Config",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "treasury",
+            "type": "pubkey"
+          },
+          {
+            "name": "fee_bps",
+            "type": "u16"
+          },
+          {
+            "name": "turn_seconds",
+            "type": "i64"
+          },
+          {
+            "name": "min_stake",
+            "type": "u64"
+          },
+          {
+            "name": "max_stake",
+            "type": "u64"
+          },
+          {
+            "name": "max_players_cap",
+            "type": "u8"
+          },
+          {
+            "name": "starting_dice",
+            "type": "u8"
+          },
+          {
+            "name": "emergency_timeout_seconds",
+            "type": "i64"
+          },
+          {
+            "name": "next_match_id",
+            "type": "u64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ConfigInitialized",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "treasury",
+            "type": "pubkey"
+          },
+          {
+            "name": "fee_bps",
+            "type": "u16"
+          },
+          {
+            "name": "turn_seconds",
+            "type": "i64"
+          },
+          {
+            "name": "min_stake",
+            "type": "u64"
+          },
+          {
+            "name": "max_stake",
+            "type": "u64"
+          },
+          {
+            "name": "max_players_cap",
+            "type": "u8"
+          },
+          {
+            "name": "starting_dice",
+            "type": "u8"
+          },
+          {
+            "name": "emergency_timeout_seconds",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ConfigUpdated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "treasury",
+            "type": "pubkey"
+          },
+          {
+            "name": "fee_bps",
+            "type": "u16"
+          },
+          {
+            "name": "turn_seconds",
+            "type": "i64"
+          },
+          {
+            "name": "min_stake",
+            "type": "u64"
+          },
+          {
+            "name": "max_stake",
+            "type": "u64"
+          },
+          {
+            "name": "max_players_cap",
+            "type": "u8"
+          },
+          {
+            "name": "starting_dice",
+            "type": "u8"
+          },
+          {
+            "name": "emergency_timeout_seconds",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "EmergencyRefunded",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "match_id",
+            "type": "u64"
+          },
+          {
+            "name": "player_count",
+            "type": "u8"
+          },
+          {
+            "name": "total_refunded",
+            "type": "u64"
+          },
+          {
+            "name": "base_status_updated",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Hand",
+      "docs": [
+        "Private per-seat Hand, delegated to the TEE ER and protected by an owner-only",
+        "EphemeralPermission. Hidden dice/salt must never be committed while populated; they are",
+        "zeroed by `scrub_hand` inside the TEE before terminal undelegation."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "match_key",
+            "type": "pubkey"
+          },
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "seat",
+            "type": "u8"
+          },
+          {
+            "name": "round",
+            "type": "u64"
+          },
+          {
+            "name": "dice",
+            "type": {
+              "array": [
+                "u8",
+                5
+              ]
+            }
+          },
+          {
+            "name": "salt",
+            "type": {
+              "array": [
+                "u8",
+                16
+              ]
+            }
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "HandDelegated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "match_id",
+            "type": "u64"
+          },
+          {
+            "name": "seat",
+            "type": "u8"
+          },
+          {
+            "name": "owner",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "HandInitialized",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "match_id",
+            "type": "u64"
+          },
+          {
+            "name": "seat",
+            "type": "u8"
+          },
+          {
+            "name": "owner",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "HandPermissionInitialized",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "match_id",
+            "type": "u64"
+          },
+          {
+            "name": "seat",
+            "type": "u8"
+          },
+          {
+            "name": "owner",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "HandScrubbed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "match_id",
+            "type": "u64"
+          },
+          {
+            "name": "seat",
+            "type": "u8"
+          },
+          {
+            "name": "permission_closed",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Match",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "match_id",
+            "type": "u64"
+          },
+          {
+            "name": "host",
+            "type": "pubkey"
+          },
+          {
+            "name": "stake",
+            "type": "u64"
+          },
+          {
+            "name": "max_players",
+            "type": "u8"
+          },
+          {
+            "name": "player_count",
+            "type": "u8"
+          },
+          {
+            "name": "payout_mode",
+            "type": "u8"
+          },
+          {
+            "name": "fee_bps",
+            "type": "u16"
+          },
+          {
+            "name": "turn_seconds",
+            "type": "i64"
+          },
+          {
+            "name": "starting_dice",
+            "type": "u8"
+          },
+          {
+            "name": "status",
+            "type": "u8"
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          },
+          {
+            "name": "emergency_deadline",
+            "type": "i64"
+          },
+          {
+            "name": "vault_bump",
+            "type": "u8"
+          },
+          {
+            "name": "players",
+            "docs": [
+              "Fixed length-6 seat arrays (docs/ARCHITECTURE.md). Seats >= player_count stay default/inactive."
+            ],
+            "type": {
+              "array": [
+                "pubkey",
+                6
+              ]
+            }
+          },
+          {
+            "name": "active",
+            "type": {
+              "array": [
+                "bool",
+                6
+              ]
+            }
+          },
+          {
+            "name": "dice_count",
+            "type": {
+              "array": [
+                "u8",
+                6
+              ]
+            }
+          },
+          {
+            "name": "timeout_streaks",
+            "type": {
+              "array": [
+                "u8",
+                6
+              ]
+            }
+          },
+          {
+            "name": "elimination_order",
+            "type": {
+              "array": [
+                "u8",
+                6
+              ]
+            }
+          },
+          {
+            "name": "elimination_len",
+            "type": "u8"
+          },
+          {
+            "name": "final_ranking",
+            "type": {
+              "array": [
+                "u8",
+                6
+              ]
+            }
+          },
+          {
+            "name": "ranking_len",
+            "type": "u8"
+          },
+          {
+            "name": "winner_seat",
+            "type": "u8"
+          },
+          {
+            "name": "round",
+            "type": "u64"
+          },
+          {
+            "name": "starter_seat",
+            "type": "u8"
+          },
+          {
+            "name": "turn_seat",
+            "type": "u8"
+          },
+          {
+            "name": "turn_deadline",
+            "type": "i64"
+          },
+          {
+            "name": "standing_bid_qty",
+            "type": "u8"
+          },
+          {
+            "name": "standing_bid_face",
+            "type": "u8"
+          },
+          {
+            "name": "bid_seat",
+            "type": "u8"
+          },
+          {
+            "name": "bids_in_round",
+            "type": "u64"
+          },
+          {
+            "name": "commitments",
+            "type": {
+              "array": [
+                {
+                  "array": [
+                    "u8",
+                    32
+                  ]
+                },
+                6
+              ]
+            }
+          },
+          {
+            "name": "vrf_pending",
+            "type": "bool"
+          },
+          {
+            "name": "last_reveal_round",
+            "type": "u64"
+          },
+          {
+            "name": "last_bid_qty",
+            "type": "u8"
+          },
+          {
+            "name": "last_bid_face",
+            "type": "u8"
+          },
+          {
+            "name": "last_actual_count",
+            "type": "u8"
+          },
+          {
+            "name": "last_bidder_wins",
+            "type": "bool"
+          },
+          {
+            "name": "last_loser_seat",
+            "type": "u8"
+          },
+          {
+            "name": "revealed_dice",
+            "type": {
+              "array": [
+                {
+                  "array": [
+                    "u8",
+                    5
+                  ]
+                },
+                6
+              ]
+            }
+          },
+          {
+            "name": "revealed_counts",
+            "type": {
+              "array": [
+                "u8",
+                6
+              ]
+            }
+          },
+          {
+            "name": "roll_requested_at",
+            "type": "i64"
+          },
+          {
+            "name": "vrf_nonce",
+            "type": "u64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MatchCancelled",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "match_id",
+            "type": "u64"
+          },
+          {
+            "name": "player_count",
+            "type": "u8"
+          },
+          {
+            "name": "total_refunded",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MatchCreated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "match_id",
+            "type": "u64"
+          },
+          {
+            "name": "host",
+            "type": "pubkey"
+          },
+          {
+            "name": "stake",
+            "type": "u64"
+          },
+          {
+            "name": "max_players",
+            "type": "u8"
+          },
+          {
+            "name": "payout_mode",
+            "type": "u8"
+          },
+          {
+            "name": "fee_bps",
+            "type": "u16"
+          },
+          {
+            "name": "emergency_deadline",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MatchDelegated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "match_id",
+            "type": "u64"
+          },
+          {
+            "name": "host",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MatchFinishSubmitted",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "match_id",
+            "type": "u64"
+          },
+          {
+            "name": "winner_seat",
+            "type": "u8"
+          },
+          {
+            "name": "player_count",
+            "type": "u8"
+          },
+          {
+            "name": "hand_count",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MatchJoined",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "match_id",
+            "type": "u64"
+          },
+          {
+            "name": "player",
+            "type": "pubkey"
+          },
+          {
+            "name": "seat",
+            "type": "u8"
+          },
+          {
+            "name": "player_count",
+            "type": "u8"
+          },
+          {
+            "name": "status",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MatchSettled",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "match_id",
+            "type": "u64"
+          },
+          {
+            "name": "winner_seat",
+            "type": "u8"
+          },
+          {
+            "name": "fee_lamports",
+            "type": "u64"
+          },
+          {
+            "name": "net_lamports",
+            "type": "u64"
+          },
+          {
+            "name": "payouts",
+            "type": {
+              "array": [
+                "u64",
+                6
+              ]
+            }
+          },
+          {
+            "name": "base_status_updated",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MatchStarted",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "match_id",
+            "type": "u64"
+          },
+          {
+            "name": "host",
+            "type": "pubkey"
+          },
+          {
+            "name": "player_count",
+            "type": "u8"
+          },
+          {
+            "name": "starting_dice",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PlayerLeft",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "match_id",
+            "type": "u64"
+          },
+          {
+            "name": "seat",
+            "type": "u8"
+          },
+          {
+            "name": "match_finished",
+            "type": "bool"
+          },
+          {
+            "name": "winner_seat",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "RollFulfilled",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "match_id",
+            "type": "u64"
+          },
+          {
+            "name": "round",
+            "type": "u64"
+          },
+          {
+            "name": "nonce",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "RollRequested",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "match_id",
+            "type": "u64"
+          },
+          {
+            "name": "round",
+            "type": "u64"
+          },
+          {
+            "name": "nonce",
+            "type": "u64"
+          },
+          {
+            "name": "requested_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "TimeoutClaimed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "match_id",
+            "type": "u64"
+          },
+          {
+            "name": "round",
+            "type": "u64"
+          },
+          {
+            "name": "stalled_seat",
+            "type": "u8"
+          },
+          {
+            "name": "timeout_streak",
+            "type": "u8"
+          },
+          {
+            "name": "forfeited",
+            "type": "bool"
+          },
+          {
+            "name": "dice_remaining",
+            "type": "u8"
+          },
+          {
+            "name": "eliminated",
+            "type": "bool"
+          },
+          {
+            "name": "match_finished",
+            "type": "bool"
+          },
+          {
+            "name": "winner_seat",
+            "type": "u8"
+          },
+          {
+            "name": "next_round",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Vault",
+      "docs": [
+        "Per-match escrow PDA. Program-owned data account so settlement/refund idempotence is",
+        "tracked on-chain even if the base Match account is still owned by the Delegation Program.",
+        "Stakes are credited to this account with System Program transfers; payouts are direct",
+        "program-owned lamport debits leaving the rent-exempt minimum untouched.",
+        "",
+        "The Vault also stores the player list, stake and emergency deadline so `emergency_refund`",
+        "works from base-layer vault state alone, without depending on delegated Match state."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "match_key",
+            "type": "pubkey"
+          },
+          {
+            "name": "match_id",
+            "type": "u64"
+          },
+          {
+            "name": "stake",
+            "type": "u64"
+          },
+          {
+            "name": "emergency_deadline",
+            "type": "i64"
+          },
+          {
+            "name": "total_deposited",
+            "type": "u64"
+          },
+          {
+            "name": "total_paid_out",
+            "type": "u64"
+          },
+          {
+            "name": "player_count",
+            "type": "u8"
+          },
+          {
+            "name": "players",
+            "type": {
+              "array": [
+                "pubkey",
+                6
+              ]
+            }
+          },
+          {
+            "name": "settled",
+            "type": "bool"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    }
+  ]
+}

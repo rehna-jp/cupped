@@ -1,0 +1,273 @@
+// Shared transaction builders for the base layer and the Private ER (TEE).
+// Account sets mirror scripts/e2e-phase3.ts (verified on devnet 2026-12-20).
+import { BN } from "@coral-xyz/anchor";
+import { PublicKey, SystemProgram } from "@solana/web3.js";
+import {
+  EPHEMERAL_VAULT_ID,
+  MAGIC_CONTEXT_ID,
+  MAGIC_PROGRAM_ID,
+  PERMISSION_PROGRAM_ID,
+} from "./constants";
+import { handPda, matchPda, permissionPda, vaultPda } from "./pdas";
+import { remaining } from "./program";
+
+export interface TxResult {
+  sig: string;
+}
+
+// ------------------------------- Base layer -------------------------------
+
+export async function createMatchTx(
+  program: any,
+  args: { host: PublicKey; config: PublicKey; matchId: bigint | number | string; stake: bigint | number | string; maxPlayers?: number; payoutMode?: number },
+): Promise<{ sig: string; match: PublicKey; vault: PublicKey }> {
+  const match = matchPda(args.matchId);
+  const vault = vaultPda(match);
+  const sig = await program.methods
+    .createMatch(new BN(String(args.stake)), args.maxPlayers ?? 2, args.payoutMode ?? 0)
+    .accounts({
+      host: args.host,
+      config: args.config,
+      matchAccount: match,
+      vault,
+      systemProgram: SystemProgram.programId,
+    })
+    .rpc();
+  return { sig, match, vault };
+}
+
+export async function joinMatchTx(
+  program: any,
+  args: { player: PublicKey; match: PublicKey },
+): Promise<string> {
+  const vault = vaultPda(args.match);
+  return program.methods
+    .joinMatch()
+    .accounts({
+      player: args.player,
+      matchAccount: args.match,
+      vault,
+      systemProgram: SystemProgram.programId,
+    })
+    .rpc();
+}
+
+export async function initHandTx(
+  program: any,
+  args: { payer: PublicKey; match: PublicKey; seat: number },
+): Promise<string> {
+  return program.methods
+    .initHand(args.seat)
+    .accounts({
+      payer: args.payer,
+      matchAccount: args.match,
+      hand: handPda(args.match, args.seat),
+      systemProgram: SystemProgram.programId,
+    })
+    .rpc();
+}
+
+export async function delegateHandTx(
+  program: any,
+  args: { host: PublicKey; match: PublicKey; seat: number },
+): Promise<string> {
+  return program.methods
+    .delegateHand(args.seat)
+    .accounts({
+      host: args.host,
+      matchAccount: args.match,
+      hand: handPda(args.match, args.seat),
+    })
+    .rpc();
+}
+
+export async function startMatchTx(
+  program: any,
+  args: { host: PublicKey; match: PublicKey; playerCount: number },
+): Promise<string> {
+  const hands = Array.from({ length: args.playerCount }, (_, seat) => handPda(args.match, seat));
+  return program.methods
+    .startMatch()
+    .accounts({ host: args.host, matchAccount: args.match })
+    .remainingAccounts(remaining(hands, true))
+    .rpc();
+}
+
+export async function delegateMatchTx(
+  program: any,
+  args: { host: PublicKey; match: PublicKey; matchId: bigint | number | string },
+): Promise<string> {
+  return program.methods
+    .delegateMatch(new BN(String(args.matchId)))
+    .accounts({ host: args.host, matchAccount: args.match })
+    .rpc();
+}
+
+export async function cancelMatchTx(
+  program: any,
+  args: { host: PublicKey; match: PublicKey },
+): Promise<string> {
+  return program.methods
+    .cancelMatch()
+    .accounts({
+      host: args.host,
+      matchAccount: args.match,
+      vault: vaultPda(args.match),
+    })
+    .rpc();
+}
+
+export async function emergencyRefundTx(
+  program: any,
+  args: { match: PublicKey; players: PublicKey[] | string[] },
+): Promise<string> {
+  const players = args.players.map((p) => (typeof p === "string" ? new PublicKey(p) : p));
+  return program.methods
+    .emergencyRefund()
+    .accounts({
+      matchAccount: args.match,
+      vault: vaultPda(args.match),
+    })
+    .remainingAccounts(remaining(players, true))
+    .rpc();
+}
+
+export async function settleMatchTx(
+  program: any,
+  args: { config: PublicKey; match: PublicKey; treasury: PublicKey; recipients: PublicKey[] },
+): Promise<string> {
+  const vault = vaultPda(args.match);
+  return program.methods
+    .settleMatch()
+    .accounts({
+      config: args.config,
+      matchAccount: args.match,
+      vault,
+      treasury: args.treasury,
+    })
+    .remainingAccounts(remaining(args.recipients, true))
+    .rpc();
+}
+
+// ---------------------------------- TEE -----------------------------------
+
+export async function initHandPermissionTx(
+  program: any,
+  args: { owner: PublicKey; match: PublicKey; seat: number },
+): Promise<string> {
+  const hand = handPda(args.match, args.seat);
+  return program.methods
+    .initHandPermission(args.seat)
+    .accounts({
+      owner: args.owner,
+      matchAccount: args.match,
+      hand,
+      permission: permissionPda(hand),
+      permissionProgram: PERMISSION_PROGRAM_ID,
+      ephemeralVault: EPHEMERAL_VAULT_ID,
+      magicProgram: MAGIC_PROGRAM_ID,
+    })
+    .rpc();
+}
+
+export async function requestRollTx(
+  program: any,
+  args: { payer: PublicKey; match: PublicKey; playerCount: number },
+): Promise<string> {
+  const accounts: PublicKey[] = [];
+  for (let seat = 0; seat < args.playerCount; seat++) accounts.push(handPda(args.match, seat));
+  for (let seat = 0; seat < args.playerCount; seat++) {
+    accounts.push(permissionPda(handPda(args.match, seat)));
+  }
+  return program.methods
+    .requestRoll()
+    .accounts({ payer: args.payer, matchAccount: args.match })
+    .remainingAccounts(remaining(accounts, true))
+    .rpc();
+}
+
+export async function placeBidTx(
+  program: any,
+  args: { player: PublicKey; match: PublicKey; quantity: number; face: number },
+): Promise<string> {
+  return program.methods
+    .placeBid(args.quantity, args.face)
+    .accounts({ player: args.player, matchAccount: args.match })
+    .rpc();
+}
+
+export async function challengeTx(
+  program: any,
+  args: { player: PublicKey; match: PublicKey; playerCount: number },
+): Promise<string> {
+  const hands = Array.from({ length: args.playerCount }, (_, seat) => handPda(args.match, seat));
+  return program.methods
+    .challenge()
+    .accounts({ player: args.player, matchAccount: args.match })
+    .remainingAccounts(remaining(hands, true))
+    .rpc();
+}
+
+export async function claimTimeoutTx(
+  program: any,
+  args: { caller: PublicKey; match: PublicKey },
+): Promise<string> {
+  return program.methods
+    .claimTimeout()
+    .accounts({ caller: args.caller, matchAccount: args.match })
+    .rpc();
+}
+
+export async function leaveMatchTx(
+  program: any,
+  args: { player: PublicKey; match: PublicKey },
+): Promise<string> {
+  return program.methods
+    .leaveMatch()
+    .accounts({ player: args.player, matchAccount: args.match })
+    .rpc();
+}
+
+export async function scrubHandTx(
+  program: any,
+  args: { payer: PublicKey; match: PublicKey; seat: number },
+): Promise<string> {
+  const hand = handPda(args.match, args.seat);
+  return program.methods
+    .scrubHand(args.seat)
+    .accounts({
+      payer: args.payer,
+      matchAccount: args.match,
+      hand,
+      permission: permissionPda(hand),
+      permissionProgram: PERMISSION_PROGRAM_ID,
+      ephemeralVault: EPHEMERAL_VAULT_ID,
+      magicProgram: MAGIC_PROGRAM_ID,
+    })
+    .rpc();
+}
+
+export async function finishMatchTx(
+  program: any,
+  args: { payer: PublicKey; match: PublicKey; config: PublicKey; players: PublicKey[] | string[] },
+): Promise<string> {
+  const players = args.players.map((p) => (typeof p === "string" ? new PublicKey(p) : p));
+  const n = players.length;
+  const hands = Array.from({ length: n }, (_, seat) => handPda(args.match, seat));
+  const permissions = hands.map((h) => permissionPda(h));
+  return program.methods
+    .finishMatch()
+    .accounts({
+      payer: args.payer,
+      matchAccount: args.match,
+      config: args.config,
+      magicProgram: MAGIC_PROGRAM_ID,
+      magicContext: MAGIC_CONTEXT_ID,
+    })
+    .remainingAccounts([
+      ...remaining(hands, true),
+      ...remaining(permissions, false),
+      ...remaining(players, false),
+    ])
+    .rpc();
+}
