@@ -1,0 +1,517 @@
+{
+  "phase": 6,
+  "startedAt": "2026-12-21T04:19:46.285Z",
+  "webUrl": "http://localhost:5173",
+  "apiUrl": "http://localhost:8787",
+  "baseRpc": "https://rpc.magicblock.app/devnet",
+  "teeFqdn": "https://devnet-tee.magicblock.app",
+  "timingsMs": {
+    "clickToTable": 6750,
+    "clickToLiveRound": 29670,
+    "playerLiveToSpectatorLive": 680,
+    "total": 162141
+  },
+  "checks": {
+    "spectatorLiveWithNoWallet": true,
+    "spectatorShellHasSpectatorBadge": true,
+    "spectatorNoOwnHandPanel": true,
+    "spectatorHiddenCupsBeforeReveal": true,
+    "preRevealApiRevealRoundZero": true,
+    "preRevealApiRevealedDiceAllZero": true,
+    "preRevealApiCommitmentsPresent": true,
+    "preRevealNoHiddenDiceFields": true,
+    "preRevealNoOwnHandLeak": true,
+    "spectatorOnlySameOriginPublicApi": true,
+    "spectatorSawPublicRevealAfterChallenge": true,
+    "spectatorSawSettledResult": true,
+    "lobbyShowedLiveTable": true,
+    "eventLogHasCoreEvents": true,
+    "eventLogPreChallengeClean": true,
+    "eventChallengeShowsPublicReveal": true,
+    "settlementTxOnBase": true,
+    "vaultSettledAndDistributedPot": true,
+    "settlementEventMatches": true,
+    "playerUiMatchesBaseWinner": true,
+    "spectatorUiMatchesBaseWinner": true,
+    "noPlayerConsoleErrors": true,
+    "noPlayerPageErrors": true,
+    "noSpectatorConsoleErrors": true,
+    "noSpectatorPageErrors": true,
+    "noLobbyConsoleErrors": true
+  },
+  "screenshots": [
+    "phase6-watch-live.png",
+    "phase6-lobby.png",
+    "phase6-watch-reveal.png",
+    "phase6-player-showdown.png",
+    "phase6-player-result.png",
+    "phase6-watch-result.png"
+  ],
+  "playerConsoleErrors": [],
+  "playerPageErrors": [],
+  "spectatorConsoleErrors": [],
+  "spectatorPageErrors": [],
+  "lobbyConsoleErrors": [],
+  "botBefore": {
+    "bot": "byZrdENPGS2u7HSZXfcmWhzmT8YMpYxxwuq16Yv8NmA",
+    "balanceLamports": "475670372"
+  },
+  "matchId": "15",
+  "player": {
+    "seat": 1,
+    "ownHand": "1,4,4,2,5"
+  },
+  "spectator": {
+    "live": {
+      "status": 4,
+      "round": 1,
+      "live": "true",
+      "settled": "false",
+      "source": "tee",
+      "revealRound": 0,
+      "bidQty": 0,
+      "bidFace": 0,
+      "hiddenCupCount": 10,
+      "revealedDiceCount": 0,
+      "ownHandPresent": false,
+      "bodyMentionsYourHand": false,
+      "privacyNote": "Third-person view · no wallet, no hidden diceThis page reads only public base-layer and Private ER state from the public API. Before a challenge it receives commitments and dice counts — never the hidden hands. Revealed dice appear here only after a player calls the bluff on-chain.",
+      "spectatorBadge": "🔒 Spectator · no wallet",
+      "watchText": "Round 1Pot 0.002 SOLLive from Private ERWatching liveCupped Bot is on the clock0:17Waiting for the opening bidCupped Bot opens round 1."
+    },
+    "localStorageKeys": []
+  },
+  "lobby": {
+    "found": true,
+    "live": "true",
+    "status": "4",
+    "watchHref": "/watch/15",
+    "watchText": "Watch live",
+    "sourceText": "Public indexer · base-layer accounts + unauthenticated Private ER public Match reads",
+    "rowText": "#15Host byZr…8NmA2/2 seated · just nowStake0.001 SOLPot0.002 SOLStatusRound 1 liveWatch liveOpen table",
+    "timingsMs": 2705
+  },
+  "preReveal": {
+    "responseCount": 27,
+    "matchResponseCount": 13,
+    "eventResponseCount": 13,
+    "samplePaths": [
+      "/api/matches/15/events",
+      "/api/matches/15",
+      "/api/bot/info"
+    ],
+    "apiMatch": {
+      "status": 4,
+      "round": 1,
+      "live": true,
+      "source": "tee",
+      "lastRevealRound": 0,
+      "revealedDiceAllZero": true,
+      "commitments": [
+        "7c57535b29a9570979e628fe308ae89260b5ba6b67fdb7b5f6e8d38fe11f2904",
+        "c4047496321cb97ea16a899fab8cbe44edcfa96cc3244d31ae29fdfb8aa7c282",
+        "0000000000000000000000000000000000000000000000000000000000000000",
+        "0000000000000000000000000000000000000000000000000000000000000000",
+        "0000000000000000000000000000000000000000000000000000000000000000",
+        "0000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "publicKeys": [
+        "matchId",
+        "host",
+        "stake",
+        "maxPlayers",
+        "playerCount",
+        "payoutMode",
+        "feeBps",
+        "turnSeconds",
+        "startingDice",
+        "status",
+        "statusLabel",
+        "createdAt",
+        "emergencyDeadline",
+        "vaultBump",
+        "players",
+        "active",
+        "diceCount",
+        "timeoutStreaks",
+        "eliminationOrder",
+        "eliminationLen",
+        "finalRanking",
+        "rankingLen",
+        "winnerSeat",
+        "round",
+        "starterSeat",
+        "turnSeat",
+        "turnDeadline",
+        "standingBidQty",
+        "standingBidFace",
+        "bidSeat",
+        "bidsInRound",
+        "commitments",
+        "vrfPending",
+        "lastRevealRound",
+        "lastBidQty",
+        "lastBidFace",
+        "lastActualCount",
+        "lastBidderWins",
+        "lastLoserSeat",
+        "revealedDice",
+        "revealedCounts",
+        "rollRequestedAt",
+        "vrfNonce",
+        "bump",
+        "address",
+        "vaultAddress",
+        "live",
+        "source",
+        "baseStatus",
+        "baseStatusLabel",
+        "settled",
+        "vault",
+        "updatedAt"
+      ]
+    },
+    "hiddenDiceFieldHits": [],
+    "forbiddenKeyHits": 0,
+    "ownHandLeakHits": 0
+  },
+  "reveal": {
+    "dom": {
+      "round": 1,
+      "text": "Last public reveal · round 1Bid standsChallenger called Cupped Bot's bid of 2 × 6 — 2 showed; Challenger lost a die.Cupped Bot byZr…8NmAChallenger RSX9…vydaThese dice were written to the public Match only when the challenge landed.",
+      "shownDice": 10,
+      "revealedRounds": 1,
+      "status": "4",
+      "revealRound": "1"
+    },
+    "capturedAt": "2026-12-21T04:20:35.054Z"
+  },
+  "final": {
+    "player": {
+      "matchId": "15",
+      "status": 6,
+      "round": 7,
+      "turnSeat": "",
+      "mySeat": "1",
+      "role": "guest",
+      "settled": true,
+      "myTurn": false,
+      "bidQty": 0,
+      "bidFace": 0,
+      "resultVisible": true,
+      "resultTitle": "Cupped Bot takes the pot.",
+      "resultWinnerSeat": "0",
+      "resultPayout": "0.00195 SOL",
+      "settlementState": "settled",
+      "settlementSig": "5NAF6TAudwYPNwPv91ZVtvMFtHRqhG1zWzZyrx7Crnc8BG9BoeqBWspfip7kWcrgbCzi4X6W7GBbSGCRn6EdYiKq"
+    },
+    "spectator": {
+      "status": 6,
+      "settled": true,
+      "revealRound": 7,
+      "resultWinnerSeat": "0",
+      "resultTitle": "Cupped Bot takes the pot.",
+      "resultText": "Match complete · table #15Cupped Bot takes the pot.Cupped Bot (byZrdE…Yv8NmA) won the final showdown and the vault paid out on Solana devnet.Pot0.002 SOL2 × 0.001 SOL stakedProtocol fee0.00005 SOL2.5% of the potWinner net0.00195 SOLto Cupped BotSettled on Solana. Vault distributed 0.002 SOL (winner net + protocol fee).Final showdown · round 7Bid standsChallenger called Cupped Bot's bid of 2 × 6 — 2 showed.Cupped Bot byZr…8NmAChallenger RSX9…vyda",
+      "settlementText": "Settled on Solana. Vault distributed 0.002 SOL (winner net + protocol fee).",
+      "finalRevealDice": 4,
+      "finalRevealPresent": true,
+      "eventsCount": 29
+    },
+    "loopCount": 101
+  },
+  "onchain": {
+    "baseMatchStatus": 6,
+    "baseWinnerSeat": 0,
+    "players": [
+      "byZrdENPGS2u7HSZXfcmWhzmT8YMpYxxwuq16Yv8NmA",
+      "RSX9aGSwVMu1iiFYKg4fz6SZ8kEqNu3UAYcW1cSvyda"
+    ],
+    "vaultSettled": true,
+    "pot": "2000000",
+    "expectedFee": "50000",
+    "expectedNet": "1950000",
+    "settlementSig": "5NAF6TAudwYPNwPv91ZVtvMFtHRqhG1zWzZyrx7Crnc8BG9BoeqBWspfip7kWcrgbCzi4X6W7GBbSGCRn6EdYiKq",
+    "settlementSlot": 535380619,
+    "event": {
+      "found": true,
+      "winnerSeat": 0,
+      "feeLamports": "50000",
+      "netLamports": "1950000",
+      "baseStatusUpdated": false
+    },
+    "winner": "byZrdENPGS2u7HSZXfcmWhzmT8YMpYxxwuq16Yv8NmA"
+  },
+  "events": {
+    "count": 29,
+    "types": [
+      "created",
+      "live",
+      "round_start",
+      "bid",
+      "challenge",
+      "roll_requested",
+      "finished",
+      "settled"
+    ],
+    "firstChallenge": {
+      "seq": 5,
+      "at": "2026-12-21T04:20:33.762Z",
+      "type": "challenge",
+      "round": 1,
+      "seat": null,
+      "summary": "Challenge in round 1: 2 × 6 — 2 showed, bidder wins, seat 2 loses a die",
+      "data": {
+        "round": 1,
+        "bidQty": 2,
+        "bidFace": 6,
+        "actualCount": 2,
+        "bidderWins": true,
+        "loserSeat": 1,
+        "revealed": [
+          {
+            "seat": 0,
+            "dice": [
+              6,
+              4,
+              1,
+              6,
+              2
+            ],
+            "count": 2
+          },
+          {
+            "seat": 1,
+            "dice": [
+              1,
+              4,
+              4,
+              2,
+              5
+            ],
+            "count": 2
+          }
+        ]
+      }
+    },
+    "list": [
+      {
+        "seq": 1,
+        "type": "created",
+        "round": null,
+        "summary": "Table #15 opened at 0.001 SOL stake by byZr…8NmA"
+      },
+      {
+        "seq": 2,
+        "type": "live",
+        "round": 0,
+        "summary": "Match live on the Private ER (status Delegated)"
+      },
+      {
+        "seq": 3,
+        "type": "round_start",
+        "round": 1,
+        "summary": "Round 1 began — 10 dice in play, seat 1 to act"
+      },
+      {
+        "seq": 4,
+        "type": "bid",
+        "round": 1,
+        "summary": "Seat 1 (byZr…8NmA) bid 2 × 6"
+      },
+      {
+        "seq": 5,
+        "type": "challenge",
+        "round": 1,
+        "summary": "Challenge in round 1: 2 × 6 — 2 showed, bidder wins, seat 2 loses a die"
+      },
+      {
+        "seq": 6,
+        "type": "round_start",
+        "round": 2,
+        "summary": "Round 2 began — 9 dice in play, seat 2 to act"
+      },
+      {
+        "seq": 7,
+        "type": "bid",
+        "round": 2,
+        "summary": "Seat 2 (RSX9…vyda) bid 1 × 6"
+      },
+      {
+        "seq": 8,
+        "type": "bid",
+        "round": 2,
+        "summary": "Seat 1 (byZr…8NmA) bid 2 × 1"
+      },
+      {
+        "seq": 9,
+        "type": "challenge",
+        "round": 2,
+        "summary": "Challenge in round 2: 2 × 1 — 3 showed, bidder wins, seat 2 loses a die"
+      },
+      {
+        "seq": 10,
+        "type": "round_start",
+        "round": 3,
+        "summary": "Round 3 began — 8 dice in play, seat 2 to act"
+      },
+      {
+        "seq": 11,
+        "type": "bid",
+        "round": 3,
+        "summary": "Seat 2 (RSX9…vyda) bid 1 × 2"
+      },
+      {
+        "seq": 12,
+        "type": "challenge",
+        "round": 3,
+        "summary": "Challenge in round 3: 1 × 2 — 1 showed, bidder wins, seat 1 loses a die"
+      },
+      {
+        "seq": 13,
+        "type": "roll_requested",
+        "round": 3,
+        "summary": "VRF roll requested for round 3"
+      },
+      {
+        "seq": 14,
+        "type": "round_start",
+        "round": 4,
+        "summary": "Round 4 began — 7 dice in play, seat 1 to act"
+      },
+      {
+        "seq": 15,
+        "type": "bid",
+        "round": 4,
+        "summary": "Seat 1 (byZr…8NmA) bid 2 × 2"
+      },
+      {
+        "seq": 16,
+        "type": "challenge",
+        "round": 4,
+        "summary": "Challenge in round 4: 2 × 2 — 2 showed, bidder wins, seat 2 loses a die"
+      },
+      {
+        "seq": 17,
+        "type": "round_start",
+        "round": 5,
+        "summary": "Round 5 began — 6 dice in play, seat 2 to act"
+      },
+      {
+        "seq": 18,
+        "type": "bid",
+        "round": 5,
+        "summary": "Seat 2 (RSX9…vyda) bid 1 × 5"
+      },
+      {
+        "seq": 19,
+        "type": "challenge",
+        "round": 5,
+        "summary": "Challenge in round 5: 1 × 6 — 1 showed, bidder wins, seat 2 loses a die"
+      },
+      {
+        "seq": 20,
+        "type": "roll_requested",
+        "round": 5,
+        "summary": "VRF roll requested for round 5"
+      },
+      {
+        "seq": 21,
+        "type": "round_start",
+        "round": 6,
+        "summary": "Round 6 began — 5 dice in play, seat 2 to act"
+      },
+      {
+        "seq": 22,
+        "type": "bid",
+        "round": 6,
+        "summary": "Seat 2 (RSX9…vyda) bid 1 × 2"
+      },
+      {
+        "seq": 23,
+        "type": "challenge",
+        "round": 6,
+        "summary": "Challenge in round 6: 1 × 2 — 1 showed, bidder wins, seat 1 loses a die"
+      },
+      {
+        "seq": 24,
+        "type": "roll_requested",
+        "round": 6,
+        "summary": "VRF roll requested for round 6"
+      },
+      {
+        "seq": 25,
+        "type": "round_start",
+        "round": 7,
+        "summary": "Round 7 began — 4 dice in play, seat 1 to act"
+      },
+      {
+        "seq": 26,
+        "type": "bid",
+        "round": 7,
+        "summary": "Seat 1 (byZr…8NmA) bid 2 × 6"
+      },
+      {
+        "seq": 27,
+        "type": "challenge",
+        "round": 7,
+        "summary": "Challenge in round 7: 2 × 6 — 2 showed, bidder wins, seat 2 loses a die"
+      },
+      {
+        "seq": 28,
+        "type": "finished",
+        "round": 7,
+        "summary": "Match finished — seat 1 (byZr…8NmA) wins"
+      },
+      {
+        "seq": 29,
+        "type": "settled",
+        "round": 7,
+        "summary": "Vault settled — 0.002 SOL distributed (winner net 0.00195 SOL + fee 0.00005 SOL) to seat 1"
+      }
+    ]
+  },
+  "networkAudit": {
+    "spectatorApiResponses": 203,
+    "preRevealResponses": 27,
+    "postRevealResponses": 176,
+    "preRevealMatchPolls": 13,
+    "postRevealMatchPolls": 88,
+    "sawPublicRevealAfterChallenge": true,
+    "sawSettledAfterReveal": true,
+    "allResponsesForbiddenKeyHits": [],
+    "spectatorRequestCount": 289,
+    "spectatorRequestOrigins": [
+      "http://localhost:5173"
+    ],
+    "offOriginRequests": [],
+    "tokenOrDirectRpcRequests": [],
+    "sampleRequests": [
+      "/watch/15",
+      "/@vite/client",
+      "/src/main.tsx",
+      "/@react-refresh",
+      "/node_modules/.vite/deps/react.js",
+      "/node_modules/.vite/deps/react-dom_client.js",
+      "/src/polyfills.ts",
+      "/@fs/Users/mac/Desktop/cupped/node_modules/@fontsource-variable/manrope/index.css",
+      "/@fs/Users/mac/Desktop/cupped/node_modules/@fontsource/fraunces/500.css",
+      "/@fs/Users/mac/Desktop/cupped/node_modules/@fontsource/fraunces/600.css",
+      "/@fs/Users/mac/Desktop/cupped/node_modules/@fontsource/fraunces/700.css",
+      "/@fs/Users/mac/Desktop/cupped/node_modules/@fontsource/fraunces/500-italic.css",
+      "/@fs/Users/mac/Desktop/cupped/node_modules/@fontsource/fraunces/600-italic.css",
+      "/@fs/Users/mac/Desktop/cupped/node_modules/@fontsource/jetbrains-mono/400.css",
+      "/@fs/Users/mac/Desktop/cupped/node_modules/@fontsource/jetbrains-mono/500.css",
+      "/src/styles.css",
+      "/src/App.tsx",
+      "/node_modules/.vite/deps/react_jsx-dev-runtime.js",
+      "/@fs/Users/mac/Desktop/cupped/node_modules/vite-plugin-node-polyfills/shims/process/dist/index.js",
+      "/@fs/Users/mac/Desktop/cupped/node_modules/vite/dist/client/env.mjs"
+    ]
+  },
+  "videos": {
+    "player": "evidence/v0.1-demo-player.webm",
+    "spectator": "evidence/v0.1-demo-spectator.webm"
+  },
+  "durationMs": 162141,
+  "result": "PASS"
+}

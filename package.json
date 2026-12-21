@@ -27,7 +27,8 @@
     "start:server": "npm run start --workspace @cupped/server",
     "faucet:topup": "tsx scripts/fund-faucet.ts",
     "e2e:phase4": "tsx scripts/e2e-phase4.ts",
-    "e2e:phase5": "tsx scripts/e2e-phase5.ts"
+    "e2e:phase5": "tsx scripts/e2e-phase5.ts",
+    "e2e:phase6": "tsx scripts/e2e-phase6.ts"
   },
   "devDependencies": {
     "@coral-xyz/anchor": "^0.32.1",
