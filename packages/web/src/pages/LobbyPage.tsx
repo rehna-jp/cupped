@@ -2,15 +2,25 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { Link, useNavigate } from "react-router-dom";
 import { STATUS, describeError, type PublicConfig, type PublicMatch } from "@cupped/sdk";
 import { fetchLobby, isLikelyPubkey } from "../lib/tables";
+import { fetchApiMatches } from "../lib/publicApi";
 import { isValidMatchId } from "../lib/chain";
 import { cx, short, sol } from "../lib/format";
 import { statusText } from "../lib/match";
 import { timeAgo } from "../lib/recent";
 
-function TableRow({ match, open }: { match: PublicMatch; open?: boolean }) {
+type LobbyMatch = PublicMatch & { live?: boolean; settled?: boolean };
+
+function TableRow({ match, open }: { match: LobbyMatch; open?: boolean }) {
   const pot = BigInt(match.stake) * BigInt(match.playerCount || 1);
+  const settled = Boolean(match.settled) || match.status === STATUS.SETTLED;
+  const watchable = !open && (Boolean(match.live) || match.status >= STATUS.FINISHED);
   return (
-    <article className={cx("table-row card", open && "table-row--open")} data-testid={`lobby-table-${match.matchId}`}>
+    <article
+      className={cx("table-row card", open && "table-row--open")}
+      data-testid={`lobby-table-${match.matchId}`}
+      data-status={match.status}
+      data-live={match.live ? "true" : "false"}
+    >
       <div className="table-row__main">
         <span className="table-id mono">#{match.matchId}</span>
         <div className="table-row__who">
@@ -33,14 +43,34 @@ function TableRow({ match, open }: { match: PublicMatch; open?: boolean }) {
         </div>
         <div className="table-stat">
           <span className="label">Status</span>
-          <span className={cx("pill", open ? "pill--emerald" : "pill--muted")}>
-            {open ? "Open" : statusText(match, false)}
+          <span
+            className={cx(
+              "pill",
+              open ? "pill--emerald" : settled ? "pill--muted" : "pill--emerald",
+            )}
+          >
+            {open ? "Open" : statusText(match, settled)}
           </span>
         </div>
       </div>
-      <Link to={`/t/${match.matchId}`} className="btn btn--primary btn--sm table-row__cta">
-        {open ? "Take a seat" : "Open table"}
-      </Link>
+      <div className="table-row__ctas">
+        {watchable && (
+          <Link
+            to={`/watch/${match.matchId}`}
+            className="btn btn--primary btn--sm"
+            data-testid={`lobby-watch-${match.matchId}`}
+          >
+            {match.live && !settled ? "Watch live" : "Watch"}
+          </Link>
+        )}
+        <Link
+          to={`/t/${match.matchId}`}
+          className={cx("btn btn--sm", watchable ? "btn--ghost" : "btn--primary")}
+          data-testid={`lobby-open-${match.matchId}`}
+        >
+          {open ? "Take a seat" : "Open table"}
+        </Link>
+      </div>
     </article>
   );
 }
@@ -48,8 +78,8 @@ function TableRow({ match, open }: { match: PublicMatch; open?: boolean }) {
 export function LobbyPage() {
   const navigate = useNavigate();
   const [config, setConfig] = useState<PublicConfig | null>(null);
-  const [openTables, setOpenTables] = useState<PublicMatch[]>([]);
-  const [recentMatches, setRecentMatches] = useState<PublicMatch[]>([]);
+  const [matches, setMatches] = useState<LobbyMatch[]>([]);
+  const [source, setSource] = useState<"indexer" | "base">("indexer");
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -62,11 +92,32 @@ export function LobbyPage() {
     busy.current = true;
     setRefreshing(true);
     try {
-      const snap = await fetchLobby(24);
+      let nextConfig: PublicConfig | null = null;
+      let nextMatches: LobbyMatch[] | null = null;
+      let nextSource: "indexer" | "base" = "indexer";
+      try {
+        const api = await fetchApiMatches();
+        if (api.ok && api.config) {
+          nextConfig = api.config;
+          nextMatches = api.matches as LobbyMatch[];
+        }
+      } catch {
+        nextMatches = null;
+      }
+      if (!nextMatches) {
+        // Fallback: read the base layer directly if the indexer API is unreachable.
+        const snap = await fetchLobby(24);
+        nextConfig = snap.config;
+        nextSource = "base";
+        nextMatches = snap.recentMatches.map((m) => ({
+          ...m,
+          settled: m.status === STATUS.SETTLED || m.status === STATUS.FINISHED,
+        }));
+      }
       if (mounted.current) {
-        setConfig(snap.config);
-        setOpenTables(snap.openTables);
-        setRecentMatches(snap.recentMatches);
+        setConfig(nextConfig);
+        setMatches(nextMatches);
+        setSource(nextSource);
         setError(null);
       }
     } catch (e) {
@@ -90,7 +141,11 @@ export function LobbyPage() {
     };
   }, [load]);
 
-  const inPlay = recentMatches.filter((m) => m.status !== STATUS.OPEN).slice(0, 12);
+  const openTables = matches.filter((m) => m.status === STATUS.OPEN && m.playerCount < m.maxPlayers);
+  const inPlay = matches
+    .filter((m) => m.status !== STATUS.OPEN)
+    .sort((a, b) => Number(BigInt(b.matchId) - BigInt(a.matchId)))
+    .slice(0, 12);
 
   function onJoinById(e: FormEvent) {
     e.preventDefault();
@@ -106,8 +161,8 @@ export function LobbyPage() {
           <span className="eyebrow">Lobby · devnet</span>
           <h1>Open tables</h1>
           <p className="page-lede">
-            Tables read straight from the Cupped program on Solana devnet. Pick an open seat, or
-            jump straight to a table number.
+            Tables and live matches are indexed from public Solana devnet accounts by the Cupped
+            public API. Pick an open seat, watch a live table, or jump straight to a table number.
           </p>
         </div>
         <div className="lobby__head-actions">
@@ -226,8 +281,12 @@ export function LobbyPage() {
 
       <section className="lobby__section">
         <div className="section-head">
-          <h2>Recent tables</h2>
-          <span className="fine">Live matches show from the base snapshot until settled.</span>
+          <h2>Live &amp; recent tables</h2>
+          <span className="fine" data-testid="lobby-source">
+            {source === "indexer"
+              ? "Public indexer · base-layer accounts + unauthenticated Private ER public Match reads"
+              : "Direct base-layer read (indexer API unavailable)"}
+          </span>
         </div>
         {inPlay.length === 0 ? (
           <p className="fine lobby__none">No other tables yet.</p>

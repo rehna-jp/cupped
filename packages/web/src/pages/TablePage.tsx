@@ -301,6 +301,9 @@ function TableSession({ matchId }: { matchId: string }) {
           <Link to="/lobby" className="crumb-back">
             ← Lobby
           </Link>
+          <Link to={`/watch/${matchId}`} className="btn btn--ghost btn--sm" data-testid="watch-link">
+            Spectator view
+          </Link>
           <span className="table-bar__id">
             Table <strong className="mono">#{matchId}</strong>
           </span>
