@@ -13,7 +13,7 @@
     "vectors": "npm run vectors --workspace @cupped/rules",
     "test:program": "bash scripts/test-program.sh",
     "dev:web": "npm run sync:idl && npm run build --workspace @cupped/rules && concurrently -k -n api,web -c cyan,green \"npm run dev:server\" \"npm run dev:web:client\"",
-    "dev:bot": "echo 'dev:bot: bot service scaffold arrives in Phase 5' >&2 && exit 1",
+    "dev:bot": "npm run sync:idl && npm run build --workspace @cupped/rules && npm run dev --workspace @cupped/server",
     "deploy:devnet": "bash scripts/deploy-devnet.sh",
     "e2e": "npm run e2e:phase3",
     "e2e:phase3": "tsx scripts/e2e-phase3.ts",
@@ -26,7 +26,8 @@
     "build:web": "npm run build --workspace @cupped/web",
     "start:server": "npm run start --workspace @cupped/server",
     "faucet:topup": "tsx scripts/fund-faucet.ts",
-    "e2e:phase4": "tsx scripts/e2e-phase4.ts"
+    "e2e:phase4": "tsx scripts/e2e-phase4.ts",
+    "e2e:phase5": "tsx scripts/e2e-phase5.ts"
   },
   "devDependencies": {
     "@coral-xyz/anchor": "^0.32.1",

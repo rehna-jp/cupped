@@ -31,6 +31,12 @@ export const FAUCET_KEYPAIR_PATH = resolveRepoPath(env("FAUCET_KEYPAIR", "keys/f
 export const FAUCET_LAMPORTS = BigInt(env("FAUCET_LAMPORTS", "100000000")); // 0.1 SOL
 export const FAUCET_MIN_BALANCE = BigInt(env("FAUCET_MIN_BALANCE", "30000000")); // 0.03 SOL
 
+// Phase 5: server-side bot player (devnet only, keypair gitignored).
+export const BOT_KEYPAIR_PATH = resolveRepoPath(env("BOT_KEYPAIR", "keys/bot-keypair.json"));
+export const BOT_MAX_ACTIVE = Number(env("BOT_MAX_ACTIVE", "4"));
+export const BOT_OPEN_TTL_MS = Number(env("BOT_OPEN_TTL_MS", "600000")); // abandon unjoined bot tables after 10 min
+export const BOT_MIN_RESERVE_LAMPORTS = BigInt(env("BOT_MIN_RESERVE_LAMPORTS", "50000000")); // 0.05 SOL buffer
+
 /** Devnet only: refuse anything that looks like mainnet. */
 export function assertDevnet(rpc: string): void {
   if (/mainnet/i.test(rpc)) {
