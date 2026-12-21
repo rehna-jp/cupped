@@ -1,6 +1,6 @@
 // Normalized, JSON-safe views of public on-chain accounts. No Hand data is represented here.
 import { PublicKey } from "@solana/web3.js";
-import { START_DICE_MAX, STATUS_LABEL } from "./constants";
+import { START_DICE_MAX, STATUS_LABEL } from "./constants.js";
 
 const num = (v: any): number => (typeof v === "bigint" ? Number(v) : typeof v === "number" ? v : Number(v?.toString?.() ?? v));
 const key = (v: any): string => (typeof v === "string" ? v : v?.toBase58?.() ?? String(v));

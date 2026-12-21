@@ -7,7 +7,7 @@ import {
   PERMISSION_SEED,
   PROGRAM_ID,
   VAULT_SEED,
-} from "./constants";
+} from "./constants.js";
 
 export function u64Le(value: bigint | number | string): Buffer {
   const b = Buffer.alloc(8);

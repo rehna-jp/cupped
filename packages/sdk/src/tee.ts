@@ -4,7 +4,7 @@
 import bs58 from "bs58";
 import nacl from "tweetnacl";
 import { Connection, Keypair, PublicKey } from "@solana/web3.js";
-import { DEFAULT_TEE_FQDN } from "./constants";
+import { DEFAULT_TEE_FQDN } from "./constants.js";
 
 export interface TeeAuth {
   token: string;
@@ -70,19 +70,29 @@ export async function readTeeAccountUnauth(
   address: PublicKey,
   fqdn: string = DEFAULT_TEE_FQDN,
 ): Promise<{ owner: string; lamports: number; data: Buffer } | null> {
-  const res = await fetch(fqdn.replace(/\/+$/, ""), {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      jsonrpc: "2.0",
-      id: 1,
-      method: "getAccountInfo",
-      params: [address.toBase58(), { encoding: "base64", commitment: "confirmed" }],
-    }),
-  });
-  const json: any = await res.json().catch(() => null);
-  const value = json?.result?.value;
-  if (!value) return null;
-  const data = Buffer.from(value.data?.[0] ?? "", "base64");
-  return { owner: value.owner, lamports: value.lamports ?? 0, data };
+  const url = fqdn.replace(/\/+$/, "");
+  let lastError: unknown = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          method: "getAccountInfo",
+          params: [address.toBase58(), { encoding: "base64", commitment: "confirmed" }],
+        }),
+      });
+      const json: any = await res.json().catch(() => null);
+      const value = json?.result?.value;
+      if (!value) return null;
+      const data = Buffer.from(value.data?.[0] ?? "", "base64");
+      return { owner: value.owner, lamports: value.lamports ?? 0, data };
+    } catch (e) {
+      lastError = e;
+      await new Promise((r) => setTimeout(r, 400));
+    }
+  }
+  throw lastError;
 }

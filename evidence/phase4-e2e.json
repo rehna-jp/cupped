@@ -1,0 +1,432 @@
+{
+  "phase": 4,
+  "startedAt": "2026-12-21T03:52:30.073Z",
+  "webUrl": "http://localhost:5173",
+  "baseRpc": "https://rpc.magicblock.app/devnet",
+  "teeFqdn": "https://devnet-tee.magicblock.app",
+  "moves": [
+    {
+      "who": "host",
+      "action": "bid",
+      "round": 1,
+      "mySeat": "0",
+      "turnSeat": "0",
+      "bidQty": 0,
+      "bidFace": 0,
+      "ownDice": "5,4,6,6,3",
+      "at": "2026-12-21T03:53:12.450Z"
+    },
+    {
+      "who": "guest",
+      "action": "challenge",
+      "round": 1,
+      "mySeat": "1",
+      "turnSeat": "1",
+      "bidQty": 1,
+      "bidFace": 6,
+      "ownDice": "6,4,4,1,4",
+      "at": "2026-12-21T03:53:14.636Z"
+    },
+    {
+      "who": "guest",
+      "action": "bid",
+      "round": 2,
+      "mySeat": "1",
+      "turnSeat": "1",
+      "bidQty": 0,
+      "bidFace": 0,
+      "ownDice": "4,6,1,3",
+      "at": "2026-12-21T03:53:17.966Z"
+    },
+    {
+      "who": "host",
+      "action": "challenge",
+      "round": 2,
+      "mySeat": "0",
+      "turnSeat": "0",
+      "bidQty": 1,
+      "bidFace": 1,
+      "ownDice": "3,3,3,1,6",
+      "at": "2026-12-21T03:53:20.913Z"
+    },
+    {
+      "who": "host",
+      "action": "bid",
+      "round": 3,
+      "mySeat": "0",
+      "turnSeat": "0",
+      "bidQty": 0,
+      "bidFace": 0,
+      "ownDice": "2,2,2,5",
+      "at": "2026-12-21T03:53:23.560Z"
+    },
+    {
+      "who": "guest",
+      "action": "challenge",
+      "round": 3,
+      "mySeat": "1",
+      "turnSeat": "1",
+      "bidQty": 1,
+      "bidFace": 2,
+      "ownDice": "1,3,1,2",
+      "at": "2026-12-21T03:53:25.740Z"
+    },
+    {
+      "who": "guest",
+      "action": "bid",
+      "round": 4,
+      "mySeat": "1",
+      "turnSeat": "1",
+      "bidQty": 0,
+      "bidFace": 0,
+      "ownDice": "1,5,5",
+      "at": "2026-12-21T03:53:29.734Z"
+    },
+    {
+      "who": "host",
+      "action": "challenge",
+      "round": 4,
+      "mySeat": "0",
+      "turnSeat": "0",
+      "bidQty": 1,
+      "bidFace": 5,
+      "ownDice": "1,3,2,5",
+      "at": "2026-12-21T03:53:35.069Z"
+    },
+    {
+      "who": "host",
+      "action": "bid",
+      "round": 5,
+      "mySeat": "0",
+      "turnSeat": "0",
+      "bidQty": 0,
+      "bidFace": 0,
+      "ownDice": "1,6,2",
+      "at": "2026-12-21T03:53:46.800Z"
+    },
+    {
+      "who": "guest",
+      "action": "challenge",
+      "round": 5,
+      "mySeat": "1",
+      "turnSeat": "1",
+      "bidQty": 1,
+      "bidFace": 1,
+      "ownDice": "5,4,4",
+      "at": "2026-12-21T03:53:49.727Z"
+    },
+    {
+      "who": "guest",
+      "action": "bid",
+      "round": 6,
+      "mySeat": "1",
+      "turnSeat": "1",
+      "bidQty": 0,
+      "bidFace": 0,
+      "ownDice": "6,1",
+      "at": "2026-12-21T03:53:53.241Z"
+    },
+    {
+      "who": "host",
+      "action": "challenge",
+      "round": 6,
+      "mySeat": "0",
+      "turnSeat": "0",
+      "bidQty": 1,
+      "bidFace": 1,
+      "ownDice": "2,1,1",
+      "at": "2026-12-21T03:53:54.656Z"
+    },
+    {
+      "who": "host",
+      "action": "bid",
+      "round": 7,
+      "mySeat": "0",
+      "turnSeat": "0",
+      "bidQty": 0,
+      "bidFace": 0,
+      "ownDice": "1,4",
+      "at": "2026-12-21T03:53:58.163Z"
+    },
+    {
+      "who": "guest",
+      "action": "challenge",
+      "round": 7,
+      "mySeat": "1",
+      "turnSeat": "1",
+      "bidQty": 1,
+      "bidFace": 1,
+      "ownDice": "5,6",
+      "at": "2026-12-21T03:53:59.934Z"
+    },
+    {
+      "who": "guest",
+      "action": "bid",
+      "round": 8,
+      "mySeat": "1",
+      "turnSeat": "1",
+      "bidQty": 0,
+      "bidFace": 0,
+      "ownDice": "3",
+      "at": "2026-12-21T03:54:03.112Z"
+    },
+    {
+      "who": "host",
+      "action": "challenge",
+      "round": 8,
+      "mySeat": "0",
+      "turnSeat": "0",
+      "bidQty": 1,
+      "bidFace": 3,
+      "ownDice": "3,3",
+      "at": "2026-12-21T03:54:04.667Z"
+    },
+    {
+      "who": "host",
+      "action": "bid",
+      "round": 9,
+      "mySeat": "0",
+      "turnSeat": "0",
+      "bidQty": 0,
+      "bidFace": 0,
+      "ownDice": "2",
+      "at": "2026-12-21T03:54:07.546Z"
+    },
+    {
+      "who": "guest",
+      "action": "challenge",
+      "round": 9,
+      "mySeat": "1",
+      "turnSeat": "1",
+      "bidQty": 1,
+      "bidFace": 2,
+      "ownDice": "6",
+      "at": "2026-12-21T03:54:09.884Z"
+    }
+  ],
+  "showdowns": [
+    {
+      "round": 1,
+      "bidderSeat": "0",
+      "challengerSeat": "1",
+      "loserSeat": "1",
+      "bidderWins": "true",
+      "actual": "3",
+      "verdict": "Guest · Seat 2 lost the call — you keep the claim. Guest · Seat 2 loses one die and drops to 4."
+    },
+    {
+      "round": 2,
+      "bidderSeat": "1",
+      "challengerSeat": "0",
+      "loserSeat": "0",
+      "bidderWins": "true",
+      "actual": "2",
+      "verdict": "You lost the call — Guest · Seat 2 keeps the claim. You lose one die and drop to 4. Shake it off."
+    },
+    {
+      "round": 3,
+      "bidderSeat": "0",
+      "challengerSeat": "1",
+      "loserSeat": "1",
+      "bidderWins": "true",
+      "actual": "4",
+      "verdict": "Guest · Seat 2 lost the call — you keep the claim. Guest · Seat 2 loses one die and drops to 3."
+    },
+    {
+      "round": 4,
+      "bidderSeat": "1",
+      "challengerSeat": "0",
+      "loserSeat": "0",
+      "bidderWins": "true",
+      "actual": "3",
+      "verdict": "You lost the call — Guest · Seat 2 keeps the claim. You lose one die and drop to 3. Shake it off."
+    },
+    {
+      "round": 5,
+      "bidderSeat": "0",
+      "challengerSeat": "1",
+      "loserSeat": "1",
+      "bidderWins": "true",
+      "actual": "1",
+      "verdict": "Guest · Seat 2 lost the call — you keep the claim. Guest · Seat 2 loses one die and drops to 2."
+    },
+    {
+      "round": 6,
+      "bidderSeat": "1",
+      "challengerSeat": "0",
+      "loserSeat": "0",
+      "bidderWins": "true",
+      "actual": "3",
+      "verdict": "You lost the call — Guest · Seat 2 keeps the claim. You lose one die and drop to 2. Shake it off."
+    },
+    {
+      "round": 7,
+      "bidderSeat": "0",
+      "challengerSeat": "1",
+      "loserSeat": "1",
+      "bidderWins": "true",
+      "actual": "1",
+      "verdict": "Guest · Seat 2 lost the call — you keep the claim. Guest · Seat 2 loses one die and drops to 1."
+    },
+    {
+      "round": 8,
+      "bidderSeat": "1",
+      "challengerSeat": "0",
+      "loserSeat": "0",
+      "bidderWins": "true",
+      "actual": "3",
+      "verdict": "You lost the call — Guest · Seat 2 keeps the claim. You lose one die and drop to 1. Shake it off."
+    }
+  ],
+  "screenshots": [
+    "phase4-home.png",
+    "phase4-open-host.png",
+    "phase4-open-guest.png",
+    "phase4-handshake-host.png",
+    "phase4-handshake-guest.png",
+    "phase4-round-host.png",
+    "phase4-round-guest.png",
+    "phase4-round-action.png",
+    "phase4-showdown.png",
+    "phase4-result-host.png",
+    "phase4-result-guest.png"
+  ],
+  "consoleErrors": {
+    "host": [],
+    "guest": []
+  },
+  "pageErrors": {
+    "host": [],
+    "guest": []
+  },
+  "checks": {
+    "publicTeeHasNoRevealBeforeChallenge": true,
+    "settlementTxOnBase": true,
+    "vaultSettled": true,
+    "vaultDistributedPot": true,
+    "settlementEventEmitted": true,
+    "settlementEventMatches": true,
+    "treasuryReceivedFee": true,
+    "winnerReceivedAtLeastNet": true,
+    "vaultDecreasedByPot": true,
+    "baseMatchFinished": true,
+    "winnerAgreesWithBase": true,
+    "bothClientsAgreeOnWinner": true,
+    "bothClientsSeeSameSettlement": true,
+    "resultTitle": true,
+    "uiShowsNetPayout": true
+  },
+  "faucet": {
+    "ok": true,
+    "faucet": "3A5Asa8VyiC9uFEYRXF1SKdefoeHNEqvjsg6JBr1uFLs",
+    "balanceLamports": "2000000000",
+    "amountLamports": "100000000"
+  },
+  "home": {
+    "title": "Cupped — Liar's Dice, kept under the cup",
+    "stake": "0.001",
+    "potPreview": "Pot0.002 SOL"
+  },
+  "matchId": "12",
+  "timingsMs": {
+    "createTable": 5860,
+    "joinToFunded": 4911,
+    "fundedToLiveRound": 20579,
+    "createToLiveRound": 37980
+  },
+  "inviteUrl": "http://localhost:5173/t/12",
+  "firstRoundHands": {
+    "host": "5,4,6,6,3",
+    "guest": "6,4,4,1,4"
+  },
+  "privacySnapshot": {
+    "capturedAt": "2026-12-21T03:53:12.111Z",
+    "bytes": 601,
+    "teePublicStatus": 4,
+    "teePublicRound": 1,
+    "lastRevealRound": 0,
+    "revealedDiceAllZero": true,
+    "commitmentsPresent": [
+      "cc548d2f4f1a6885df6110b667fdb06781aa00df31dd766368465683e01df1f1",
+      "9c80e24ba14ddf0b6282294553948887efc4eb19464885d72f9ac4d87ced64a8"
+    ],
+    "handDiceFieldsInPublicAccount": []
+  },
+  "final": {
+    "host": {
+      "matchId": "12",
+      "status": 6,
+      "statusText": "Settled on Solana",
+      "round": 9,
+      "turnSeat": "",
+      "mySeat": "0",
+      "role": "host",
+      "settled": true,
+      "myTurn": false,
+      "bidQty": 0,
+      "bidFace": 0,
+      "resultVisible": true,
+      "resultTitle": "The pot is yours.",
+      "resultWinnerSeat": "0",
+      "resultPayout": "0.00195 SOL",
+      "settlementState": "settled",
+      "settlementSig": "4CwKj6oXFMSL7wXjYWRZZZ5UV3ta4qW855WE2fvT6Wm9EP72FjvUJnbfBqNRcQKK7tNDmRRR93BKaP38VacKN2sB"
+    },
+    "guest": {
+      "matchId": "12",
+      "status": 6,
+      "statusText": "Settled on Solana",
+      "round": 9,
+      "turnSeat": "",
+      "mySeat": "1",
+      "role": "guest",
+      "settled": true,
+      "myTurn": false,
+      "bidQty": 0,
+      "bidFace": 0,
+      "resultVisible": true,
+      "resultTitle": "Host takes the pot.",
+      "resultWinnerSeat": "0",
+      "resultPayout": "0.00195 SOL",
+      "settlementState": "settled",
+      "settlementSig": "4CwKj6oXFMSL7wXjYWRZZZ5UV3ta4qW855WE2fvT6Wm9EP72FjvUJnbfBqNRcQKK7tNDmRRR93BKaP38VacKN2sB"
+    }
+  },
+  "onchain": {
+    "baseMatchAddress": "G7468WWqrJoFc3mvuse9przyttUePdNadP7puW3Cjv2C",
+    "vaultAddress": "5BwvBqGuAB9CCAjVfnjCmDPmsK5MUmeBvhLGtW93vGUg",
+    "baseMatchStatus": 6,
+    "baseWinnerSeat": 0,
+    "vaultSettled": true,
+    "vaultTotalDeposited": "2000000",
+    "vaultTotalPaidOut": "2000000",
+    "stake": "1000000",
+    "pot": "2000000",
+    "expectedFee": "50000",
+    "expectedNet": "1950000",
+    "settlementSig": "4CwKj6oXFMSL7wXjYWRZZZ5UV3ta4qW855WE2fvT6Wm9EP72FjvUJnbfBqNRcQKK7tNDmRRR93BKaP38VacKN2sB",
+    "settlementSlot": 535373736,
+    "settlementBlockTime": 1797825258,
+    "settlementPayer": "MTEWGuqxUpYZGFJQcp8tLN7x5v9BSeoFHYWQQ3n3xzo",
+    "txFee": "94680",
+    "event": {
+      "found": true,
+      "winnerSeat": 0,
+      "feeLamports": "50000",
+      "netLamports": "1950000",
+      "winnerPayout": "1950000",
+      "baseStatusUpdated": false
+    },
+    "balances": {
+      "treasury": "4HKoiNgq41PXCNJL9vgxxWJnE6xN9K89RaCMQd9SsWJa",
+      "treasuryDelta": "50000",
+      "winner": "7nbFKAywFc7qkCn2k3tFCqMNLfw1xYtzk8ybfwcMsxYB",
+      "winnerDelta": "2269680",
+      "winnerRentAndPayoutOverNet": "319680",
+      "vaultDelta": "-2000000"
+    }
+  },
+  "completedAt": "2026-12-21T03:54:22.944Z",
+  "durationMs": 112871,
+  "loopCount": 77
+}

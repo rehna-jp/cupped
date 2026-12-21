@@ -7,9 +7,9 @@ import {
   MAGIC_CONTEXT_ID,
   MAGIC_PROGRAM_ID,
   PERMISSION_PROGRAM_ID,
-} from "./constants";
-import { handPda, matchPda, permissionPda, vaultPda } from "./pdas";
-import { remaining } from "./program";
+} from "./constants.js";
+import { handPda, matchPda, permissionPda, vaultPda } from "./pdas.js";
+import { remaining } from "./program.js";
 
 export interface TxResult {
   sig: string;
