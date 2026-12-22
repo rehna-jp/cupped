@@ -1,8 +1,29 @@
 # STATUS
 
-Last updated: 2026-12-22 (Phase 9 marketplace COMPLETE on devnet — Milestone M2 `v0.2-theme` reached; stopped at checkpoint awaiting human go-ahead before Phase 12/17; nothing pushed)
+Last updated: 2026-12-22 (Phase 12 provable fairness page COMPLETE on devnet; proceeding to Phase 17 submission prep; `main` + `v0.1-demo` + `v0.2-theme` pushed)
 
 ## Current phase
+Phase 12: **COMPLETE** — accepted with `npm run e2e:phase12` (**8/8 checks true**, `evidence/phase12-e2e.json`, 2 screenshots) and `npm run verify:fairness -- --match 21 --pack 17`. A fresh wallet-less browser (`localStorage.length === 0`) loaded `/m/21/fairness?pack=17`, verified Match #21's showdown histogram, final bid verdict, Vault math, 9 base-layer transactions, and both scrubbed base-layer `Hand` PDAs (`dice=0, salt=0, round=0`), verified Pack #17's 3-slot VRF derivation against on-chain `PackConfig`, and proved that tampering 1 byte in pack randomness or 1 revealed die in the client-side SHA-256 commitment sandbox causes immediate verification failure.
+
+## Done (Phase 12)
+- **Server (`packages/server/src/fairness.ts`, `indexer.ts`, `index.ts`):**
+  - `indexer.ts` tracks per-round public commitment snapshots (`roundCommitments` map) for live matches without touching private Hands.
+  - `fairness.ts` exposes public-only endpoints under `/api/fairness`: `GET /recent` (settled/revealed matches + drawn packs), `GET /match/:id` (Match + Vault PDAs, base-layer Hand PDA scrub audit, Permission PDAs, captured round commitments, public events, base-layer transaction trail via `getSignaturesForAddress` + decoded instructions/events, and `PackGrant`), and `GET /pack/:packId` (`PackDraw`, `PackConfig`, and base VRF/mint/market transaction trail).
+- **Web (`packages/web/src/lib/fairness.ts`, `pages/FairnessPage.tsx`, `App.tsx`, `Header.tsx`, `ResultPanel.tsx`, `WatchPage.tsx`, `PacksPage.tsx`):**
+  - Pure client-side verifiers using `@cupped/rules` SHA-256 (`verifyShowdownAndVault`, `verifyPackDrawClient`, `verifyHandCommitmentClient`, `tamperHexString`).
+  - `/m/:matchId/fairness` and `/fairness` run inside `SpectatorShell` (wallet-free, zero `localStorage` writes). Includes match/pack pickers, showdown & vault audit, Hand/Permission PDA scrub status, base tx trail, public event log, interactive PackDraw VRF verifier with 1-byte tamper toggle, interactive SHA-256 hand commitment sandbox with 1-die tamper toggle, and copyable `@cupped/rules` verify-yourself snippet.
+  - Linked from main header nav (`Fairness`), `SpectatorShell` nav (`Fairness`), `ResultPanel` (`Verify fairness →`), `WatchPage` (`Fairness proof →`), and `PacksPage` (`Verify VRF →`).
+- **CLI & E2E (`scripts/verify-fairness.ts`, `scripts/e2e-phase12.ts`):**
+  - `npm run verify:fairness -- --match 21 --pack 17` independently verifies Match #21 and Pack #17 directly against devnet RPC.
+  - `npm run e2e:phase12` validates `/m/21/fairness?pack=17` end-to-end in headless Chrome including tamper/restore checks and zero console/page errors.
+
+## Phase 12 evidence
+- `npm run verify:fairness -- --match 21 --pack 17` → **PASS** (`Match #21 OK (round=5, vrfNonce=5, settled=true)`, `Pack #17 OK (vrfNonce=1, randomness=7071450c42fc70a0...)`).
+- `npm run e2e:phase12` → **PASS**, `durationMs=13,349`, **8/8 checks true**, console errors `[]`, page errors `[]`; full JSON `evidence/phase12-e2e.json`; screenshots `evidence/phase12-fairness-pass.png`, `evidence/phase12-fairness-tamper.png`; visual review passed.
+- `npm run typecheck` clean; `npm run build:web` clean.
+- Mocked/faked in Phase 12: **none**. Disclosed limitations: TEE per-move transaction logs remain redacted to unauthenticated third parties, so `/api/fairness/match/:id` surfaces base-layer escrow/delegation/settlement transactions, public Match showdown/VRF state, scrubbed base Hand PDAs, and any in-memory indexer round commitments captured while the server was running; the interactive hand-commitment sandbox uses a canonical `@cupped/rules` vector by default because real match salts are scrubbed to zeros before undelegation.
+
+## Previous current phase (Phase 9)
 Phase 9: **COMPLETE (Milestone M2 `v0.2-theme`)** — accepted with `npm run e2e:phase9` (**13/13 checks true**, `evidence/phase9-e2e.json`, 5 screenshots). A fresh devnet seller wallet ripped and claimed a Standard pack, listed two SPL items into listing-owned escrow ATAs via `/collection` (`list-price-<mint>` + `list-item-<mint>`), cancelled one via `/market` (token returned to seller, escrow + `Listing` closed), and sold the other atomically to a fresh buyer browser (`buy-listing-<mint>`) with exact 250 bps fee to treasury (`+250,000` lamports), net + rent to seller (`+11,197,150` lamports), `ItemSold` event in the Recent Sales feed, and secondary `equip` by the buyer on `/collection`. Negative checks passed on devnet: seller cannot equip a listed item (`InvalidAssetAccount`), unlisted/cancelled items cannot be bought (`AccountNotInitialized`), and seller cannot buy their own listing (`SelfBuy`).
 
 ## Done (Phase 9)
@@ -294,7 +315,7 @@ Phase 0: tool check DONE; risk spikes A-F COMPLETE (all PASS; see `docs/PHASE0_S
 - Phase 6: no mocks in the devnet e2e. The indexer reads real base accounts and the real unauthenticated TEE public Match; the spectator page is a separate wallet-less shell using only the public API. Disclosed limitations: in-memory indexer/event history (no persistence across server restarts), events derived from ~1 s HTTP polls (SSE exists; WatchPage polls 900 ms), and old debris table #9 shown as live due to TEE status 2 counting as live.
 
 ## Next step
-**Checkpoint M2 (`v0.2-theme`) reached.** Phase 9 is complete and committed locally (`phase 9: marketplace complete`), with local tag `v0.2-theme` created; nothing pushed to `origin`. Per `AGENTS.md` rule 2b, stop and wait for explicit human go-ahead at milestone M2 before starting **Phase 12 (Fairness page)** and then **Phase 17 (Submission)** (and ask whether ready to push commits/tags).
+Phase 12 is complete and committed locally (`phase 12: provable fairness page complete`). Proceeding immediately to **Phase 17: Submission** per user instruction: write hackathon [README.md](file:///Users/mac/Desktop/cupped/README.md), update [RUBRIC.md](file:///Users/mac/Desktop/cupped/docs/RUBRIC.md) and [DEMO_AND_SUBMISSION.md](file:///Users/mac/Desktop/cupped/docs/DEMO_AND_SUBMISSION.md), verify `.gitignore` / zero secrets, run final checks, and report readiness to push & submit.
 
 ## Phase 3 working notes (complete)
 - Read MagicBlock Dev Skill `.agents/skills/magicblock` + Phase 0 spike code before writing ER code.

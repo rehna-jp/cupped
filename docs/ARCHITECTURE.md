@@ -65,6 +65,10 @@
 - **Server/API (`packages/server/src/market.ts`):** polls `Listing` PDAs (`dataSize: 141`) + base `Config` and scans recent `PROGRAM_ID` signatures for `ItemSold` events; serves `GET /api/market` (active listings, per-rarity floors, overall floor, bounds, recent sales) and `POST /api/market/refresh`.
 - **Web:** `fetchOwnedItems` (`lib/packs.ts`) resolves real SPL balances via `getTokenAccountsByOwner` joined with Claimed `PackDraw` records so listed items leave `/collection` and bought items appear in the buyer's `/collection` with working `Equip` and `List SOL` controls; `/market` (`MarketPage.tsx`, `lib/market.ts`) renders rarity floor cards, My Listings, filtered Active Listings, and Recent Sales. Phase 9 e2e is `scripts/e2e-phase9.ts` with evidence `evidence/phase9-e2e.json` and screenshots `evidence/phase9-*.png`.
 
+### Phase 12 implementation notes (provable fairness page)
+- **Server/API (`packages/server/src/fairness.ts`, `indexer.ts`):** `GET /api/fairness/recent`, `GET /api/fairness/match/:id`, and `GET /api/fairness/pack/:packId` serve public base-layer `Match`, `Vault`, scrubbed `Hand` PDAs, `Permission` PDAs, `PackDraw`, `PackConfig`, `PackGrant`, base-layer tx trails, and in-memory `roundCommitments` snapshots captured during live indexing. Never touches private Hands on TEE.
+- **Web & CLI (`packages/web/src/pages/FairnessPage.tsx`, `lib/fairness.ts`, `scripts/verify-fairness.ts`):** `/m/:matchId/fairness` and `/fairness` run inside `SpectatorShell` (wallet-free, zero `localStorage`), recomputing showdown histograms/verdicts, Vault math, PackDraw VRF item derivations (`cupped-item-v2` against on-chain `PackConfig.odds`), and SHA-256 hand commitments client-side via `@cupped/rules`, with interactive 1-byte pack and 1-die reveal tamper controls. `npm run verify:fairness` runs the same verification directly from devnet RPC; `npm run e2e:phase12` tests pass/tamper/restore in Chrome (`evidence/phase12-e2e.json`).
+
 ## On-chain accounts
 
 ### Base layer
