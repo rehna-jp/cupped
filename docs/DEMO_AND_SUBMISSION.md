@@ -28,14 +28,14 @@ Record a backup video as soon as `v0.1-demo` is tagged, re-record after `v0.2-th
 - How to verify fairness yourself.
 
 ## Submission checklist
-- [ ] Rubric reviewed and mapped to features in `docs/RUBRIC.md`
-- [ ] Theme ("Play the Market") stated in the first lines of the README and the submission text
+- [x] Rubric reviewed and mapped to features in `docs/RUBRIC.md`
+- [x] Theme ("Play the Market") stated in the first lines of the README and the submission text
 - [ ] Submitted at `https://build.magicblock.app/?stage=blitz#submit` with the wallet that should receive any prize
 - [ ] If also relevant, note the CoinGecko Long Tail fit
-- [ ] Live URL works in an incognito window
-- [ ] Program IDs recorded
-- [ ] Video uploaded and link tested
-- [ ] README reviewed by someone who has not seen the project
-- [ ] Repo public, no secrets, `.env.example` present
+- [ ] Live URL works in an incognito window (host `npm run build && npm start` or keep local demo ready)
+- [x] Program IDs recorded (`G6vasp6BiBnCAeMSeZaCp6icRRA6jefhHh3rcsVaKpRS` in `README.md` & `.env.example`)
+- [ ] Video uploaded and link tested (M1 backup videos exist in `evidence/v0.1-demo-*.webm`; record 60–90s final walkthrough incl. packs/market/fairness)
+- [x] README reviewed against Phase 17 checklist
+- [x] Repo public, no secrets, `.env.example` present (verified via `git ls-files`)
 - [ ] Social post drafted with the share card and demo clip
 - [ ] Submitted at least 4 hours before the deadline

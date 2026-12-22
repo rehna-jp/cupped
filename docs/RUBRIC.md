@@ -13,10 +13,10 @@
 ## Our mapping (assumed criteria)
 | Criterion | Our answer | Where to see it |
 |---|---|---|
-| Fits the "Play the Market" theme | Win, collect, own and trade collectibles, plus compete in duels | Packs, collection, market |
-| Real ownership | Items are real wallet-held assets, not database rows | `/collection`, explorer links |
-| Trade | Peer-to-peer marketplace and spectator side bets | `/market`, side bets on tables |
-| Creativity | Hidden-information bluffing game with pack-ripping and bots | Table, pack opening, bot challenges |
-| Meaningful use of MagicBlock | Private ER for hidden hands, ER for real-time play, VRF for dice and packs, zero-fee moves | Fairness page, README |
-| Technical quality | Verified commitments, escrow safety, tests, `emergency_refund` | Repo, fairness page |
-| Fun to use | Polish, animation, sound, one-click play vs bot | Demo video, live URL |
+| Fits the "Play the Market" theme | Compete in Liar's Dice duels, win & buy VRF packs, own SPL collectibles, equip cosmetics, and trade peer-to-peer | `/`, `/packs`, `/collection`, `/market` |
+| Real ownership | Every pack item is a supply-1 SPL token (0 decimals) held in the player's ATA, verifiable on Solana Explorer | `/collection`, explorer links, `evidence/phase7-e2e.json` |
+| Trade | Fixed-price peer-to-peer marketplace (`list_item`, `cancel_listing`, `buy_item`) with listing escrow, protocol fee, rarity floors, and `ItemSold` sales feed | `/market`, `evidence/phase9-e2e.json` |
+| Creativity | Hidden-information bluffing game where even the server/host cannot read opponent dice, paired with VRF pack-ripping and table cosmetics | `/t/:id`, `/watch/:id`, `/packs` |
+| Meaningful use of MagicBlock | Private ER (TEE + owner-only `EphemeralPermission`) for hidden hands, gasless ER gameplay, single terminal commit + `settle_match_action` Magic Action, ER + base VRF | `/m/:id/fairness`, `README.md`, `evidence/phase3-e2e.json`, `evidence/phase6-e2e.json` |
+| Technical quality | Shared TS/Rust rules + JSON test vectors, 22 Rust + 39 Anchor + 57 TS tests, 8 devnet E2E suites, `emergency_refund`, hand scrubbing, tamper-tested fairness page | `tests/cupped.ts`, `/m/21/fairness`, `scripts/verify-fairness.ts` |
+| Fun to use | One-click Play vs Bot, animated pack rip reveal, procedural seeded SVG cups/dice, sound cues, live spectator view | `/`, `/packs`, `/watch/:id` |

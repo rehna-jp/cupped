@@ -1,8 +1,16 @@
 # STATUS
 
-Last updated: 2026-12-22 (Phase 12 provable fairness page COMPLETE on devnet; proceeding to Phase 17 submission prep; `main` + `v0.1-demo` + `v0.2-theme` pushed)
+Last updated: 2026-12-22 (Phase 17 submission prep COMPLETE — README, rubric, checklist, final verification green; awaiting human approval to push & submit)
 
 ## Current phase
+Phase 17: **COMPLETE (ready for human submission)** — [README.md](file:///Users/mac/Desktop/cupped/README.md), [RUBRIC.md](file:///Users/mac/Desktop/cupped/docs/RUBRIC.md), and [DEMO_AND_SUBMISSION.md](file:///Users/mac/Desktop/cupped/docs/DEMO_AND_SUBMISSION.md) updated with the Play the Market mapping, Why Ephemeral Rollups breakdown, ASCII architecture diagram, devnet program/PDA addresses, quick-start commands, fairness verification guide, and disclosed limitations. Secret audit confirmed zero `.env` or keypair files tracked in git.
+
+## Done (Phase 17)
+- **`README.md`:** Rewrote from Agent Pack template into full hackathon submission README with Play the Market table, Why Ephemeral Rollups section, architecture diagram, devnet-only notice + deployed IDs, quick start, fairness verification instructions (`npm run verify:fairness` & `/m/:id/fairness`), and disclosed limitations.
+- **Docs & audit:** Updated `docs/RUBRIC.md` and `docs/DEMO_AND_SUBMISSION.md` checklist; audited `git ls-files` for secrets/keypairs (clean).
+- **Final regression checks:** `npm run typecheck`, `npm run build`, `npm run test:rules` (57/57), `npm run verify:fairness -- --match 21 --pack 17` all verified passing. Remaining human-only steps for final submission: record/upload final 60–90 s demo video (M1 backup videos exist in `evidence/v0.1-demo-*.webm`), optionally deploy a public live URL (`npm run build && npm start`), approve pushing Phase 12 + Phase 17 commits, and submit at `https://build.magicblock.app/?stage=blitz#submit`.
+
+## Previous current phase (Phase 12)
 Phase 12: **COMPLETE** — accepted with `npm run e2e:phase12` (**8/8 checks true**, `evidence/phase12-e2e.json`, 2 screenshots) and `npm run verify:fairness -- --match 21 --pack 17`. A fresh wallet-less browser (`localStorage.length === 0`) loaded `/m/21/fairness?pack=17`, verified Match #21's showdown histogram, final bid verdict, Vault math, 9 base-layer transactions, and both scrubbed base-layer `Hand` PDAs (`dice=0, salt=0, round=0`), verified Pack #17's 3-slot VRF derivation against on-chain `PackConfig`, and proved that tampering 1 byte in pack randomness or 1 revealed die in the client-side SHA-256 commitment sandbox causes immediate verification failure.
 
 ## Done (Phase 12)
@@ -315,7 +323,7 @@ Phase 0: tool check DONE; risk spikes A-F COMPLETE (all PASS; see `docs/PHASE0_S
 - Phase 6: no mocks in the devnet e2e. The indexer reads real base accounts and the real unauthenticated TEE public Match; the spectator page is a separate wallet-less shell using only the public API. Disclosed limitations: in-memory indexer/event history (no persistence across server restarts), events derived from ~1 s HTTP polls (SSE exists; WatchPage polls 900 ms), and old debris table #9 shown as live due to TEE status 2 counting as live.
 
 ## Next step
-Phase 12 is complete and committed locally (`phase 12: provable fairness page complete`). Proceeding immediately to **Phase 17: Submission** per user instruction: write hackathon [README.md](file:///Users/mac/Desktop/cupped/README.md), update [RUBRIC.md](file:///Users/mac/Desktop/cupped/docs/RUBRIC.md) and [DEMO_AND_SUBMISSION.md](file:///Users/mac/Desktop/cupped/docs/DEMO_AND_SUBMISSION.md), verify `.gitignore` / zero secrets, run final checks, and report readiness to push & submit.
+Phase 17 is complete and committed locally (`phase 17: submission prep complete`). Ask the user for confirmation to push `main` to `origin`, then they can upload the final demo video / public URL (if desired) and submit at `https://build.magicblock.app/?stage=blitz#submit`.
 
 ## Phase 3 working notes (complete)
 - Read MagicBlock Dev Skill `.agents/skills/magicblock` + Phase 0 spike code before writing ER code.
