@@ -4,6 +4,7 @@ import {
   FAUCET_KEYPAIR_PATH,
   FAUCET_LAMPORTS,
   FAUCET_MIN_BALANCE,
+  FAUCET_SECRET_KEY,
   loadOrCreateKeypair,
 } from "./config";
 
@@ -14,7 +15,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
  * from a dedicated dispenser keypair (gitignored). Never used for mainnet or real funds.
  */
 export function createFaucet(connection: Connection) {
-  const dispenser = loadOrCreateKeypair(FAUCET_KEYPAIR_PATH);
+  const dispenser = loadOrCreateKeypair(FAUCET_KEYPAIR_PATH, 0o600, FAUCET_SECRET_KEY);
   const lastFundedAt = new Map<string, number>();
   const inflight = new Set<string>();
 

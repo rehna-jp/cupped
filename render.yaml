@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: cupped
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: SOLANA_RPC_ENDPOINT
+        value: https://rpc.magicblock.app/devnet
+      - key: ROUTER_ENDPOINT
+        value: https://devnet-router.magicblock.app/
+      - key: ER_TEE_DEVNET
+        value: https://devnet-tee.magicblock.app/
+      - key: CUPPED_PROGRAM_ID
+        value: G6vasp6BiBnCAeMSeZaCp6icRRA6jefhHh3rcsVaKpRS
+      - key: FAUCET_SECRET_KEY
+        sync: false
+      - key: BOT_SECRET_KEY
+        sync: false

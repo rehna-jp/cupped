@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { STATUS, explorerAddress, type PublicMatch } from "@cupped/sdk";
 import { isValidMatchId } from "../lib/chain";
 import { clock, copyText, cx, sol, short } from "../lib/format";
-import { seatDisplayName, statusText, statusTone } from "../lib/match";
+import { seatDisplayName, statusText, statusTone, totalDice } from "../lib/match";
 import { fetchProfiles } from "../lib/packs";
 import type { PublicPlayerProfile } from "@cupped/sdk";
 import { useSession } from "../state/SessionContext";
@@ -627,10 +627,9 @@ function TableSession({ matchId }: { matchId: string }) {
                             Standing bid by {seatDisplayName(live, standing.seat, mySeat)}
                           </span>
                           <span className="fine">
-                            {standing.quantity} {standing.quantity === 1 ? "die" : "dice"} show at least{" "}
-                            {standing.quantity} × {standing.face}
-                            {standing.face === 1 ? "" : "s"} ·{" "}
-                            {live.bidsInRound} {live.bidsInRound === 1 ? "bid" : "bids"} this round
+                            Claim: at least {standing.quantity} × {standing.face} across all{" "}
+                            {totalDice(live)} dice · {live.bidsInRound}{" "}
+                            {live.bidsInRound === 1 ? "bid" : "bids"} this round
                           </span>
                         </div>
                       </>

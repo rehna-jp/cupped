@@ -54,6 +54,7 @@ import {
   BOT_MAX_ACTIVE,
   BOT_MIN_RESERVE_LAMPORTS,
   BOT_OPEN_TTL_MS,
+  BOT_SECRET_KEY,
   loadOrCreateKeypair,
 } from "./config";
 
@@ -234,7 +235,7 @@ function thinkDelayMs(m: PublicMatch): number {
 const round4 = (n: number) => Math.round(n * 10000) / 10000;
 
 export function createBotService(connection: Connection, teeFqdn: string) {
-  const bot = loadOrCreateKeypair(BOT_KEYPAIR_PATH);
+  const bot = loadOrCreateKeypair(BOT_KEYPAIR_PATH, 0o600, BOT_SECRET_KEY);
   const botPubkey = bot.publicKey.toBase58();
   const { program: baseProgram } = makeProgram(connection, bot);
   const records = new Map<string, BotMatchRecord>();

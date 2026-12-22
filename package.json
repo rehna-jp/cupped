@@ -6,7 +6,8 @@
     "packages/*"
   ],
   "scripts": {
-    "build": "npm run build --workspaces --if-present",
+    "build": "npm run build:rules && npm run build:web",
+    "start": "npm run start:server",
     "typecheck": "npm run typecheck --workspaces --if-present && tsc --noEmit -p tsconfig.json",
     "test": "npm run test:rules && npm run test:program",
     "test:rules": "npm run test --workspace @cupped/rules",

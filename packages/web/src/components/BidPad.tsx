@@ -136,8 +136,7 @@ export function BidPad({
               <>
                 Bid {quantity} × {face}
                 <span className="btn__sub">
-                  {quantity} {quantity === 1 ? "die" : "dice"} show at least {quantity} {face}
-                  {face === 1 ? "" : "s"}
+                  Claim at least {quantity} × {face} across all {total} dice
                 </span>
               </>
             )}
