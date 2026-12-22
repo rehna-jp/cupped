@@ -335,6 +335,43 @@ export interface PublicPackDraw {
   bump: number;
 }
 
+// ------------------------------ Phase 8 cosmetics ------------------------------
+
+export interface EquippedCosmeticView {
+  mint: string;
+  rarity: number;
+  /** 8-byte seed as 16 lowercase hex chars; art derives from it. */
+  seed: string;
+}
+
+export interface PublicPlayerProfile {
+  owner: string;
+  equippedCup: EquippedCosmeticView | null;
+  equippedDice: EquippedCosmeticView | null;
+  bump: number;
+}
+
+function normalizeEquipped(raw: any): EquippedCosmeticView | null {
+  if (!raw) return null;
+  const mint = key(raw.mint);
+  if (!mint || mint === "11111111111111111111111111111111") return null;
+  return {
+    mint,
+    rarity: num(raw.rarity),
+    seed: hex(raw.seed ?? []),
+  };
+}
+
+/** Public on-chain PlayerProfile. Cosmetic only; contains no dice or hand data. */
+export function normalizePlayerProfile(raw: any): PublicPlayerProfile {
+  return {
+    owner: key(raw.owner),
+    equippedCup: normalizeEquipped(raw.equippedCup),
+    equippedDice: normalizeEquipped(raw.equippedDice),
+    bump: num(raw.bump),
+  };
+}
+
 export function normalizePackDraw(raw: any): PublicPackDraw {
   return {
     packId: String(raw.packId),

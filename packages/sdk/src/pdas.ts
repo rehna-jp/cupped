@@ -12,6 +12,7 @@ import {
   PACK_SEED,
   PERMISSION_PROGRAM_ID,
   PERMISSION_SEED,
+  PROFILE_SEED,
   PROGRAM_ID,
   TOKEN_PROGRAM_ID,
   VAULT_SEED,
@@ -91,6 +92,15 @@ export function associatedTokenAddress(owner: PublicKey, mint: PublicKey): Publi
   return PublicKey.findProgramAddressSync(
     [owner.toBuffer(), TOKEN_PROGRAM_ID.toBuffer(), mint.toBuffer()],
     ASSOCIATED_TOKEN_PROGRAM_ID,
+  )[0];
+}
+
+// ------------------------------ Phase 8 cosmetics ------------------------------
+
+export function profilePda(owner: PublicKey): PublicKey {
+  return PublicKey.findProgramAddressSync(
+    [Buffer.from(PROFILE_SEED), owner.toBuffer()],
+    PROGRAM_ID,
   )[0];
 }
 

@@ -28,6 +28,10 @@ export const PACK_SEED = "pack";
 export const PACK_GRANT_SEED = "pack_grant";
 export const ITEM_MINT_SEED = "item_mint";
 
+// Phase 8 cosmetics at the table (cosmetic only; never affects rules or odds)
+export const PROFILE_SEED = "profile";
+export const COSMETIC_SLOT = { CUP: 0, DICE: 1 } as const;
+
 export const PACK_TYPE = { STANDARD: 0, PREMIUM: 1, BOT_BOUNTY: 2 } as const;
 export const PACK_TYPE_LABEL: Record<number, string> = {
   0: "Standard",

@@ -23,6 +23,7 @@ import {
   packDrawPda,
   packGrantPda,
   permissionPda,
+  profilePda,
   vaultPda,
 } from "./pdas.js";
 import { remaining } from "./program.js";
@@ -393,6 +394,29 @@ export async function claimPackTx(
     })
     .rpc();
   return { sig, mints };
+}
+
+// ------------------------------ Phase 8 cosmetics ------------------------------
+
+export async function equipTx(
+  program: any,
+  args: { owner: PublicKey; packId: bigint | number | string; itemIndex: number },
+): Promise<{ sig: string; profile: PublicKey; mint: PublicKey }> {
+  const packDraw = packDrawPda(args.packId);
+  const mint = itemMintPda(packDraw, args.itemIndex);
+  const ownerAta = associatedTokenAddress(args.owner, mint);
+  const sig = await program.methods
+    .equip(new BN(String(args.packId)), args.itemIndex)
+    .accounts({
+      owner: args.owner,
+      profile: profilePda(args.owner),
+      packDraw,
+      mint,
+      ownerAta,
+      systemProgram: SystemProgram.programId,
+    })
+    .rpc();
+  return { sig, profile: profilePda(args.owner), mint };
 }
 
 export async function finishMatchTx(

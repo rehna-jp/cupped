@@ -30,6 +30,8 @@ const MESSAGES: Record<string, string> = {
   ConstraintTokenOwner: "Account owner mismatch — refreshing table state.",
   AccountAlreadyInitialized: "Already initialized — refreshing table state.",
   AlreadyProcessed: "That transaction was already processed.",
+  InvalidPackStatus: "That pack is not ready for this action yet.",
+  InvalidAssetAccount: "You don't own that item — equip an item from your own claimed pack.",
   BlockhashNotFound: "The network moved on — please try again.",
 };
 
