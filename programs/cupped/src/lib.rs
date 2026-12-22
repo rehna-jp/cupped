@@ -20,7 +20,10 @@ use anchor_lang::{AccountDeserialize, AccountSerialize};
 use anchor_spl::associated_token::{
     self, get_associated_token_address, AssociatedToken,
 };
-use anchor_spl::token::{self, InitializeMint2, Mint, MintTo, Token, TokenAccount};
+use anchor_spl::token::{
+    self, CloseAccount, InitializeMint2, Mint, MintTo, Token, TokenAccount,
+    Transfer as TokenTransfer,
+};
 use ephemeral_rollups_sdk::{
     access_control::{
         instructions::{CloseEphemeralPermissionCpi, CreateEphemeralPermissionCpi},
@@ -67,6 +70,9 @@ pub const ITEM_MINT_SEED: &[u8] = b"item_mint";
 
 // Phase 8 cosmetics: equipped cup/dice per wallet, verified on-chain against owned SPL items.
 pub const PROFILE_SEED: &[u8] = b"profile";
+
+// Phase 9 marketplace: peer-to-peer fixed-price escrow listings per unique item mint.
+pub const LISTING_SEED: &[u8] = b"listing";
 
 pub const PACK_SIZE: usize = rules::PACK_SIZE;
 pub const PACK_STATUS_PENDING: u8 = 0;
@@ -229,6 +235,13 @@ pub enum CuppedError {
     InvalidAssetAccount,
     #[msg("Pack draw result is not available")]
     PackNotDrawn,
+    // Phase 9 marketplace errors
+    #[msg("Listing price is outside the allowed market bounds")]
+    InvalidListingPrice,
+    #[msg("Listing is not active")]
+    ListingInactive,
+    #[msg("Seller cannot buy their own listing")]
+    SelfBuy,
 }
 
 #[account]
@@ -514,6 +527,29 @@ impl PlayerProfile {
     pub const SIZE: usize = 32 + (1 + 32 + 1 + rules::SEED_BYTES) * 2 + 1;
 }
 
+/// Fixed-price peer-to-peer marketplace listing (Phase 9).
+/// Seeded by `[b"listing", mint]` because each Cupped item mint has supply 1.
+/// Escrows the SPL token in `escrow_ata` (authority = `listing` PDA) until bought or cancelled.
+#[account]
+pub struct Listing {
+    pub seller: Pubkey,
+    pub mint: Pubkey,
+    pub escrow_ata: Pubkey,
+    pub pack_id: u64,
+    pub item_index: u8,
+    pub slot: u8,
+    pub rarity: u8,
+    pub seed: [u8; rules::SEED_BYTES],
+    pub price: u64,
+    pub active: bool,
+    pub created_at: i64,
+    pub bump: u8,
+}
+
+impl Listing {
+    pub const SIZE: usize = 32 + 32 + 32 + 8 + 1 + 1 + 1 + rules::SEED_BYTES + 8 + 1 + 8 + 1;
+}
+
 // ---------------------------------------------------------------------------
 // Events (public data only; hidden dice/salt never appear here)
 // ---------------------------------------------------------------------------
@@ -767,6 +803,44 @@ pub struct CosmeticEquipped {
     pub mint: Pubkey,
     pub rarity: u8,
     pub seed: [u8; rules::SEED_BYTES],
+}
+
+#[event]
+pub struct ItemListed {
+    pub listing: Pubkey,
+    pub seller: Pubkey,
+    pub mint: Pubkey,
+    pub pack_id: u64,
+    pub item_index: u8,
+    pub slot: u8,
+    pub rarity: u8,
+    pub seed: [u8; rules::SEED_BYTES],
+    pub price: u64,
+    pub created_at: i64,
+}
+
+#[event]
+pub struct ListingCancelled {
+    pub listing: Pubkey,
+    pub seller: Pubkey,
+    pub mint: Pubkey,
+}
+
+#[event]
+pub struct ItemSold {
+    pub listing: Pubkey,
+    pub seller: Pubkey,
+    pub buyer: Pubkey,
+    pub mint: Pubkey,
+    pub pack_id: u64,
+    pub item_index: u8,
+    pub slot: u8,
+    pub rarity: u8,
+    pub seed: [u8; rules::SEED_BYTES],
+    pub price: u64,
+    pub fee_lamports: u64,
+    pub seller_lamports: u64,
+    pub sold_at: i64,
 }
 
 // ---------------------------------------------------------------------------
@@ -3187,15 +3261,16 @@ pub mod cupped {
         Ok(())
     }
 
-    /// Equip one claimed item (cup or dice set) from a Claimed PackDraw owned by the signer.
-    /// Ownership is verified on-chain: PackDraw must belong to the signer and be Claimed, the
-    /// mint must be one of its item mints, and the signer's canonical ATA must hold >= 1 unit.
-    /// Creates the PlayerProfile on first use (idempotent PDA). Cosmetic only — never affects
-    /// match rules or odds.
+    /// Equip one claimed item (cup or dice set) held in the signer's wallet.
+    /// Ownership is verified on-chain: PackDraw must be Claimed, the mint must match
+    /// `PackDraw.mints[item_index]`, and the signer's canonical ATA must belong to the signer
+    /// and hold >= 1 unit (works for both pack openers and secondary-market buyers, while
+    /// blocking listed items whose token sits in escrow). Cosmetic only — never affects match
+    /// rules or odds.
     pub fn equip(ctx: Context<Equip>, pack_id: u64, item_index: u8) -> Result<()> {
+        let _ = pack_id;
         let owner_key = ctx.accounts.owner.key();
         let draw = &ctx.accounts.pack_draw;
-        require_keys_eq!(draw.owner, owner_key, CuppedError::Unauthorized);
         require!(
             draw.status == PACK_STATUS_CLAIMED,
             CuppedError::InvalidPackStatus
@@ -3211,6 +3286,11 @@ pub mod cupped {
             ctx.accounts.mint.key(),
             CuppedError::InvalidAssetAccount
         );
+        require_keys_eq!(
+            ctx.accounts.owner_ata.owner,
+            owner_key,
+            CuppedError::Unauthorized
+        );
         let expected_ata = get_associated_token_address(&owner_key, &mint_key);
         require_keys_eq!(
             ctx.accounts.owner_ata.key(),
@@ -3220,11 +3300,6 @@ pub mod cupped {
         require_keys_eq!(
             ctx.accounts.owner_ata.mint,
             mint_key,
-            CuppedError::InvalidAssetAccount
-        );
-        require_keys_eq!(
-            ctx.accounts.owner_ata.owner,
-            owner_key,
             CuppedError::InvalidAssetAccount
         );
         require!(
@@ -3253,6 +3328,298 @@ pub mod cupped {
             mint: mint_key,
             rarity: item.rarity,
             seed: item.seed,
+        });
+        Ok(())
+    }
+
+    /// List an owned Cupped item on the peer-to-peer marketplace at a fixed SOL price.
+    /// Transfers the supply-1 token into a listing-owned escrow ATA.
+    /// Price bounds are enforced from `Config` (`min_stake <= price <= max_stake`).
+    pub fn list_item(
+        ctx: Context<ListItem>,
+        pack_id: u64,
+        item_index: u8,
+        price: u64,
+    ) -> Result<()> {
+        let config = &ctx.accounts.config;
+        require!(
+            price >= config.min_stake && price <= config.max_stake,
+            CuppedError::InvalidListingPrice
+        );
+        let draw = &ctx.accounts.pack_draw;
+        require!(
+            draw.status == PACK_STATUS_CLAIMED,
+            CuppedError::InvalidPackStatus
+        );
+        require!(
+            (item_index as usize) < PACK_SIZE,
+            CuppedError::InvalidAssetAccount
+        );
+        let spec = draw.items[item_index as usize];
+        require!((spec.slot as usize) < 2, CuppedError::InvalidAssetAccount);
+        let mint_key = draw.mints[item_index as usize];
+        require_keys_eq!(
+            mint_key,
+            ctx.accounts.mint.key(),
+            CuppedError::InvalidAssetAccount
+        );
+
+        let seller_key = ctx.accounts.seller.key();
+        require_keys_eq!(
+            ctx.accounts.seller_ata.owner,
+            seller_key,
+            CuppedError::Unauthorized
+        );
+        require_keys_eq!(
+            ctx.accounts.seller_ata.key(),
+            get_associated_token_address(&seller_key, &mint_key),
+            CuppedError::InvalidAssetAccount
+        );
+        require_keys_eq!(
+            ctx.accounts.seller_ata.mint,
+            mint_key,
+            CuppedError::InvalidAssetAccount
+        );
+        require!(
+            ctx.accounts.seller_ata.amount >= 1,
+            CuppedError::InvalidAssetAccount
+        );
+
+        let listing_key = ctx.accounts.listing.key();
+        let expected_escrow = get_associated_token_address(&listing_key, &mint_key);
+        require_keys_eq!(
+            ctx.accounts.escrow_ata.key(),
+            expected_escrow,
+            CuppedError::InvalidAssetAccount
+        );
+
+        let now = Clock::get()?.unix_timestamp;
+        let listing = &mut ctx.accounts.listing;
+        listing.seller = seller_key;
+        listing.mint = mint_key;
+        listing.escrow_ata = expected_escrow;
+        listing.pack_id = pack_id;
+        listing.item_index = item_index;
+        listing.slot = spec.slot;
+        listing.rarity = spec.rarity;
+        listing.seed = spec.seed;
+        listing.price = price;
+        listing.active = true;
+        listing.created_at = now;
+        listing.bump = ctx.bumps.listing;
+
+        associated_token::create_idempotent(CpiContext::new(
+            ctx.accounts.associated_token_program.to_account_info(),
+            associated_token::Create {
+                payer: ctx.accounts.seller.to_account_info(),
+                associated_token: ctx.accounts.escrow_ata.to_account_info(),
+                authority: ctx.accounts.listing.to_account_info(),
+                mint: ctx.accounts.mint.to_account_info(),
+                system_program: ctx.accounts.system_program.to_account_info(),
+                token_program: ctx.accounts.token_program.to_account_info(),
+            },
+        ))?;
+
+        token::transfer(
+            CpiContext::new(
+                ctx.accounts.token_program.to_account_info(),
+                TokenTransfer {
+                    from: ctx.accounts.seller_ata.to_account_info(),
+                    to: ctx.accounts.escrow_ata.to_account_info(),
+                    authority: ctx.accounts.seller.to_account_info(),
+                },
+            ),
+            1,
+        )?;
+
+        emit!(ItemListed {
+            listing: listing_key,
+            seller: seller_key,
+            mint: mint_key,
+            pack_id,
+            item_index,
+            slot: spec.slot,
+            rarity: spec.rarity,
+            seed: spec.seed,
+            price,
+            created_at: now,
+        });
+        Ok(())
+    }
+
+    /// Seller cancels an active listing, reclaiming the item from escrow and closing both
+    /// the escrow ATA and Listing PDA back to the seller.
+    pub fn cancel_listing(ctx: Context<CancelListing>) -> Result<()> {
+        let listing = &ctx.accounts.listing;
+        require!(listing.active, CuppedError::ListingInactive);
+        let mint_key = ctx.accounts.mint.key();
+        let seller_key = ctx.accounts.seller.key();
+        require_keys_eq!(listing.mint, mint_key, CuppedError::InvalidAssetAccount);
+        require_keys_eq!(
+            listing.escrow_ata,
+            ctx.accounts.escrow_ata.key(),
+            CuppedError::InvalidAssetAccount
+        );
+        require_keys_eq!(
+            ctx.accounts.seller_ata.key(),
+            get_associated_token_address(&seller_key, &mint_key),
+            CuppedError::InvalidAssetAccount
+        );
+
+        associated_token::create_idempotent(CpiContext::new(
+            ctx.accounts.associated_token_program.to_account_info(),
+            associated_token::Create {
+                payer: ctx.accounts.seller.to_account_info(),
+                associated_token: ctx.accounts.seller_ata.to_account_info(),
+                authority: ctx.accounts.seller.to_account_info(),
+                mint: ctx.accounts.mint.to_account_info(),
+                system_program: ctx.accounts.system_program.to_account_info(),
+                token_program: ctx.accounts.token_program.to_account_info(),
+            },
+        ))?;
+
+        let signer_seeds: &[&[u8]] = &[LISTING_SEED, mint_key.as_ref(), &[listing.bump]];
+        token::transfer(
+            CpiContext::new_with_signer(
+                ctx.accounts.token_program.to_account_info(),
+                TokenTransfer {
+                    from: ctx.accounts.escrow_ata.to_account_info(),
+                    to: ctx.accounts.seller_ata.to_account_info(),
+                    authority: ctx.accounts.listing.to_account_info(),
+                },
+                &[signer_seeds],
+            ),
+            1,
+        )?;
+        token::close_account(CpiContext::new_with_signer(
+            ctx.accounts.token_program.to_account_info(),
+            CloseAccount {
+                account: ctx.accounts.escrow_ata.to_account_info(),
+                destination: ctx.accounts.seller.to_account_info(),
+                authority: ctx.accounts.listing.to_account_info(),
+            },
+            &[signer_seeds],
+        ))?;
+
+        emit!(ListingCancelled {
+            listing: ctx.accounts.listing.key(),
+            seller: seller_key,
+            mint: mint_key,
+        });
+        Ok(())
+    }
+
+    /// Atomic peer-to-peer purchase: buyer pays SOL (net to seller, protocol fee to treasury)
+    /// and receives the escrowed token; escrow ATA and Listing PDA close back to the seller.
+    pub fn buy_item(ctx: Context<BuyItem>) -> Result<()> {
+        let listing = &ctx.accounts.listing;
+        require!(listing.active, CuppedError::ListingInactive);
+        let mint_key = ctx.accounts.mint.key();
+        let seller_key = ctx.accounts.seller.key();
+        let buyer_key = ctx.accounts.buyer.key();
+        require_keys_eq!(listing.mint, mint_key, CuppedError::InvalidAssetAccount);
+        require_keys_eq!(
+            listing.escrow_ata,
+            ctx.accounts.escrow_ata.key(),
+            CuppedError::InvalidAssetAccount
+        );
+        require_keys_eq!(listing.seller, seller_key, CuppedError::Unauthorized);
+        require_keys_neq!(listing.seller, buyer_key, CuppedError::SelfBuy);
+        require_keys_eq!(
+            ctx.accounts.treasury.key(),
+            ctx.accounts.config.treasury,
+            CuppedError::InvalidTreasury
+        );
+        require_keys_eq!(
+            ctx.accounts.buyer_ata.key(),
+            get_associated_token_address(&buyer_key, &mint_key),
+            CuppedError::InvalidAssetAccount
+        );
+
+        let price = listing.price;
+        let fee_lamports = ((price as u128)
+            .checked_mul(ctx.accounts.config.fee_bps as u128)
+            .ok_or(CuppedError::MathOverflow)?
+            / (MAX_BPS as u128)) as u64;
+        let seller_lamports = price
+            .checked_sub(fee_lamports)
+            .ok_or(CuppedError::MathOverflow)?;
+
+        if fee_lamports > 0 {
+            system_program::transfer(
+                CpiContext::new(
+                    ctx.accounts.system_program.to_account_info(),
+                    SystemTransfer {
+                        from: ctx.accounts.buyer.to_account_info(),
+                        to: ctx.accounts.treasury.to_account_info(),
+                    },
+                ),
+                fee_lamports,
+            )?;
+        }
+        if seller_lamports > 0 {
+            system_program::transfer(
+                CpiContext::new(
+                    ctx.accounts.system_program.to_account_info(),
+                    SystemTransfer {
+                        from: ctx.accounts.buyer.to_account_info(),
+                        to: ctx.accounts.seller.to_account_info(),
+                    },
+                ),
+                seller_lamports,
+            )?;
+        }
+
+        associated_token::create_idempotent(CpiContext::new(
+            ctx.accounts.associated_token_program.to_account_info(),
+            associated_token::Create {
+                payer: ctx.accounts.buyer.to_account_info(),
+                associated_token: ctx.accounts.buyer_ata.to_account_info(),
+                authority: ctx.accounts.buyer.to_account_info(),
+                mint: ctx.accounts.mint.to_account_info(),
+                system_program: ctx.accounts.system_program.to_account_info(),
+                token_program: ctx.accounts.token_program.to_account_info(),
+            },
+        ))?;
+
+        let signer_seeds: &[&[u8]] = &[LISTING_SEED, mint_key.as_ref(), &[listing.bump]];
+        token::transfer(
+            CpiContext::new_with_signer(
+                ctx.accounts.token_program.to_account_info(),
+                TokenTransfer {
+                    from: ctx.accounts.escrow_ata.to_account_info(),
+                    to: ctx.accounts.buyer_ata.to_account_info(),
+                    authority: ctx.accounts.listing.to_account_info(),
+                },
+                &[signer_seeds],
+            ),
+            1,
+        )?;
+        token::close_account(CpiContext::new_with_signer(
+            ctx.accounts.token_program.to_account_info(),
+            CloseAccount {
+                account: ctx.accounts.escrow_ata.to_account_info(),
+                destination: ctx.accounts.seller.to_account_info(),
+                authority: ctx.accounts.listing.to_account_info(),
+            },
+            &[signer_seeds],
+        ))?;
+
+        let sold_at = Clock::get()?.unix_timestamp;
+        emit!(ItemSold {
+            listing: ctx.accounts.listing.key(),
+            seller: seller_key,
+            buyer: buyer_key,
+            mint: mint_key,
+            pack_id: listing.pack_id,
+            item_index: listing.item_index,
+            slot: listing.slot,
+            rarity: listing.rarity,
+            seed: listing.seed,
+            price,
+            fee_lamports,
+            seller_lamports,
+            sold_at,
         });
         Ok(())
     }
@@ -3881,6 +4248,98 @@ pub struct Equip<'info> {
     pub system_program: Program<'info, System>,
 }
 
+#[derive(Accounts)]
+#[instruction(pack_id: u64, item_index: u8, price: u64)]
+pub struct ListItem<'info> {
+    #[account(mut)]
+    pub seller: Signer<'info>,
+    #[account(seeds = [CONFIG_SEED], bump = config.bump)]
+    pub config: Account<'info, Config>,
+    #[account(
+        seeds = [PACK_SEED, pack_id.to_le_bytes().as_ref()],
+        bump = pack_draw.bump
+    )]
+    pub pack_draw: Account<'info, PackDraw>,
+    pub mint: Account<'info, Mint>,
+    #[account(mut)]
+    pub seller_ata: Account<'info, TokenAccount>,
+    #[account(
+        init,
+        payer = seller,
+        space = 8 + Listing::SIZE,
+        seeds = [LISTING_SEED, mint.key().as_ref()],
+        bump
+    )]
+    pub listing: Account<'info, Listing>,
+    /// CHECK: escrow ATA owned by the listing PDA; validated and created idempotently in handler.
+    #[account(mut)]
+    pub escrow_ata: UncheckedAccount<'info>,
+    pub token_program: Program<'info, Token>,
+    pub associated_token_program: Program<'info, AssociatedToken>,
+    pub system_program: Program<'info, System>,
+}
+
+#[derive(Accounts)]
+pub struct CancelListing<'info> {
+    #[account(mut)]
+    pub seller: Signer<'info>,
+    #[account(
+        mut,
+        close = seller,
+        seeds = [LISTING_SEED, mint.key().as_ref()],
+        bump = listing.bump,
+        constraint = listing.seller == seller.key() @ CuppedError::Unauthorized
+    )]
+    pub listing: Account<'info, Listing>,
+    pub mint: Account<'info, Mint>,
+    #[account(
+        mut,
+        constraint = escrow_ata.mint == mint.key() @ CuppedError::InvalidAssetAccount,
+        constraint = escrow_ata.owner == listing.key() @ CuppedError::InvalidAssetAccount
+    )]
+    pub escrow_ata: Account<'info, TokenAccount>,
+    /// CHECK: seller ATA, validated and created idempotently in handler.
+    #[account(mut)]
+    pub seller_ata: UncheckedAccount<'info>,
+    pub token_program: Program<'info, Token>,
+    pub associated_token_program: Program<'info, AssociatedToken>,
+    pub system_program: Program<'info, System>,
+}
+
+#[derive(Accounts)]
+pub struct BuyItem<'info> {
+    #[account(mut)]
+    pub buyer: Signer<'info>,
+    /// CHECK: receives seller SOL + closed listing/escrow rent; validated against listing.seller.
+    #[account(mut)]
+    pub seller: UncheckedAccount<'info>,
+    #[account(seeds = [CONFIG_SEED], bump = config.bump)]
+    pub config: Account<'info, Config>,
+    /// CHECK: receives protocol fee; validated against config.treasury.
+    #[account(mut)]
+    pub treasury: UncheckedAccount<'info>,
+    #[account(
+        mut,
+        close = seller,
+        seeds = [LISTING_SEED, mint.key().as_ref()],
+        bump = listing.bump
+    )]
+    pub listing: Account<'info, Listing>,
+    pub mint: Account<'info, Mint>,
+    #[account(
+        mut,
+        constraint = escrow_ata.mint == mint.key() @ CuppedError::InvalidAssetAccount,
+        constraint = escrow_ata.owner == listing.key() @ CuppedError::InvalidAssetAccount
+    )]
+    pub escrow_ata: Account<'info, TokenAccount>,
+    /// CHECK: buyer ATA, validated and created idempotently in handler.
+    #[account(mut)]
+    pub buyer_ata: UncheckedAccount<'info>,
+    pub token_program: Program<'info, Token>,
+    pub associated_token_program: Program<'info, AssociatedToken>,
+    pub system_program: Program<'info, System>,
+}
+
 #[cfg(feature = "test-harness")]
 #[derive(Accounts)]
 pub struct TestDrawPack<'info> {
@@ -4458,5 +4917,25 @@ mod tests {
         broken[0][0] = 6999;
         assert!(rules::draw_pack_with_odds(0, &randomness, &broken).is_err());
         assert!(rules::draw_pack_with_odds(3, &randomness, &rules::PACK_ODDS_BPS[0]).is_err());
+    }
+
+    #[test]
+    fn listing_size_matches_borsh() {
+        assert_eq!(Listing::SIZE, 133);
+        let listing = Listing {
+            seller: Pubkey::new_unique(),
+            mint: Pubkey::new_unique(),
+            escrow_ata: Pubkey::new_unique(),
+            pack_id: 7,
+            item_index: 1,
+            slot: 1,
+            rarity: 2,
+            seed: [9u8; rules::SEED_BYTES],
+            price: 10_000_000,
+            active: true,
+            created_at: 123456,
+            bump: 251,
+        };
+        assert_eq!(listing.try_to_vec().unwrap().len(), Listing::SIZE);
     }
 }

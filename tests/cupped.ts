@@ -3146,6 +3146,299 @@ async function main(): Promise<void> {
     assert.equal(num((await fetchPackDraw(packId)).status), PACK_STATUS.CLAIMED);
   });
 
+  // -------------------------------------------------------------------------
+  // Phase 9: marketplace (list_item, cancel_listing, buy_item + escrow/fees)
+  // -------------------------------------------------------------------------
+
+  const LISTING_SEED = Buffer.from("listing");
+  const listingPdaFor = (mint: PublicKey): PublicKey =>
+    PublicKey.findProgramAddressSync([LISTING_SEED, mint.toBuffer()], programId)[0];
+  const fetchListing = (mint: PublicKey): Promise<any> =>
+    program.account.listing.fetch(listingPdaFor(mint));
+
+  const listItem = (
+    seller: Keypair,
+    packId: bigint | number,
+    itemIndex: number,
+    price: bigint | number,
+    overrides: {
+      mint?: PublicKey;
+      sellerAta?: PublicKey;
+      escrowAta?: PublicKey;
+    } = {},
+  ) => {
+    const drawPda = packDrawPdaFor(packId);
+    const mint = overrides.mint ?? itemMintPdaFor(drawPda, itemIndex);
+    const listing = listingPdaFor(mint);
+    const sellerAta = overrides.sellerAta ?? ataFor(seller.publicKey, mint);
+    const escrowAta = overrides.escrowAta ?? ataFor(listing, mint);
+    return program.methods
+      .listItem(new BN(String(packId)), itemIndex, new BN(String(price)))
+      .accounts({
+        seller: seller.publicKey,
+        config: configPda,
+        packDraw: drawPda,
+        mint,
+        sellerAta,
+        listing,
+        escrowAta,
+        tokenProgram: TOKEN_PROGRAM_ID,
+        associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
+        systemProgram: SystemProgram.programId,
+      })
+      .signers([seller])
+      .rpc();
+  };
+
+  const cancelListing = (
+    seller: Keypair,
+    mint: PublicKey,
+    overrides: { sellerAta?: PublicKey; escrowAta?: PublicKey } = {},
+  ) => {
+    const listing = listingPdaFor(mint);
+    return program.methods
+      .cancelListing()
+      .accounts({
+        seller: seller.publicKey,
+        listing,
+        mint,
+        escrowAta: overrides.escrowAta ?? ataFor(listing, mint),
+        sellerAta: overrides.sellerAta ?? ataFor(seller.publicKey, mint),
+        tokenProgram: TOKEN_PROGRAM_ID,
+        associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
+        systemProgram: SystemProgram.programId,
+      })
+      .signers([seller])
+      .rpc();
+  };
+
+  const buyItem = (
+    buyer: Keypair,
+    seller: PublicKey,
+    mint: PublicKey,
+    overrides: { treasuryPk?: PublicKey; buyerAta?: PublicKey; escrowAta?: PublicKey } = {},
+  ) => {
+    const listing = listingPdaFor(mint);
+    return program.methods
+      .buyItem()
+      .accounts({
+        buyer: buyer.publicKey,
+        seller,
+        config: configPda,
+        treasury: overrides.treasuryPk ?? treasury.publicKey,
+        listing,
+        mint,
+        escrowAta: overrides.escrowAta ?? ataFor(listing, mint),
+        buyerAta: overrides.buyerAta ?? ataFor(buyer.publicKey, mint),
+        tokenProgram: TOKEN_PROGRAM_ID,
+        associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
+        systemProgram: SystemProgram.programId,
+      })
+      .signers([buyer])
+      .rpc();
+  };
+
+  await test("marketplace lists into escrow, enforces bounds/ownership, cancels cleanly and settles atomic buy + fee + secondary equip", async () => {
+    const seller = players[0];
+    const buyer = players[2];
+    const cfg = await getConfig();
+    const minStake = BigInt(String(cfg.minStake));
+    const maxStake = BigInt(String(cfg.maxStake));
+    const feeBps = BigInt(num(cfg.feeBps));
+
+    // Mint a fresh claimed pack for `seller` containing at least one cup (slot 0) or dice set.
+    let packId = 0n;
+    let draw: any = null;
+    for (let attempt = 0; attempt < 12; attempt++) {
+      const id = BigInt(num((await fetchCollection()).nextPackId));
+      await buyPack(seller, PACK_TYPE.STANDARD, id);
+      await testDrawPack(id, randomness(200 + attempt));
+      await claimPack(seller, id);
+      const d = await fetchPackDraw(id);
+      const slots = Array.from(d.items as any[]).map((it) => num(it.slot));
+      if (slots.includes(0) && slots.includes(1)) {
+        packId = id;
+        draw = d;
+        break;
+      }
+    }
+    assert.ok(draw);
+    const drawPda = packDrawPdaFor(packId);
+    const items = Array.from(draw.items as any[]);
+    const itemIdx = items.findIndex((it) => num(it.slot) === 0);
+    const mint = itemMintPdaFor(drawPda, itemIdx);
+    const itemSpec = items[itemIdx]!;
+    const sellerAta = ataFor(seller.publicKey, mint);
+    const buyerAta = ataFor(buyer.publicKey, mint);
+    const listingKey = listingPdaFor(mint);
+    const escrowAta = ataFor(listingKey, mint);
+
+    // Failure: buying an unlisted item fails before touching SOL or tokens.
+    await expectErr(
+      "buy unlisted item",
+      () => buyItem(buyer, seller.publicKey, mint),
+      "AccountNotInitialized",
+    );
+
+    // Failure: price below Config.min_stake (including 0) or above Config.max_stake.
+    await expectErr(
+      "list below min price",
+      () => listItem(seller, packId, itemIdx, minStake - 1n),
+      "InvalidListingPrice",
+    );
+    await expectErr(
+      "list zero price",
+      () => listItem(seller, packId, itemIdx, 0n),
+      "InvalidListingPrice",
+    );
+    await expectErr(
+      "list above max price",
+      () => listItem(seller, packId, itemIdx, maxStake + 1n),
+      "InvalidListingPrice",
+    );
+
+    // Failure: non-owner cannot list seller's item.
+    await expectErr(
+      "list by non-owner",
+      () => listItem(buyer, packId, itemIdx, 10_000_000n, { sellerAta }),
+      "Unauthorized",
+    );
+
+    // Happy path: list item into escrow.
+    const price = 20_000_000n;
+    const listSig = await listItem(seller, packId, itemIdx, price);
+    const listing = await fetchListing(mint);
+    assert.equal(listing.seller.toBase58(), seller.publicKey.toBase58());
+    assert.equal(listing.mint.toBase58(), mint.toBase58());
+    assert.equal(listing.escrowAta.toBase58(), escrowAta.toBase58());
+    assert.equal(BigInt(String(listing.packId)), packId);
+    assert.equal(num(listing.itemIndex), itemIdx);
+    assert.equal(num(listing.slot), num(itemSpec.slot));
+    assert.equal(num(listing.rarity), num(itemSpec.rarity));
+    assert.equal(BigInt(String(listing.price)), price);
+    assert.equal(Boolean(listing.active), true);
+
+    // Token moved from seller ATA to escrow ATA.
+    assert.equal(
+      decodeTokenAccount(Buffer.from((await connection.getAccountInfo(sellerAta))!.data)).amount,
+      0n,
+    );
+    assert.equal(
+      decodeTokenAccount(Buffer.from((await connection.getAccountInfo(escrowAta))!.data)).amount,
+      1n,
+    );
+    const listedEv = (await txEvents(listSig)).find((e) => e.name === "itemListed");
+    assert.ok(listedEv);
+    assert.equal(BigInt(String(listedEv.data.price)), price);
+
+    // Invariant: a listed item cannot be equipped or listed again.
+    await expectErr(
+      "equip listed item",
+      () => equip(seller, packId, itemIdx),
+      "InvalidAssetAccount",
+    );
+    await expectErr(
+      "list already-listed item",
+      () => listItem(seller, packId, itemIdx, price),
+      "already in use",
+    );
+
+    // Failure: non-seller cannot cancel.
+    await expectErr(
+      "cancel by non-seller",
+      () => cancelListing(buyer, mint),
+      "Unauthorized",
+    );
+
+    // Happy path: seller cancels -> token returns, escrow & listing closed.
+    const cancelSig = await cancelListing(seller, mint);
+    assert.equal(
+      decodeTokenAccount(Buffer.from((await connection.getAccountInfo(sellerAta))!.data)).amount,
+      1n,
+    );
+    assert.equal(await connection.getAccountInfo(escrowAta), null);
+    assert.equal(await connection.getAccountInfo(listingKey), null);
+    const cancelEv = (await txEvents(cancelSig)).find((e) => e.name === "listingCancelled");
+    assert.ok(cancelEv);
+
+    // Buying a cancelled (now unlisted) item fails.
+    await expectErr(
+      "buy cancelled listing",
+      () => buyItem(buyer, seller.publicKey, mint),
+      "AccountNotInitialized",
+    );
+
+    // Re-list the same item and verify buy guards + atomic purchase.
+    await listItem(seller, packId, itemIdx, price);
+
+    // Failure: seller cannot buy their own listing.
+    await expectErr(
+      "seller self-buy",
+      () => buyItem(seller, seller.publicKey, mint),
+      "SelfBuy",
+    );
+
+    // Failure: wrong treasury rejected.
+    await expectErr(
+      "buy with wrong treasury",
+      () => buyItem(buyer, seller.publicKey, mint, { treasuryPk: buyer.publicKey }),
+      "InvalidTreasury",
+    );
+
+    // Happy path: atomic purchase moves SOL (net to seller, fee to treasury) + token to buyer.
+    const treasuryBefore = await connection.getBalance(treasury.publicKey);
+    const sellerBefore = await connection.getBalance(seller.publicKey);
+    const buyerBefore = await connection.getBalance(buyer.publicKey);
+    const expectedFee = (price * feeBps) / 10_000n;
+    const expectedSellerNet = price - expectedFee;
+
+    const buySig = await buyItem(buyer, seller.publicKey, mint);
+
+    const treasuryAfter = await connection.getBalance(treasury.publicKey);
+    const sellerAfter = await connection.getBalance(seller.publicKey);
+    const buyerAfter = await connection.getBalance(buyer.publicKey);
+
+    assert.equal(BigInt(treasuryAfter - treasuryBefore), expectedFee);
+    // Seller receives seller_lamports plus closed escrow_ata + listing PDA rent.
+    assert.ok(BigInt(sellerAfter - sellerBefore) > expectedSellerNet);
+    assert.ok(BigInt(buyerBefore - buyerAfter) >= price);
+
+    assert.equal(
+      decodeTokenAccount(Buffer.from((await connection.getAccountInfo(buyerAta))!.data)).amount,
+      1n,
+    );
+    assert.equal(await connection.getAccountInfo(escrowAta), null);
+    assert.equal(await connection.getAccountInfo(listingKey), null);
+
+    const soldEv = (await txEvents(buySig)).find((e) => e.name === "itemSold");
+    assert.ok(soldEv);
+    assert.equal(soldEv.data.seller.toBase58(), seller.publicKey.toBase58());
+    assert.equal(soldEv.data.buyer.toBase58(), buyer.publicKey.toBase58());
+    assert.equal(BigInt(String(soldEv.data.price)), price);
+    assert.equal(BigInt(String(soldEv.data.feeLamports)), expectedFee);
+    assert.equal(BigInt(String(soldEv.data.sellerLamports)), expectedSellerNet);
+
+    // Buying the already-sold listing again fails.
+    await expectErr(
+      "buy already-sold listing",
+      () => buyItem(players[3], seller.publicKey, mint),
+      "AccountNotInitialized",
+    );
+
+    // Buyer (secondary owner) can now equip the purchased item and re-list it!
+    await equip(buyer, packId, itemIdx);
+    const buyerProfile = await fetchProfile(buyer.publicKey);
+    assert.equal(buyerProfile.equippedCup.mint.toBase58(), mint.toBase58());
+
+    await listItem(buyer, packId, itemIdx, 25_000_000n);
+    assert.equal((await fetchListing(mint)).seller.toBase58(), buyer.publicKey.toBase58());
+    await cancelListing(buyer, mint);
+    assert.equal(
+      decodeTokenAccount(Buffer.from((await connection.getAccountInfo(buyerAta))!.data)).amount,
+      1n,
+    );
+  });
+
   console.log(`\n${passed} passed, ${failures.length} failed`);
   if (failures.length > 0) {
     for (const f of failures) console.error(`FAILED: ${f.name}`);
