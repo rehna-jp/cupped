@@ -849,7 +849,20 @@ pub fn draw_pack(pack_type: u8, randomness: &[u8; 32]) -> RulesResult<[ItemSpec;
     if pack_type as usize >= PACK_ODDS_BPS.len() {
         return err("INVALID_CONFIG");
     }
-    let odds = &PACK_ODDS_BPS[pack_type as usize];
+    draw_pack_with_odds(pack_type, randomness, &PACK_ODDS_BPS[pack_type as usize])
+}
+
+/// Same draw contract as `draw_pack`, but with odds supplied by the on-chain PackConfig so
+/// the UI, program draw and verification all read one config source. Odds must sum to 10000
+/// bps per slot and `pack_type` must be a known pack type (it is part of the hash domain).
+pub fn draw_pack_with_odds(
+    pack_type: u8,
+    randomness: &[u8; 32],
+    odds: &[[u16; 4]; PACK_SIZE],
+) -> RulesResult<[ItemSpec; PACK_SIZE]> {
+    if pack_type as usize >= PACK_ODDS_BPS.len() {
+        return err("INVALID_CONFIG");
+    }
     if !pack_odds_sum_to_denominator(odds) {
         return err("INVALID_CONFIG");
     }

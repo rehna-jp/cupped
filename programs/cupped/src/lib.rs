@@ -15,8 +15,12 @@
 // - ephemeral-rollups-sdk 0.18.2 sources (anchor-compat, access-control, vrf features)
 
 use anchor_lang::prelude::*;
-use anchor_lang::system_program::{self, Transfer as SystemTransfer};
+use anchor_lang::system_program::{self, CreateAccount, Transfer as SystemTransfer};
 use anchor_lang::{AccountDeserialize, AccountSerialize};
+use anchor_spl::associated_token::{
+    self, get_associated_token_address, AssociatedToken,
+};
+use anchor_spl::token::{self, InitializeMint2, Mint, MintTo, Token};
 use ephemeral_rollups_sdk::{
     access_control::{
         instructions::{CloseEphemeralPermissionCpi, CreateEphemeralPermissionCpi},
@@ -52,6 +56,22 @@ pub const CONFIG_SEED: &[u8] = b"config";
 pub const MATCH_SEED: &[u8] = b"match";
 pub const VAULT_SEED: &[u8] = b"vault";
 pub const HAND_SEED: &[u8] = b"hand";
+
+// Phase 7 ownership layer seeds (Spike F standard: SPL Token 0 decimals, supply 1).
+pub const PACK_CONFIG_SEED: &[u8] = b"pack_config";
+pub const COLLECTION_SEED: &[u8] = b"collection";
+pub const MINT_AUTHORITY_SEED: &[u8] = b"mint_authority";
+pub const PACK_SEED: &[u8] = b"pack";
+pub const PACK_GRANT_SEED: &[u8] = b"pack_grant";
+pub const ITEM_MINT_SEED: &[u8] = b"item_mint";
+
+pub const PACK_SIZE: usize = rules::PACK_SIZE;
+pub const PACK_STATUS_PENDING: u8 = 0;
+pub const PACK_STATUS_DRAWN: u8 = 1;
+pub const PACK_STATUS_CLAIMED: u8 = 2;
+
+pub const PACK_SOURCE_MATCH: u8 = 0;
+pub const PACK_SOURCE_PURCHASE: u8 = 1;
 
 /// TEE validator pinned when delegating Match and Hands (docs/MAGICBLOCK_NOTES.md, Spike C).
 pub const TEE_VALIDATOR: Pubkey =
@@ -193,6 +213,19 @@ pub enum CuppedError {
     RulesNotInRound,
     #[msg("Rules: invalid payout")]
     RulesInvalidPayout,
+    // Phase 7 ownership / pack errors
+    #[msg("Invalid pack type")]
+    InvalidPackType,
+    #[msg("Pack is not in the required state")]
+    InvalidPackStatus,
+    #[msg("Invalid pack configuration")]
+    InvalidPackConfig,
+    #[msg("Match vault is not settled")]
+    PackNotSettled,
+    #[msg("Mint or token account does not match the expected PDA")]
+    InvalidAssetAccount,
+    #[msg("Pack draw result is not available")]
+    PackNotDrawn,
 }
 
 #[account]
@@ -372,6 +405,88 @@ pub struct PayoutBreakdown {
     pub fee_lamports: u64,
     pub net_lamports: u64,
     pub payouts: [u64; MAX_SEATS],
+}
+
+// ---------------------------------------------------------------------------
+// Phase 7: ownership layer (packs + SPL Token collectibles, Spike F standard)
+// ---------------------------------------------------------------------------
+
+/// Public item spec stored in PackDraw. Name/palette/pattern derive from `seed` client-side.
+#[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, Default, Debug, PartialEq, Eq)]
+pub struct PackItemSpec {
+    pub slot: u8,
+    pub rarity: u8,
+    pub seed: [u8; rules::SEED_BYTES],
+}
+
+/// Pack prices and the exact odds table used by `pack_vrf_callback` and shown by the UI.
+/// One source of truth: the program draws with `pack_config.odds[pack_type]`.
+#[account]
+pub struct PackConfig {
+    pub admin: Pubkey,
+    pub prices: [u64; 3],
+    pub odds: [[[u16; 4]; PACK_SIZE]; 3],
+    pub bump: u8,
+}
+
+impl PackConfig {
+    pub const SIZE: usize = 32 + 8 * 3 + (3 * PACK_SIZE * 4 * 2) + 1;
+    pub const ODDS_OFFSET: usize = 32 + 8 * 3; // start of `odds` in the borsh body
+}
+
+/// Collection singleton: per-slot mint counters and the global pack id counter.
+#[account]
+pub struct Collection {
+    pub admin: Pubkey,
+    pub total_minted: u64,
+    pub slot_minted: [u64; 2],
+    pub next_pack_id: u64,
+    pub bump: u8,
+}
+
+impl Collection {
+    pub const SIZE: usize = 32 + 8 + 16 + 8 + 1;
+}
+
+/// One pack per owner. Created Pending (win grant or purchase), Drawn by the VRF callback
+/// (public randomness + items), Claimed when the three item mints are created.
+#[account]
+pub struct PackDraw {
+    pub pack_id: u64,
+    pub owner: Pubkey,
+    pub pack_type: u8,
+    pub source: u8,
+    pub status: u8,
+    pub match_key: Pubkey,
+    pub grant_seat: u8,
+    pub vrf_nonce: u64,
+    pub fulfilled_nonce: u64,
+    pub randomness: [u8; 32],
+    pub items: [PackItemSpec; PACK_SIZE],
+    pub mints: [Pubkey; PACK_SIZE],
+    pub created_at: i64,
+    pub bump: u8,
+}
+
+impl PackDraw {
+    pub const SIZE: usize = 8 + 32 + 1 + 1 + 1 + 32 + 1 + 8 + 8 + 32
+        + (PACK_SIZE * (1 + 1 + rules::SEED_BYTES))
+        + (PACK_SIZE * 32)
+        + 8 + 1;
+}
+
+/// One win pack per settled match (idempotence guard for `grant_win_pack`).
+#[account]
+pub struct PackGrant {
+    pub match_key: Pubkey,
+    pub winner_seat: u8,
+    pub owner: Pubkey,
+    pub pack_id: u64,
+    pub bump: u8,
+}
+
+impl PackGrant {
+    pub const SIZE: usize = 32 + 1 + 32 + 8 + 1;
 }
 
 // ---------------------------------------------------------------------------
@@ -567,6 +682,57 @@ pub struct MatchFinishSubmitted {
     pub winner_seat: u8,
     pub player_count: u8,
     pub hand_count: u8,
+}
+
+#[event]
+pub struct PackConfigInitialized {
+    pub admin: Pubkey,
+    pub prices: [u64; 3],
+}
+
+#[event]
+pub struct PackConfigUpdated {
+    pub admin: Pubkey,
+    pub prices: [u64; 3],
+}
+
+#[event]
+pub struct PackPurchased {
+    pub pack_id: u64,
+    pub owner: Pubkey,
+    pub pack_type: u8,
+    pub price: u64,
+}
+
+#[event]
+pub struct PackGranted {
+    pub pack_id: u64,
+    pub owner: Pubkey,
+    pub pack_type: u8,
+    pub match_key: Pubkey,
+    pub winner_seat: u8,
+}
+
+#[event]
+pub struct PackDrawRequested {
+    pub pack_id: u64,
+    pub nonce: u64,
+}
+
+#[event]
+pub struct PackDrawn {
+    pub pack_id: u64,
+    pub owner: Pubkey,
+    pub pack_type: u8,
+    pub randomness: [u8; 32],
+    pub items: [PackItemSpec; PACK_SIZE],
+}
+
+#[event]
+pub struct PackClaimed {
+    pub pack_id: u64,
+    pub owner: Pubkey,
+    pub mints: [Pubkey; PACK_SIZE],
 }
 
 // ---------------------------------------------------------------------------
@@ -2568,6 +2734,425 @@ pub mod cupped {
         Ok(())
     }
 
+    // ------------------------------------------------------------------
+    // Phase 7: packs and collectibles (ownership layer, base layer)
+    // ------------------------------------------------------------------
+
+    /// Admin creates the PackConfig singleton (prices + published odds tables) and the
+    /// Collection singleton. Odds come from the same table the rules package tests.
+    pub fn initialize_pack_config(ctx: Context<InitializePackConfig>, prices: [u64; 3]) -> Result<()> {
+        for price in prices.iter() {
+            require!(*price > 0, CuppedError::InvalidPackConfig);
+        }
+        let pack_config = &mut ctx.accounts.pack_config;
+        pack_config.admin = ctx.accounts.admin.key();
+        pack_config.prices = prices;
+        pack_config.odds = rules::PACK_ODDS_BPS;
+        pack_config.bump = ctx.bumps.pack_config;
+
+        let collection = &mut ctx.accounts.collection;
+        collection.admin = ctx.accounts.admin.key();
+        collection.total_minted = 0;
+        collection.slot_minted = [0, 0];
+        collection.next_pack_id = 0;
+        collection.bump = ctx.bumps.collection;
+
+        emit!(PackConfigInitialized {
+            admin: ctx.accounts.admin.key(),
+            prices,
+        });
+        Ok(())
+    }
+
+    /// Admin updates prices and/or the odds tables. Every slot of every pack type must sum
+    /// to 10000 bps. The program draws from this config, so the UI reads the same account.
+    pub fn update_pack_config(
+        ctx: Context<UpdatePackConfig>,
+        prices: [u64; 3],
+        odds: [[[u16; 4]; PACK_SIZE]; 3],
+    ) -> Result<()> {
+        for price in prices.iter() {
+            require!(*price > 0, CuppedError::InvalidPackConfig);
+        }
+        for pack_type in 0..3usize {
+            require!(
+                rules::pack_odds_sum_to_denominator(&odds[pack_type]),
+                CuppedError::InvalidPackConfig
+            );
+        }
+        let pack_config = &mut ctx.accounts.pack_config;
+        pack_config.prices = prices;
+        pack_config.odds = odds;
+        emit!(PackConfigUpdated {
+            admin: pack_config.admin,
+            prices,
+        });
+        Ok(())
+    }
+
+    /// Buy a pack with SOL (price goes to the treasury). Creates a Pending PackDraw.
+    /// `pack_id` must equal the Collection's next id; the PDA seed is derived from it.
+    pub fn buy_pack(ctx: Context<BuyPack>, pack_type: u8, pack_id: u64) -> Result<()> {
+        require!((pack_type as usize) < 3, CuppedError::InvalidPackType);
+        require!(
+            pack_id == ctx.accounts.collection.next_pack_id,
+            CuppedError::InvalidPackConfig
+        );
+        let price = ctx.accounts.pack_config.prices[pack_type as usize];
+        require!(price > 0, CuppedError::InvalidPackConfig);
+        require_keys_eq!(
+            ctx.accounts.treasury.key(),
+            ctx.accounts.config.treasury,
+            CuppedError::InvalidTreasury
+        );
+        system_program::transfer(
+            CpiContext::new(
+                ctx.accounts.system_program.to_account_info(),
+                SystemTransfer {
+                    from: ctx.accounts.buyer.to_account_info(),
+                    to: ctx.accounts.treasury.to_account_info(),
+                },
+            ),
+            price,
+        )?;
+        let now = Clock::get()?.unix_timestamp;
+        let buyer_key = ctx.accounts.buyer.key();
+        let draw = &mut ctx.accounts.pack_draw;
+        draw.pack_id = pack_id;
+        draw.owner = buyer_key;
+        draw.pack_type = pack_type;
+        draw.source = PACK_SOURCE_PURCHASE;
+        draw.status = PACK_STATUS_PENDING;
+        draw.match_key = Pubkey::default();
+        draw.grant_seat = SEAT_NONE;
+        draw.vrf_nonce = 0;
+        draw.fulfilled_nonce = 0;
+        draw.randomness = [0u8; 32];
+        draw.items = [PackItemSpec::default(); PACK_SIZE];
+        draw.mints = [Pubkey::default(); PACK_SIZE];
+        draw.created_at = now;
+        draw.bump = ctx.bumps.pack_draw;
+        ctx.accounts.collection.next_pack_id = pack_id
+            .checked_add(1)
+            .ok_or(CuppedError::MathOverflow)?;
+        emit!(PackPurchased {
+            pack_id,
+            owner: buyer_key,
+            pack_type,
+            price,
+        });
+        Ok(())
+    }
+
+    /// Winner claims the pack dropped by a settled match (one per match). 2-3 player wins
+    /// drop a Standard pack; 4+ player wins drop a Premium pack. Idempotent via the
+    /// PackGrant PDA (`[pack_grant, match]`): a second call fails creating it.
+    pub fn grant_win_pack(ctx: Context<GrantWinPack>, pack_id: u64) -> Result<()> {
+        require!(
+            ctx.accounts.vault.settled,
+            CuppedError::PackNotSettled
+        );
+        let match_info = ctx.accounts.match_account.to_account_info();
+        let m = parse_match_unchecked(&match_info)?;
+        verify_match_pda(&match_info, &m)?;
+        require!(
+            m.status == STATUS_FINISHED || m.status == STATUS_SETTLED,
+            CuppedError::MatchNotFinished
+        );
+        require_keys_eq!(
+            ctx.accounts.vault.match_key,
+            match_info.key(),
+            CuppedError::InvalidVaultAccount
+        );
+        require!(
+            m.winner_seat < m.player_count,
+            CuppedError::InvalidRanking
+        );
+        let owner_key = ctx.accounts.owner.key();
+        require_keys_eq!(
+            m.players[m.winner_seat as usize],
+            owner_key,
+            CuppedError::Unauthorized
+        );
+        require!(
+            pack_id == ctx.accounts.collection.next_pack_id,
+            CuppedError::InvalidPackConfig
+        );
+        let pack_type = if m.player_count >= 4 {
+            rules::PACK_TYPE_PREMIUM
+        } else {
+            rules::PACK_TYPE_STANDARD
+        };
+        let now = Clock::get()?.unix_timestamp;
+
+        let grant = &mut ctx.accounts.pack_grant;
+        grant.match_key = match_info.key();
+        grant.winner_seat = m.winner_seat;
+        grant.owner = owner_key;
+        grant.pack_id = pack_id;
+        grant.bump = ctx.bumps.pack_grant;
+
+        let draw = &mut ctx.accounts.pack_draw;
+        draw.pack_id = pack_id;
+        draw.owner = owner_key;
+        draw.pack_type = pack_type;
+        draw.source = PACK_SOURCE_MATCH;
+        draw.status = PACK_STATUS_PENDING;
+        draw.match_key = match_info.key();
+        draw.grant_seat = m.winner_seat;
+        draw.vrf_nonce = 0;
+        draw.fulfilled_nonce = 0;
+        draw.randomness = [0u8; 32];
+        draw.items = [PackItemSpec::default(); PACK_SIZE];
+        draw.mints = [Pubkey::default(); PACK_SIZE];
+        draw.created_at = now;
+        draw.bump = ctx.bumps.pack_draw;
+
+        ctx.accounts.collection.next_pack_id = pack_id
+            .checked_add(1)
+            .ok_or(CuppedError::MathOverflow)?;
+        emit!(PackGranted {
+            pack_id,
+            owner: owner_key,
+            pack_type,
+            match_key: match_info.key(),
+            winner_seat: m.winner_seat,
+        });
+        Ok(())
+    }
+
+    /// Base-layer VRF request for a Pending pack draw owned by the payer (DEFAULT_QUEUE).
+    /// The callback receives `[pack_draw (writable), pack_config (readonly)]`.
+    pub fn request_pack_draw(ctx: Context<RequestPackDraw>, pack_id: u64) -> Result<()> {
+        let draw = &mut ctx.accounts.pack_draw;
+        require!(
+            draw.status == PACK_STATUS_PENDING,
+            CuppedError::InvalidPackStatus
+        );
+        require_keys_eq!(
+            draw.owner,
+            ctx.accounts.payer.key(),
+            CuppedError::Unauthorized
+        );
+        let nonce = draw
+            .vrf_nonce
+            .checked_add(1)
+            .ok_or(CuppedError::MathOverflow)?;
+        draw.vrf_nonce = nonce;
+
+        let pack_id_le = pack_id.to_le_bytes();
+        let nonce_le = nonce.to_le_bytes();
+        let caller_seed = rules::sha256v(&[
+            b"cupped-packdraw-v1",
+            draw.key().as_ref(),
+            &pack_id_le,
+            &nonce_le,
+        ]);
+        let accounts_metas = vec![
+            SerializableAccountMeta {
+                pubkey: draw.key(),
+                is_signer: false,
+                is_writable: true,
+            },
+            SerializableAccountMeta {
+                pubkey: ctx.accounts.pack_config.key(),
+                is_signer: false,
+                is_writable: false,
+            },
+        ];
+        let ix = create_request_randomness_ix_const(
+            RequestRandomnessParams {
+                payer: ctx.accounts.payer.key(),
+                oracle_queue: ctx.accounts.oracle_queue.key(),
+                callback_program_id: crate::ID,
+                callback_discriminator: crate::instruction::PackVrfCallback::DISCRIMINATOR.to_vec(),
+                caller_seed,
+                accounts_metas: Some(accounts_metas),
+                callback_args: Some(nonce_le.to_vec()),
+            },
+            PROGRAM_IDENTITY,
+        );
+        ctx.accounts
+            .invoke_signed_vrf(&ctx.accounts.payer.to_account_info(), &ix)?;
+        emit!(PackDrawRequested { pack_id, nonce });
+        Ok(())
+    }
+
+    /// VRF callback: derive the three items from the randomness with the on-chain odds
+    /// table, write them publicly and mark the draw Drawn. Never mints here.
+    pub fn pack_vrf_callback(
+        ctx: Context<PackVrfCallback>,
+        randomness: [u8; 32],
+        nonce: u64,
+    ) -> Result<()> {
+        let draw = &mut ctx.accounts.pack_draw;
+        require!(
+            draw.status == PACK_STATUS_PENDING,
+            CuppedError::InvalidPackStatus
+        );
+        require!(draw.vrf_nonce == nonce, CuppedError::NoPendingVrf);
+        require!(
+            draw.fulfilled_nonce != nonce,
+            CuppedError::InvalidVrfCallback
+        );
+        let pack_type = draw.pack_type;
+        require!((pack_type as usize) < 3, CuppedError::InvalidPackType);
+        let odds = ctx.accounts.pack_config.odds[pack_type as usize];
+        let items = rules_call(rules::draw_pack_with_odds(pack_type, &randomness, &odds))?;
+        let mut specs = [PackItemSpec::default(); PACK_SIZE];
+        for i in 0..PACK_SIZE {
+            specs[i] = PackItemSpec {
+                slot: items[i].slot,
+                rarity: items[i].rarity,
+                seed: items[i].seed,
+            };
+        }
+        draw.randomness = randomness;
+        draw.items = specs;
+        draw.fulfilled_nonce = nonce;
+        draw.status = PACK_STATUS_DRAWN;
+        emit!(PackDrawn {
+            pack_id: draw.pack_id,
+            owner: draw.owner,
+            pack_type,
+            randomness,
+            items: specs,
+        });
+        Ok(())
+    }
+
+    /// Mint the three drawn items (SPL Token, 0 decimals, supply 1) to the owner's ATAs.
+    /// Guarded by status: a second claim fails `InvalidPackStatus` and mints nothing.
+    pub fn claim_pack(ctx: Context<ClaimPack>, pack_id: u64) -> Result<()> {
+        let draw = &mut ctx.accounts.pack_draw;
+        require!(
+            draw.status == PACK_STATUS_DRAWN,
+            CuppedError::InvalidPackStatus
+        );
+        let owner_key = ctx.accounts.owner.key();
+        require_keys_eq!(draw.owner, owner_key, CuppedError::Unauthorized);
+
+        let mint_auth_key = ctx.accounts.mint_authority.key();
+        let mint_auth_bump = ctx.bumps.mint_authority;
+        let draw_key = draw.key();
+        let rent = Rent::get()?.minimum_balance(Mint::LEN);
+
+        let mint_infos = [
+            ctx.accounts.mint_0.to_account_info(),
+            ctx.accounts.mint_1.to_account_info(),
+            ctx.accounts.mint_2.to_account_info(),
+        ];
+        let ata_infos = [
+            ctx.accounts.ata_0.to_account_info(),
+            ctx.accounts.ata_1.to_account_info(),
+            ctx.accounts.ata_2.to_account_info(),
+        ];
+
+        // Mark claimed before CPIs; the transaction is atomic so failure reverts this too.
+        draw.status = PACK_STATUS_CLAIMED;
+
+        let items = draw.items;
+        for i in 0..PACK_SIZE {
+            let index_seed = [i as u8];
+            let seeds: [&[u8]; 3] = [ITEM_MINT_SEED, draw_key.as_ref(), &index_seed];
+            let (expected_mint, mint_bump) = Pubkey::find_program_address(&seeds, &crate::ID);
+            require_keys_eq!(
+                mint_infos[i].key(),
+                expected_mint,
+                CuppedError::InvalidAssetAccount
+            );
+            let expected_ata = get_associated_token_address(&owner_key, &expected_mint);
+            require_keys_eq!(
+                ata_infos[i].key(),
+                expected_ata,
+                CuppedError::InvalidAssetAccount
+            );
+
+            let mint_seeds: [&[u8]; 4] = [
+                ITEM_MINT_SEED,
+                draw_key.as_ref(),
+                &index_seed,
+                &[mint_bump],
+            ];
+            system_program::create_account(
+                CpiContext::new_with_signer(
+                    ctx.accounts.system_program.to_account_info(),
+                    CreateAccount {
+                        from: ctx.accounts.owner.to_account_info(),
+                        to: mint_infos[i].clone(),
+                    },
+                    &[&mint_seeds],
+                ),
+                rent,
+                Mint::LEN as u64,
+                &token::ID,
+            )?;
+
+            token::initialize_mint2(
+                CpiContext::new(
+                    ctx.accounts.token_program.to_account_info(),
+                    InitializeMint2 {
+                        mint: mint_infos[i].clone(),
+                    },
+                ),
+                0,
+                &mint_auth_key,
+                None,
+            )?;
+
+            associated_token::create_idempotent(CpiContext::new(
+                ctx.accounts.associated_token_program.to_account_info(),
+                associated_token::Create {
+                    payer: ctx.accounts.owner.to_account_info(),
+                    associated_token: ata_infos[i].clone(),
+                    authority: ctx.accounts.owner.to_account_info(),
+                    mint: mint_infos[i].clone(),
+                    system_program: ctx.accounts.system_program.to_account_info(),
+                    token_program: ctx.accounts.token_program.to_account_info(),
+                },
+            ))?;
+
+            let auth_seeds: [&[u8]; 2] = [MINT_AUTHORITY_SEED, &[mint_auth_bump]];
+            token::mint_to(
+                CpiContext::new_with_signer(
+                    ctx.accounts.token_program.to_account_info(),
+                    MintTo {
+                        mint: mint_infos[i].clone(),
+                        to: ata_infos[i].clone(),
+                        authority: ctx.accounts.mint_authority.to_account_info(),
+                    },
+                    &[&auth_seeds],
+                ),
+                1,
+            )?;
+
+            let slot = items[i].slot as usize;
+            if slot < 2 {
+                ctx.accounts.collection.slot_minted[slot] = ctx.accounts.collection.slot_minted[slot]
+                    .checked_add(1)
+                    .ok_or(CuppedError::MathOverflow)?;
+            }
+        }
+
+        draw.mints = [
+            mint_infos[0].key(),
+            mint_infos[1].key(),
+            mint_infos[2].key(),
+        ];
+        ctx.accounts.collection.total_minted = ctx
+            .accounts
+            .collection
+            .total_minted
+            .checked_add(PACK_SIZE as u64)
+            .ok_or(CuppedError::MathOverflow)?;
+        emit!(PackClaimed {
+            pack_id,
+            owner: owner_key,
+            mints: draw.mints,
+        });
+        Ok(())
+    }
+
     /// Test-only fixture: derive a round from provided randomness without VRF/permissions.
     /// Compiled only with `--features test-harness`; never part of the production SBF build.
     #[cfg(feature = "test-harness")]
@@ -2646,6 +3231,41 @@ pub mod cupped {
         m.ranking_len = n as u8;
         m.winner_seat = winner_seat;
         m.status = STATUS_FINISHED;
+        Ok(())
+    }
+
+    /// Test-only fixture: simulate the VRF callback drawing a pack with provided randomness.
+    /// Compiled only with `--features test-harness`; never part of the production SBF build.
+    #[cfg(feature = "test-harness")]
+    pub fn test_draw_pack(ctx: Context<TestDrawPack>, randomness: [u8; 32]) -> Result<()> {
+        let draw = &mut ctx.accounts.pack_draw;
+        require!(
+            draw.status == PACK_STATUS_PENDING,
+            CuppedError::InvalidPackStatus
+        );
+        let pack_type = draw.pack_type;
+        require!((pack_type as usize) < 3, CuppedError::InvalidPackType);
+        let odds = ctx.accounts.pack_config.odds[pack_type as usize];
+        let items = rules_call(rules::draw_pack_with_odds(pack_type, &randomness, &odds))?;
+        let mut specs = [PackItemSpec::default(); PACK_SIZE];
+        for i in 0..PACK_SIZE {
+            specs[i] = PackItemSpec {
+                slot: items[i].slot,
+                rarity: items[i].rarity,
+                seed: items[i].seed,
+            };
+        }
+        draw.randomness = randomness;
+        draw.items = specs;
+        draw.fulfilled_nonce = draw.vrf_nonce;
+        draw.status = PACK_STATUS_DRAWN;
+        emit!(PackDrawn {
+            pack_id: draw.pack_id,
+            owner: draw.owner,
+            pack_type,
+            randomness,
+            items: specs,
+        });
         Ok(())
     }
 }
@@ -2966,6 +3586,184 @@ pub struct SettleMatchAction<'info> {
         ) @ CuppedError::Unauthorized,
     )]
     pub escrow: UncheckedAccount<'info>,
+}
+
+// ---------------------------------------------------------------------------
+// Phase 7 contexts (packs + collectibles)
+// ---------------------------------------------------------------------------
+
+#[derive(Accounts)]
+pub struct InitializePackConfig<'info> {
+    #[account(mut)]
+    pub admin: Signer<'info>,
+    #[account(seeds = [CONFIG_SEED], bump = config.bump, has_one = admin)]
+    pub config: Account<'info, Config>,
+    #[account(
+        init,
+        payer = admin,
+        space = 8 + PackConfig::SIZE,
+        seeds = [PACK_CONFIG_SEED],
+        bump
+    )]
+    pub pack_config: Account<'info, PackConfig>,
+    #[account(
+        init,
+        payer = admin,
+        space = 8 + Collection::SIZE,
+        seeds = [COLLECTION_SEED],
+        bump
+    )]
+    pub collection: Account<'info, Collection>,
+    pub system_program: Program<'info, System>,
+}
+
+#[derive(Accounts)]
+pub struct UpdatePackConfig<'info> {
+    pub admin: Signer<'info>,
+    #[account(
+        mut,
+        seeds = [PACK_CONFIG_SEED],
+        bump = pack_config.bump,
+        has_one = admin
+    )]
+    pub pack_config: Account<'info, PackConfig>,
+}
+
+#[derive(Accounts)]
+#[instruction(pack_type: u8, pack_id: u64)]
+pub struct BuyPack<'info> {
+    #[account(mut)]
+    pub buyer: Signer<'info>,
+    #[account(seeds = [CONFIG_SEED], bump = config.bump)]
+    pub config: Account<'info, Config>,
+    #[account(seeds = [PACK_CONFIG_SEED], bump = pack_config.bump)]
+    pub pack_config: Account<'info, PackConfig>,
+    #[account(mut, seeds = [COLLECTION_SEED], bump = collection.bump)]
+    pub collection: Account<'info, Collection>,
+    #[account(
+        init,
+        payer = buyer,
+        space = 8 + PackDraw::SIZE,
+        seeds = [PACK_SEED, pack_id.to_le_bytes().as_ref()],
+        bump
+    )]
+    pub pack_draw: Account<'info, PackDraw>,
+    /// CHECK: must equal config.treasury; receives the pack price.
+    #[account(mut)]
+    pub treasury: UncheckedAccount<'info>,
+    pub system_program: Program<'info, System>,
+}
+
+#[derive(Accounts)]
+#[instruction(pack_id: u64)]
+pub struct GrantWinPack<'info> {
+    #[account(mut)]
+    pub owner: Signer<'info>,
+    #[account(seeds = [CONFIG_SEED], bump = config.bump)]
+    pub config: Account<'info, Config>,
+    /// CHECK: base Match PDA; owner may be this program or the Delegation Program.
+    pub match_account: UncheckedAccount<'info>,
+    #[account(seeds = [VAULT_SEED, match_account.key().as_ref()], bump = vault.bump)]
+    pub vault: Account<'info, Vault>,
+    #[account(seeds = [PACK_CONFIG_SEED], bump = pack_config.bump)]
+    pub pack_config: Account<'info, PackConfig>,
+    #[account(mut, seeds = [COLLECTION_SEED], bump = collection.bump)]
+    pub collection: Account<'info, Collection>,
+    #[account(
+        init,
+        payer = owner,
+        space = 8 + PackGrant::SIZE,
+        seeds = [PACK_GRANT_SEED, match_account.key().as_ref()],
+        bump
+    )]
+    pub pack_grant: Account<'info, PackGrant>,
+    #[account(
+        init,
+        payer = owner,
+        space = 8 + PackDraw::SIZE,
+        seeds = [PACK_SEED, pack_id.to_le_bytes().as_ref()],
+        bump
+    )]
+    pub pack_draw: Account<'info, PackDraw>,
+    pub system_program: Program<'info, System>,
+}
+
+#[vrf]
+#[derive(Accounts)]
+#[instruction(pack_id: u64)]
+pub struct RequestPackDraw<'info> {
+    #[account(mut)]
+    pub payer: Signer<'info>,
+    #[account(
+        mut,
+        seeds = [PACK_SEED, pack_id.to_le_bytes().as_ref()],
+        bump = pack_draw.bump
+    )]
+    pub pack_draw: Account<'info, PackDraw>,
+    #[account(seeds = [PACK_CONFIG_SEED], bump = pack_config.bump)]
+    pub pack_config: Account<'info, PackConfig>,
+    /// CHECK: base-layer oracle queue.
+    #[account(mut, address = vrf::consts::DEFAULT_QUEUE)]
+    pub oracle_queue: UncheckedAccount<'info>,
+}
+
+#[vrf_callback]
+#[derive(Accounts)]
+pub struct PackVrfCallback<'info> {
+    #[account(mut)]
+    pub pack_draw: Account<'info, PackDraw>,
+    pub pack_config: Account<'info, PackConfig>,
+}
+
+#[derive(Accounts)]
+#[instruction(pack_id: u64)]
+pub struct ClaimPack<'info> {
+    #[account(mut)]
+    pub owner: Signer<'info>,
+    #[account(
+        mut,
+        seeds = [PACK_SEED, pack_id.to_le_bytes().as_ref()],
+        bump = pack_draw.bump
+    )]
+    pub pack_draw: Account<'info, PackDraw>,
+    #[account(mut, seeds = [COLLECTION_SEED], bump = collection.bump)]
+    pub collection: Account<'info, Collection>,
+    /// CHECK: PDA that signs item mints.
+    #[account(seeds = [MINT_AUTHORITY_SEED], bump)]
+    pub mint_authority: UncheckedAccount<'info>,
+    /// CHECK: item mint PDA, validated in handler.
+    #[account(mut)]
+    pub mint_0: UncheckedAccount<'info>,
+    /// CHECK: item mint PDA, validated in handler.
+    #[account(mut)]
+    pub mint_1: UncheckedAccount<'info>,
+    /// CHECK: item mint PDA, validated in handler.
+    #[account(mut)]
+    pub mint_2: UncheckedAccount<'info>,
+    /// CHECK: owner ATA, validated in handler.
+    #[account(mut)]
+    pub ata_0: UncheckedAccount<'info>,
+    /// CHECK: owner ATA, validated in handler.
+    #[account(mut)]
+    pub ata_1: UncheckedAccount<'info>,
+    /// CHECK: owner ATA, validated in handler.
+    #[account(mut)]
+    pub ata_2: UncheckedAccount<'info>,
+    pub token_program: Program<'info, Token>,
+    pub associated_token_program: Program<'info, AssociatedToken>,
+    pub system_program: Program<'info, System>,
+}
+
+#[cfg(feature = "test-harness")]
+#[derive(Accounts)]
+pub struct TestDrawPack<'info> {
+    pub admin: Signer<'info>,
+    #[account(seeds = [CONFIG_SEED], bump = config.bump, has_one = admin)]
+    pub config: Account<'info, Config>,
+    #[account(mut)]
+    pub pack_draw: Account<'info, PackDraw>,
+    #[account(seeds = [PACK_CONFIG_SEED], bump = pack_config.bump)]
+    pub pack_config: Account<'info, PackConfig>,
 }
 
 #[cfg(feature = "test-harness")]
@@ -3465,5 +4263,73 @@ mod tests {
             0,
         );
         assert!(permission_is_closed(&foreign));
+    }
+
+    #[test]
+    fn pack_config_and_draw_sizes_match_borsh() {
+        assert_eq!(PackConfig::SIZE, 129);
+        assert_eq!(Collection::SIZE, 65);
+        assert_eq!(PackDraw::SIZE, 259);
+        assert_eq!(PackGrant::SIZE, 74);
+
+        let pc = PackConfig {
+            admin: Pubkey::new_unique(),
+            prices: [1, 2, 3],
+            odds: rules::PACK_ODDS_BPS,
+            bump: 255,
+        };
+        assert_eq!(pc.try_to_vec().unwrap().len(), PackConfig::SIZE);
+        let col = Collection {
+            admin: Pubkey::new_unique(),
+            total_minted: 9,
+            slot_minted: [4, 5],
+            next_pack_id: 3,
+            bump: 254,
+        };
+        assert_eq!(col.try_to_vec().unwrap().len(), Collection::SIZE);
+        let draw = PackDraw {
+            pack_id: 1,
+            owner: Pubkey::new_unique(),
+            pack_type: 0,
+            source: 0,
+            status: 1,
+            match_key: Pubkey::new_unique(),
+            grant_seat: 0,
+            vrf_nonce: 1,
+            fulfilled_nonce: 1,
+            randomness: [3u8; 32],
+            items: [PackItemSpec { slot: 1, rarity: 2, seed: [4u8; 8] }; PACK_SIZE],
+            mints: [Pubkey::new_unique(); PACK_SIZE],
+            created_at: 10,
+            bump: 253,
+        };
+        assert_eq!(draw.try_to_vec().unwrap().len(), PackDraw::SIZE);
+        let grant = PackGrant {
+            match_key: Pubkey::new_unique(),
+            winner_seat: 1,
+            owner: Pubkey::new_unique(),
+            pack_id: 2,
+            bump: 252,
+        };
+        assert_eq!(grant.try_to_vec().unwrap().len(), PackGrant::SIZE);
+    }
+
+    #[test]
+    fn draw_pack_with_odds_matches_published_tables_and_rejects_bad_odds() {
+        let randomness = [42u8; 32];
+        for pack_type in 0..3u8 {
+            let a = rules::draw_pack(pack_type, &randomness).unwrap();
+            let b = rules::draw_pack_with_odds(
+                pack_type,
+                &randomness,
+                &rules::PACK_ODDS_BPS[pack_type as usize],
+            )
+            .unwrap();
+            assert_eq!(a, b);
+        }
+        let mut broken = rules::PACK_ODDS_BPS[0];
+        broken[0][0] = 6999;
+        assert!(rules::draw_pack_with_odds(0, &randomness, &broken).is_err());
+        assert!(rules::draw_pack_with_odds(3, &randomness, &rules::PACK_ODDS_BPS[0]).is_err());
     }
 }

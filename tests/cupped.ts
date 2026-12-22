@@ -20,6 +20,7 @@ import {
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
+import { drawPack } from "@cupped/rules";
 
 const idl = JSON.parse(
   fs.readFileSync(new URL("../target/idl/cupped.json", import.meta.url), "utf8"),
@@ -79,6 +80,113 @@ const CONFIG_SIZE = 109;
 const MATCH_SIZE = 593;
 const HAND_SIZE = 95;
 const VAULT_SIZE = 267;
+
+// Phase 7 (packs + collectibles) constants and PDA helpers.
+const PACK_CONFIG_SEED = Buffer.from("pack_config");
+const COLLECTION_SEED = Buffer.from("collection");
+const MINT_AUTHORITY_SEED = Buffer.from("mint_authority");
+const PACK_SEED = Buffer.from("pack");
+const PACK_GRANT_SEED = Buffer.from("pack_grant");
+const ITEM_MINT_SEED = Buffer.from("item_mint");
+const TOKEN_PROGRAM_ID = new PublicKey(
+  "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+);
+const ASSOCIATED_TOKEN_PROGRAM_ID = new PublicKey(
+  "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+);
+const DEFAULT_QUEUE = new PublicKey(
+  "Cuj97ggrhhidhbu39TijNVqE74xvKJ69gDervRUXAxGh",
+);
+const PACK_STATUS = { PENDING: 0, DRAWN: 1, CLAIMED: 2 } as const;
+const PACK_SOURCE = { MATCH: 0, PURCHASE: 1 } as const;
+const PACK_TYPE = { STANDARD: 0, PREMIUM: 1, BOT_BOUNTY: 2 } as const;
+const DEFAULT_PACK_PRICES = [5_000_000, 20_000_000, 10_000_000];
+const DEFAULT_ODDS: number[][][] = [
+  [
+    [7000, 2200, 700, 100],
+    [7000, 2200, 700, 100],
+    [0, 7333, 2333, 334],
+  ],
+  [
+    [5000, 3000, 1500, 500],
+    [5000, 3000, 1500, 500],
+    [0, 6000, 3000, 1000],
+  ],
+  [
+    [4000, 3600, 1800, 600],
+    [4000, 3600, 1800, 600],
+    [0, 6000, 3000, 1000],
+  ],
+];
+
+const [packConfigPda] = PublicKey.findProgramAddressSync(
+  [PACK_CONFIG_SEED],
+  programId,
+);
+const [collectionPda] = PublicKey.findProgramAddressSync(
+  [COLLECTION_SEED],
+  programId,
+);
+const [mintAuthorityPda] = PublicKey.findProgramAddressSync(
+  [MINT_AUTHORITY_SEED],
+  programId,
+);
+
+function packDrawPdaFor(id: bigint | number): PublicKey {
+  return PublicKey.findProgramAddressSync([PACK_SEED, u64Le(id)], programId)[0];
+}
+
+function packGrantPdaFor(matchPda: PublicKey): PublicKey {
+  return PublicKey.findProgramAddressSync(
+    [PACK_GRANT_SEED, matchPda.toBuffer()],
+    programId,
+  )[0];
+}
+
+function itemMintPdaFor(draw: PublicKey, index: number): PublicKey {
+  return PublicKey.findProgramAddressSync(
+    [ITEM_MINT_SEED, draw.toBuffer(), Buffer.from([index])],
+    programId,
+  )[0];
+}
+
+function ataFor(owner: PublicKey, mint: PublicKey): PublicKey {
+  return PublicKey.findProgramAddressSync(
+    [owner.toBuffer(), TOKEN_PROGRAM_ID.toBuffer(), mint.toBuffer()],
+    ASSOCIATED_TOKEN_PROGRAM_ID,
+  )[0];
+}
+
+function expectedPackItems(
+  rnd: number[],
+  packType: number,
+  odds: number[][][],
+): Array<{ slot: number; rarity: number; seed: number[] }> {
+  const out: Array<{ slot: number; rarity: number; seed: number[] }> = [];
+  for (let packSlot = 0; packSlot < 3; packSlot++) {
+    const h = createHash("sha256")
+      .update(Buffer.from(rnd))
+      .update(Buffer.from("cupped-item-v2"))
+      .update(Buffer.from([packType, packSlot]))
+      .digest();
+    const roll = h.readUInt32LE(0) % 10000;
+    let cumulative = 0;
+    let rarity = 0;
+    for (let r = 0; r < 4; r++) {
+      cumulative += odds[packType]![packSlot]![r]!;
+      if (roll < cumulative) {
+        rarity = r;
+        break;
+      }
+    }
+    out.push({
+      slot: h[12]! % 2 === 0 ? 0 : 1,
+      rarity,
+      seed: Array.from(h.subarray(4, 12)),
+    });
+  }
+  return out;
+}
 
 const MIN_STAKE = 1_000_000;
 const MAX_STAKE = 1_000_000_000;
@@ -2183,6 +2291,685 @@ async function main(): Promise<void> {
     assert.deepEqual(Array.from(match.finalRanking as number[]), [0, 1, 0, 0, 0, 0]);
     assert.equal(match.active[1], false);
     assert.equal(match.diceCount[1], 0);
+  });
+
+  // -------------------------------------------------------------------------
+  // Phase 7: packs + collectibles
+  // -------------------------------------------------------------------------
+
+  const txEvents = async (sig: string): Promise<any[]> => {
+    const tx = await connection.getTransaction(sig, {
+      commitment: "confirmed",
+      maxSupportedTransactionVersion: 0,
+    });
+    return decodedEvents(tx?.meta?.logMessages ?? []);
+  };
+  const fetchPackDraw = (id: bigint | number): Promise<any> =>
+    program.account.packDraw.fetch(packDrawPdaFor(id));
+  const fetchCollection = (): Promise<any> =>
+    program.account.collection.fetch(collectionPda);
+  const fetchPackConfig = (): Promise<any> =>
+    program.account.packConfig.fetch(packConfigPda);
+  const decodeMint = (data: Buffer) => {
+    assert.equal(data.length, 82);
+    return {
+      mintAuthorityOption: data.readUInt32LE(0),
+      mintAuthority: new PublicKey(data.subarray(4, 36)),
+      supply: data.readBigUInt64LE(36),
+      decimals: data.readUInt8(44),
+      isInitialized: data.readUInt8(45) === 1,
+    };
+  };
+  const decodeTokenAccount = (data: Buffer) => {
+    assert.equal(data.length, 165);
+    return {
+      mint: new PublicKey(data.subarray(0, 32)),
+      owner: new PublicKey(data.subarray(32, 64)),
+      amount: data.readBigUInt64LE(64),
+    };
+  };
+  const initPackConfig = (prices: number[], signer: Keypair = admin) => {
+    const b = program.methods
+      .initializePackConfig(prices.map((p) => new BN(p)))
+      .accounts({
+        admin: signer.publicKey,
+        config: configPda,
+        packConfig: packConfigPda,
+        collection: collectionPda,
+        systemProgram: SystemProgram.programId,
+      });
+    if (signer !== admin) b.signers([signer]);
+    return b.rpc();
+  };
+  const updatePackConfig = (
+    prices: number[],
+    odds: number[][][],
+    signer: Keypair = admin,
+  ) => {
+    const b = program.methods
+      .updatePackConfig(
+        prices.map((p) => new BN(p)),
+        odds,
+      )
+      .accounts({ admin: signer.publicKey, packConfig: packConfigPda });
+    if (signer !== admin) b.signers([signer]);
+    return b.rpc();
+  };
+  const buyPack = (
+    buyer: Keypair,
+    packType: number,
+    packId: bigint | number,
+    treasuryPk: PublicKey = treasury.publicKey,
+  ) =>
+    program.methods
+      .buyPack(packType, new BN(String(packId)))
+      .accounts({
+        buyer: buyer.publicKey,
+        config: configPda,
+        packConfig: packConfigPda,
+        collection: collectionPda,
+        packDraw: packDrawPdaFor(packId),
+        treasury: treasuryPk,
+        systemProgram: SystemProgram.programId,
+      })
+      .signers([buyer])
+      .rpc();
+  const grantWinPack = (
+    owner: Keypair,
+    matchPda: PublicKey,
+    packId: bigint | number,
+  ) =>
+    program.methods
+      .grantWinPack(new BN(String(packId)))
+      .accounts({
+        owner: owner.publicKey,
+        config: configPda,
+        matchAccount: matchPda,
+        vault: vaultPdaFor(matchPda),
+        packConfig: packConfigPda,
+        collection: collectionPda,
+        packGrant: packGrantPdaFor(matchPda),
+        packDraw: packDrawPdaFor(packId),
+        systemProgram: SystemProgram.programId,
+      })
+      .signers([owner])
+      .rpc();
+  const testDrawPack = (packId: bigint | number, rnd: number[]) =>
+    program.methods
+      .testDrawPack(rnd)
+      .accounts({
+        admin: admin.publicKey,
+        config: configPda,
+        packDraw: packDrawPdaFor(packId),
+        packConfig: packConfigPda,
+      })
+      .rpc();
+  const claimPack = (
+    owner: Keypair,
+    packId: bigint | number,
+    overrides: {
+      mint0?: PublicKey;
+      ata0?: PublicKey;
+      ownerAtas?: boolean;
+    } = {},
+  ) => {
+    const draw = packDrawPdaFor(packId);
+    const mints = [0, 1, 2].map((i) => itemMintPdaFor(draw, i));
+    const atas = mints.map((m) => ataFor(owner.publicKey, m));
+    return program.methods
+      .claimPack(new BN(String(packId)))
+      .accounts({
+        owner: owner.publicKey,
+        packDraw: draw,
+        collection: collectionPda,
+        mintAuthority: mintAuthorityPda,
+        mint0: overrides.mint0 ?? mints[0],
+        mint1: mints[1],
+        mint2: mints[2],
+        ata0: overrides.ata0 ?? atas[0],
+        ata1: atas[1],
+        ata2: atas[2],
+        tokenProgram: TOKEN_PROGRAM_ID,
+        associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
+        systemProgram: SystemProgram.programId,
+      })
+      .signers([owner])
+      .rpc();
+  };
+  const allZeroItems = (items: any[]): boolean =>
+    items.every(
+      (it) =>
+        num(it.slot) === 0 &&
+        num(it.rarity) === 0 &&
+        Array.from(it.seed as number[]).every((b) => num(b) === 0),
+    );
+
+  let drawnStandardPackId = 0n;
+  let customOddsDrawnPackId = 0n;
+  let pendingPremiumPackId = 0n;
+  let pendingBotBountyPackId = 0n;
+
+  await test("initialize_pack_config: admin only, positive prices, one-time init, odds match published tables", async () => {
+    await expectErr(
+      "non-admin initialize_pack_config",
+      () => initPackConfig(DEFAULT_PACK_PRICES, players[0]),
+      "ConstraintHasOne",
+    );
+    await expectErr(
+      "zero price",
+      () => initPackConfig([0, 20_000_000, 10_000_000]),
+      "InvalidPackConfig",
+    );
+    await expectErr(
+      "other zero price",
+      () => initPackConfig([5_000_000, 0, 10_000_000]),
+      "InvalidPackConfig",
+    );
+    assert.equal(await connection.getAccountInfo(packConfigPda), null);
+    assert.equal(await connection.getAccountInfo(collectionPda), null);
+
+    const sig = await initPackConfig(DEFAULT_PACK_PRICES);
+    const pc = await fetchPackConfig();
+    assert.equal(pc.admin.toBase58(), admin.publicKey.toBase58());
+    assert.deepEqual(
+      Array.from(pc.prices as any[]).map((p) => num(p)),
+      DEFAULT_PACK_PRICES,
+    );
+    const storedOdds = (pc.odds as any[][]).map((t) =>
+      t.map((slot) => Array.from(slot as any[]).map((w) => num(w))),
+    );
+    assert.deepEqual(storedOdds, DEFAULT_ODDS);
+    assert.ok(num(pc.bump) > 0);
+
+    const col = await fetchCollection();
+    assert.equal(col.admin.toBase58(), admin.publicKey.toBase58());
+    assert.equal(num(col.nextPackId), 0);
+    assert.equal(num(col.totalMinted), 0);
+    assert.deepEqual(Array.from(col.slotMinted as any[]).map((v) => num(v)), [0, 0]);
+    assert.ok(num(col.bump) > 0);
+
+    const ev = (await txEvents(sig)).find((e) => e.name === "packConfigInitialized");
+    assert.ok(ev);
+    assert.equal(ev.data.admin.toBase58(), admin.publicKey.toBase58());
+    assert.deepEqual(
+      Array.from(ev.data.prices as any[]).map((p) => num(p)),
+      DEFAULT_PACK_PRICES,
+    );
+
+    await expectErr(
+      "double initialize_pack_config",
+      () => initPackConfig([1, 1, 1]),
+      ["already in use", "AccountAlreadyInitialized"],
+    );
+    assert.deepEqual(
+      Array.from((await fetchPackConfig()).prices as any[]).map((p) => num(p)),
+      DEFAULT_PACK_PRICES,
+    );
+  });
+
+  await test("update_pack_config validates admin/prices/odds; on-chain draw uses the updated odds table and matches TS rules", async () => {
+    await expectErr(
+      "non-admin update_pack_config",
+      () => updatePackConfig(DEFAULT_PACK_PRICES, DEFAULT_ODDS, players[0]),
+      "ConstraintHasOne",
+    );
+    const badZero = DEFAULT_ODDS.map((t) => t.map((s) => [...s]));
+    badZero[0]![0] = [0, 0, 0, 0];
+    await expectErr(
+      "odds all zero slot",
+      () => updatePackConfig(DEFAULT_PACK_PRICES, badZero),
+      "InvalidPackConfig",
+    );
+    const badLow = DEFAULT_ODDS.map((t) => t.map((s) => [...s]));
+    badLow[1]![1] = [5000, 3000, 1500, 499];
+    await expectErr(
+      "odds sum 9999",
+      () => updatePackConfig(DEFAULT_PACK_PRICES, badLow),
+      "InvalidPackConfig",
+    );
+    const badHigh = DEFAULT_ODDS.map((t) => t.map((s) => [...s]));
+    badHigh[2]![2] = [0, 6000, 3000, 1001];
+    await expectErr(
+      "odds sum 10001",
+      () => updatePackConfig(DEFAULT_PACK_PRICES, badHigh),
+      "InvalidPackConfig",
+    );
+    await expectErr(
+      "update zero price",
+      () => updatePackConfig([5_000_000, 20_000_000, 0], DEFAULT_ODDS),
+      "InvalidPackConfig",
+    );
+
+    // Deterministic custom odds for Standard: slot rarities forced to Common, Rare, Legendary.
+    const customOdds = DEFAULT_ODDS.map((t) => t.map((s) => [...s]));
+    customOdds[0]![0] = [10000, 0, 0, 0];
+    customOdds[0]![1] = [0, 10000, 0, 0];
+    customOdds[0]![2] = [0, 0, 0, 10000];
+    const customPrices = [6_000_000, 25_000_000, 12_000_000];
+    const updateSig = await updatePackConfig(customPrices, customOdds);
+    const pc = await fetchPackConfig();
+    assert.deepEqual(
+      Array.from(pc.prices as any[]).map((p) => num(p)),
+      customPrices,
+    );
+    assert.deepEqual(
+      (pc.odds as any[][]).map((t) => t.map((s) => Array.from(s as any[]).map((w) => num(w)))),
+      customOdds,
+    );
+    const updEv = (await txEvents(updateSig)).find((e) => e.name === "packConfigUpdated");
+    assert.ok(updEv);
+    assert.equal(updEv.data.admin.toBase58(), admin.publicKey.toBase58());
+
+    // Buy a Standard pack at the updated price and draw it with the custom odds.
+    const buyer = players[0];
+    const treasuryBefore = await bal(treasury.publicKey);
+    const id1 = BigInt(num((await fetchCollection()).nextPackId));
+    const buySig = await buyPack(buyer, PACK_TYPE.STANDARD, id1);
+    assert.equal(
+      (await bal(treasury.publicKey)) - treasuryBefore,
+      BigInt(customPrices[0]!),
+      "custom Standard price paid to treasury",
+    );
+    assert.ok((await txEvents(buySig)).find((e) => e.name === "packPurchased"));
+    const rnd = randomness(7);
+    const drawSig = await testDrawPack(id1, rnd);
+    const draw = await fetchPackDraw(id1);
+    assert.equal(num(draw.status), PACK_STATUS.DRAWN);
+    assert.deepEqual(Array.from(draw.randomness as number[]).map((b) => num(b)), rnd);
+    const expectedCustom = expectedPackItems(rnd, PACK_TYPE.STANDARD, customOdds);
+    assert.deepEqual(
+      Array.from(draw.items as any[]).map((it) => num(it.rarity)),
+      [0, 1, 3],
+    );
+    for (let i = 0; i < 3; i++) {
+      assert.equal(num(draw.items[i].slot), expectedCustom[i]!.slot);
+      assert.equal(num(draw.items[i].rarity), expectedCustom[i]!.rarity);
+      assert.deepEqual(
+        Array.from(draw.items[i].seed as number[]).map((b) => num(b)),
+        expectedCustom[i]!.seed,
+      );
+    }
+    const drawnEv = (await txEvents(drawSig)).find((e) => e.name === "packDrawn");
+    assert.ok(drawnEv);
+    assert.equal(num(drawnEv.data.packId), Number(id1));
+    assert.equal(num(drawnEv.data.packType), PACK_TYPE.STANDARD);
+    customOddsDrawnPackId = id1;
+
+    // Restore the published prices/odds, then verify an on-chain draw matches @cupped/rules.
+    const restoreSig = await updatePackConfig(DEFAULT_PACK_PRICES, DEFAULT_ODDS);
+    assert.ok((await txEvents(restoreSig)).find((e) => e.name === "packConfigUpdated"));
+    const restored = await fetchPackConfig();
+    assert.deepEqual(
+      (restored.odds as any[][]).map((t) =>
+        t.map((s) => Array.from(s as any[]).map((w) => num(w))),
+      ),
+      DEFAULT_ODDS,
+    );
+    const id2 = BigInt(num((await fetchCollection()).nextPackId));
+    const treasuryBefore2 = await bal(treasury.publicKey);
+    await buyPack(buyer, PACK_TYPE.STANDARD, id2);
+    assert.equal(
+      (await bal(treasury.publicKey)) - treasuryBefore2,
+      BigInt(DEFAULT_PACK_PRICES[0]!),
+    );
+    const rnd2 = randomness(9);
+    await testDrawPack(id2, rnd2);
+    const draw2 = await fetchPackDraw(id2);
+    const tsDraw = drawPack(PACK_TYPE.STANDARD, Uint8Array.from(rnd2));
+    assert.equal(tsDraw.ok, true);
+    assert.ok(tsDraw.ok);
+    for (let i = 0; i < 3; i++) {
+      const ts = tsDraw.value[i]!;
+      assert.equal(num(draw2.items[i].slot), ts.slot);
+      assert.equal(num(draw2.items[i].rarity), ts.rarity);
+      assert.deepEqual(
+        Array.from(draw2.items[i].seed as number[]).map((b) => num(b)),
+        Array.from(Buffer.from(ts.seed, "hex")),
+      );
+    }
+    drawnStandardPackId = id2;
+  });
+
+  await test("buy_pack charges the exact PackConfig price to treasury and rejects bad type/id/treasury without state change", async () => {
+    const buyer = players[1];
+    const pc = await fetchPackConfig();
+    const price = num(pc.prices[PACK_TYPE.BOT_BOUNTY]);
+    const id = BigInt(num((await fetchCollection()).nextPackId));
+    const treasuryBefore = await bal(treasury.publicKey);
+    const sig = await buyPack(buyer, PACK_TYPE.BOT_BOUNTY, id);
+    assert.equal((await bal(treasury.publicKey)) - treasuryBefore, BigInt(price));
+    const draw = await fetchPackDraw(id);
+    assert.equal(num(draw.packId), Number(id));
+    assert.equal(draw.owner.toBase58(), buyer.publicKey.toBase58());
+    assert.equal(num(draw.packType), PACK_TYPE.BOT_BOUNTY);
+    assert.equal(num(draw.source), PACK_SOURCE.PURCHASE);
+    assert.equal(num(draw.status), PACK_STATUS.PENDING);
+    assert.equal(draw.matchKey.toBase58(), PublicKey.default.toBase58());
+    assert.equal(num(draw.grantSeat), SEAT_NONE);
+    assert.equal(num(draw.vrfNonce), 0);
+    assert.equal(num(draw.fulfilledNonce), 0);
+    assert.ok((draw.randomness as number[]).every((b) => num(b) === 0));
+    assert.ok(allZeroItems(draw.items as any[]));
+    assert.ok((draw.mints as any[]).every((m) => m.toBase58() === PublicKey.default.toBase58()));
+    assert.ok(num(draw.createdAt) > 0);
+    assert.equal(num((await fetchCollection()).nextPackId), Number(id) + 1);
+    const ev = (await txEvents(sig)).find((e) => e.name === "packPurchased");
+    assert.ok(ev);
+    assert.equal(num(ev.data.packId), Number(id));
+    assert.equal(ev.data.owner.toBase58(), buyer.publicKey.toBase58());
+    assert.equal(num(ev.data.packType), PACK_TYPE.BOT_BOUNTY);
+    assert.equal(num(ev.data.price), price);
+    pendingBotBountyPackId = id;
+
+    const nextId = BigInt(num((await fetchCollection()).nextPackId));
+    await expectErr(
+      "invalid pack type",
+      () => buyPack(buyer, 3, nextId),
+      "InvalidPackType",
+    );
+    await expectErr(
+      "pack id must equal collection.next_pack_id",
+      () => buyPack(buyer, PACK_TYPE.STANDARD, nextId + 1n),
+      "InvalidPackConfig",
+    );
+    const treasuryBeforeFail = await bal(treasury.publicKey);
+    await expectErr(
+      "wrong treasury",
+      () => buyPack(buyer, PACK_TYPE.STANDARD, nextId, wrongTreasury.publicKey),
+      "InvalidTreasury",
+    );
+    assert.equal(await bal(treasury.publicKey), treasuryBeforeFail);
+    assert.equal(num((await fetchCollection()).nextPackId), Number(nextId));
+    assert.equal(await connection.getAccountInfo(packDrawPdaFor(nextId)), null);
+    assert.equal(await connection.getAccountInfo(packDrawPdaFor(nextId + 1n)), null);
+  });
+
+  await test("grant_win_pack requires a settled match and the winner, grants one Standard pack per match", async () => {
+    const host = players[4];
+    const guest = players[5];
+    const m = await initPlayableMatch(host, [guest], { stake: MIN_STAKE });
+    await testSetRound(m.matchPda, m.hands, randomness(21));
+    await testFinish(m.matchPda, 0, [0, 1]);
+
+    const nextBefore = BigInt(num((await fetchCollection()).nextPackId));
+    await expectErr(
+      "grant before vault settled",
+      () => grantWinPack(host, m.matchPda, nextBefore),
+      "PackNotSettled",
+    );
+    assert.equal(await connection.getAccountInfo(packGrantPdaFor(m.matchPda)), null);
+
+    await settleMatch(m.matchPda, m.vaultPda, treasury.publicKey, [host.publicKey]);
+    assert.equal((await program.account.vault.fetch(m.vaultPda)).settled, true);
+
+    await expectErr(
+      "non-winner grant",
+      () => grantWinPack(guest, m.matchPda, nextBefore),
+      "Unauthorized",
+    );
+    await expectErr(
+      "wrong pack id",
+      () => grantWinPack(host, m.matchPda, nextBefore + 1n),
+      "InvalidPackConfig",
+    );
+    assert.equal(await connection.getAccountInfo(packGrantPdaFor(m.matchPda)), null);
+    assert.equal(num((await fetchCollection()).nextPackId), Number(nextBefore));
+
+    const sig = await grantWinPack(host, m.matchPda, nextBefore);
+    const grant = await program.account.packGrant.fetch(packGrantPdaFor(m.matchPda));
+    const draw = await fetchPackDraw(nextBefore);
+    assert.equal(grant.matchKey.toBase58(), m.matchPda.toBase58());
+    assert.equal(num(grant.winnerSeat), 0);
+    assert.equal(grant.owner.toBase58(), host.publicKey.toBase58());
+    assert.equal(num(grant.packId), Number(nextBefore));
+    assert.ok(num(grant.bump) > 0);
+    assert.equal(draw.owner.toBase58(), host.publicKey.toBase58());
+    assert.equal(num(draw.packType), PACK_TYPE.STANDARD);
+    assert.equal(num(draw.source), PACK_SOURCE.MATCH);
+    assert.equal(num(draw.status), PACK_STATUS.PENDING);
+    assert.equal(draw.matchKey.toBase58(), m.matchPda.toBase58());
+    assert.equal(num(draw.grantSeat), 0);
+    assert.equal(num((await fetchCollection()).nextPackId), Number(nextBefore) + 1);
+    const ev = (await txEvents(sig)).find((e) => e.name === "packGranted");
+    assert.ok(ev);
+    assert.equal(num(ev.data.packId), Number(nextBefore));
+    assert.equal(ev.data.owner.toBase58(), host.publicKey.toBase58());
+    assert.equal(num(ev.data.packType), PACK_TYPE.STANDARD);
+    assert.equal(ev.data.matchKey.toBase58(), m.matchPda.toBase58());
+    assert.equal(num(ev.data.winnerSeat), 0);
+
+    // Second grant for the same match fails creating PackGrant and mints nothing.
+    const afterFirst = BigInt(num((await fetchCollection()).nextPackId));
+    await expectErr(
+      "double grant same match",
+      () => grantWinPack(host, m.matchPda, afterFirst),
+      ["already in use", "AccountAlreadyInitialized"],
+    );
+    assert.equal(num((await fetchCollection()).nextPackId), Number(afterFirst));
+    assert.equal(await connection.getAccountInfo(packDrawPdaFor(afterFirst)), null);
+    assert.equal(
+      (await program.account.packGrant.fetch(packGrantPdaFor(m.matchPda))).packId.toString(),
+      nextBefore.toString(),
+    );
+  });
+
+  await test("grant_win_pack grants a Premium pack for a 4-player match", async () => {
+    const p0 = players[0];
+    const p1 = players[1];
+    const p2 = players[2];
+    const p3 = players[3];
+    const m = await createMatch(p0, {
+      stake: MIN_STAKE,
+      maxPlayers: 4,
+      payoutMode: PAYOUT.SPLIT,
+    });
+    await joinMatch(m.matchPda, m.vaultPda, p1);
+    await joinMatch(m.matchPda, m.vaultPda, p2);
+    await joinMatch(m.matchPda, m.vaultPda, p3);
+    await testFinish(m.matchPda, 2, [2, 0, 3, 1]);
+    await settleMatch(m.matchPda, m.vaultPda, treasury.publicKey, [
+      p0.publicKey,
+      p2.publicKey,
+      p3.publicKey,
+    ]);
+
+    const id = BigInt(num((await fetchCollection()).nextPackId));
+    await expectErr(
+      "4-player non-winner grant",
+      () => grantWinPack(p0, m.matchPda, id),
+      "Unauthorized",
+    );
+    const sig = await grantWinPack(p2, m.matchPda, id);
+    const draw = await fetchPackDraw(id);
+    const grant = await program.account.packGrant.fetch(packGrantPdaFor(m.matchPda));
+    assert.equal(num(draw.packType), PACK_TYPE.PREMIUM);
+    assert.equal(num(draw.source), PACK_SOURCE.MATCH);
+    assert.equal(draw.owner.toBase58(), p2.publicKey.toBase58());
+    assert.equal(num(draw.grantSeat), 2);
+    assert.equal(draw.matchKey.toBase58(), m.matchPda.toBase58());
+    assert.equal(num(grant.winnerSeat), 2);
+    assert.equal(grant.owner.toBase58(), p2.publicKey.toBase58());
+    const ev = (await txEvents(sig)).find((e) => e.name === "packGranted");
+    assert.ok(ev);
+    assert.equal(num(ev.data.packType), PACK_TYPE.PREMIUM);
+    assert.equal(num(ev.data.winnerSeat), 2);
+    pendingPremiumPackId = id;
+  });
+
+  await test("pack_vrf_callback rejects arbitrary callers (scoped VRF identity signer required)", async () => {
+    // NOTE: request_pack_draw's own validation paths require the base-layer VRF program
+    // account to exist on the validator (Anchor checks vrf_program executable before the
+    // handler runs), so they are exercised by the devnet e2e (scripts/e2e-phase7.ts).
+    const premiumDraw = packDrawPdaFor(pendingPremiumPackId);
+    assert.equal(num((await fetchPackDraw(pendingPremiumPackId)).status), PACK_STATUS.PENDING);
+    // The scoped VRF identity signer is required; an arbitrary signer cannot invoke the callback.
+    await expectErr(
+      "direct pack_vrf_callback call",
+      () =>
+        program.methods
+          .packVrfCallback(randomness(5), new BN(1))
+          .accounts({
+            vrfProgramIdentity: admin.publicKey,
+            packDraw: premiumDraw,
+            packConfig: packConfigPda,
+          })
+          .rpc(),
+      ["ConstraintAddress", "AccountNotSigner"],
+    );
+    assert.equal(num((await fetchPackDraw(pendingPremiumPackId)).status), PACK_STATUS.PENDING);
+  });
+
+  await test("claim_pack mints three supply-1 SPL mints to owner ATAs and a double claim fails with nothing extra", async () => {
+    const owner = players[0];
+    const id = drawnStandardPackId;
+    const drawPda = packDrawPdaFor(id);
+    const mints = [0, 1, 2].map((i) => itemMintPdaFor(drawPda, i));
+    const atas = mints.map((m) => ataFor(owner.publicKey, m));
+    const drawBefore = await fetchPackDraw(id);
+    assert.equal(num(drawBefore.status), PACK_STATUS.DRAWN);
+
+    await expectErr(
+      "non-owner claim",
+      () => claimPack(players[1], id),
+      "Unauthorized",
+    );
+    await expectErr(
+      "claim with wrong mint account",
+      () =>
+        claimPack(owner, id, {
+          mint0: players[5].publicKey,
+        }),
+      "InvalidAssetAccount",
+    );
+    await expectErr(
+      "claim with wrong ATA",
+      () =>
+        claimPack(owner, id, {
+          ata0: players[5].publicKey,
+        }),
+      "InvalidAssetAccount",
+    );
+    await expectErr(
+      "claim pending pack",
+      () => claimPack(players[2], pendingPremiumPackId),
+      "InvalidPackStatus",
+    );
+    await expectErr(
+      "claim bot bounty pending pack",
+      () => claimPack(players[1], pendingBotBountyPackId),
+      "InvalidPackStatus",
+    );
+    for (const pk of [...mints, ...atas]) {
+      assert.equal(await connection.getAccountInfo(pk), null);
+    }
+    assert.equal(num((await fetchPackDraw(id)).status), PACK_STATUS.DRAWN);
+
+    const colBefore = await fetchCollection();
+    const totalBefore = num(colBefore.totalMinted);
+    const slotBefore = Array.from(colBefore.slotMinted as any[]).map((v) => num(v));
+    const items = Array.from(drawBefore.items as any[]);
+
+    const sig = await claimPack(owner, id);
+    const draw = await fetchPackDraw(id);
+    assert.equal(num(draw.status), PACK_STATUS.CLAIMED);
+    assert.deepEqual(
+      (draw.mints as any[]).map((m) => m.toBase58()),
+      mints.map((m) => m.toBase58()),
+    );
+
+    const colAfter = await fetchCollection();
+    assert.equal(num(colAfter.totalMinted), totalBefore + 3);
+    const expectedSlots = [...slotBefore];
+    for (const it of items) {
+      const slot = num(it.slot);
+      if (slot < 2) expectedSlots[slot] = expectedSlots[slot]! + 1;
+    }
+    assert.deepEqual(
+      Array.from(colAfter.slotMinted as any[]).map((v) => num(v)),
+      expectedSlots,
+    );
+
+    for (let i = 0; i < 3; i++) {
+      const mintInfo = await connection.getAccountInfo(mints[i]!);
+      assert.ok(mintInfo, `mint ${i} exists`);
+      assert.equal(mintInfo!.owner.toBase58(), TOKEN_PROGRAM_ID.toBase58());
+      const mint = decodeMint(Buffer.from(mintInfo!.data));
+      assert.equal(mint.decimals, 0);
+      assert.equal(mint.supply, 1n);
+      assert.equal(mint.mintAuthorityOption, 1);
+      assert.equal(mint.mintAuthority.toBase58(), mintAuthorityPda.toBase58());
+      assert.equal(mint.isInitialized, true);
+
+      const ataInfo = await connection.getAccountInfo(atas[i]!);
+      assert.ok(ataInfo, `ata ${i} exists`);
+      assert.equal(ataInfo!.owner.toBase58(), TOKEN_PROGRAM_ID.toBase58());
+      const token = decodeTokenAccount(Buffer.from(ataInfo!.data));
+      assert.equal(token.mint.toBase58(), mints[i]!.toBase58());
+      assert.equal(token.owner.toBase58(), owner.publicKey.toBase58());
+      assert.equal(token.amount, 1n);
+    }
+
+    const walletTokens = await connection.getTokenAccountsByOwner(owner.publicKey, {
+      programId: TOKEN_PROGRAM_ID,
+    });
+    const walletAtaKeys = walletTokens.value.map((t) => t.pubkey.toBase58());
+    for (const a of atas) {
+      assert.ok(walletAtaKeys.includes(a.toBase58()), "ATA visible in owner wallet");
+    }
+    const parsed = await connection.getParsedTokenAccountsByOwner(owner.publicKey, {
+      programId: TOKEN_PROGRAM_ID,
+    });
+    for (const m of mints) {
+      const row = parsed.value.find((t) => {
+        const info = t.account.data as any;
+        return info.parsed?.info?.mint === m.toBase58();
+      });
+      assert.ok(row, "parsed token account present");
+      const info = (row!.account.data as any).parsed.info;
+      assert.equal(info.tokenAmount.decimals, 0);
+      assert.equal(info.tokenAmount.uiAmount, 1);
+      assert.equal(info.tokenAmount.amount, "1");
+    }
+
+    const ev = (await txEvents(sig)).find((e) => e.name === "packClaimed");
+    assert.ok(ev);
+    assert.equal(num(ev.data.packId), Number(id));
+    assert.equal(ev.data.owner.toBase58(), owner.publicKey.toBase58());
+    assert.deepEqual(
+      (ev.data.mints as any[]).map((m) => m.toBase58()),
+      mints.map((m) => m.toBase58()),
+    );
+
+    // Double claim: rejected before any CPI; no new mints, no extra supply.
+    await expectErr(
+      "double claim",
+      () => claimPack(owner, id),
+      "InvalidPackStatus",
+    );
+    assert.equal(num((await fetchPackDraw(id)).status), PACK_STATUS.CLAIMED);
+    assert.equal(num((await fetchCollection()).totalMinted), totalBefore + 3);
+    for (let i = 0; i < 3; i++) {
+      const mint = decodeMint(
+        Buffer.from((await connection.getAccountInfo(mints[i]!))!.data),
+      );
+      assert.equal(mint.supply, 1n);
+      const token = decodeTokenAccount(
+        Buffer.from((await connection.getAccountInfo(atas[i]!))!.data),
+      );
+      assert.equal(token.amount, 1n);
+    }
+    const totalTokens = (
+      await connection.getTokenAccountsByOwner(owner.publicKey, {
+        programId: TOKEN_PROGRAM_ID,
+      })
+    ).value;
+    const matchingDraw = totalTokens.filter((t) =>
+      atas.some((a) => a.toBase58() === t.pubkey.toBase58()),
+    );
+    assert.equal(matchingDraw.length, 3);
+    // The custom-odds pack drawn earlier is a distinct pack id and remains Drawn.
+    assert.notEqual(customOddsDrawnPackId, id);
+    assert.equal(num((await fetchPackDraw(customOddsDrawnPackId)).status), PACK_STATUS.DRAWN);
   });
 
   console.log(`\n${passed} passed, ${failures.length} failed`);
