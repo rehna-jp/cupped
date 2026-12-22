@@ -1,8 +1,10 @@
 import { BrowserRouter, Link, NavLink, Outlet, Route, Routes } from "react-router-dom";
 import { Layout } from "./components/Layout";
 import { Brand } from "./components/Logo";
+import { CollectionPage } from "./pages/CollectionPage";
 import { HomePage } from "./pages/HomePage";
 import { LobbyPage } from "./pages/LobbyPage";
+import { PacksPage } from "./pages/PacksPage";
 import { TablePage } from "./pages/TablePage";
 import { WatchPage } from "./pages/WatchPage";
 import { SessionProvider } from "./state/SessionContext";
@@ -99,6 +101,8 @@ export function App() {
             <Route path="/" element={<HomePage />} />
             <Route path="/lobby" element={<LobbyPage />} />
             <Route path="/t/:matchId" element={<TablePage />} />
+            <Route path="/packs" element={<PacksPage />} />
+            <Route path="/collection" element={<CollectionPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Route>

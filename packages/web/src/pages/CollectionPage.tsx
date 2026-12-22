@@ -1,0 +1,224 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { ITEM_SLOT_NAMES, PACK_TYPE_NAMES, RARITY_NAMES } from "@cupped/rules";
+import {
+  PACK_STATUS,
+  describeError,
+  type PublicCollection,
+  type PublicPackDraw,
+  type PublicPackItem,
+} from "@cupped/sdk";
+import { ItemCard, RarityPill } from "../components/ItemArt";
+import { cx, sol } from "../lib/format";
+import { fetchCollection, fetchOwnPacks } from "../lib/packs";
+import { useSession } from "../state/SessionContext";
+
+export interface OwnedItem {
+  item: PublicPackItem;
+  mint: string;
+  packId: string;
+  packType: number;
+  source: number;
+}
+
+/** Claimed pack items for a wallet (mints owned through the program's PackDraw records). */
+export function ownedItemsFromPacks(packs: PublicPackDraw[]): OwnedItem[] {
+  const out: OwnedItem[] = [];
+  for (const pack of packs) {
+    if (pack.status !== PACK_STATUS.CLAIMED) continue;
+    pack.items.forEach((item, i) => {
+      const mint = pack.mints[i];
+      if (mint) out.push({ item, mint, packId: pack.packId, packType: pack.packType, source: pack.source });
+    });
+  }
+  return out;
+}
+
+type Filter = "all" | "cup" | "dice" | "common" | "rare" | "epic" | "legendary";
+
+const FILTERS: Array<{ id: Filter; label: string }> = [
+  { id: "all", label: "All items" },
+  { id: "cup", label: "Cups" },
+  { id: "dice", label: "Dice sets" },
+  { id: "common", label: "Common" },
+  { id: "rare", label: "Rare" },
+  { id: "epic", label: "Epic" },
+  { id: "legendary", label: "Legendary" },
+];
+
+function matchesFilter(item: PublicPackItem, filter: Filter): boolean {
+  switch (filter) {
+    case "all":
+      return true;
+    case "cup":
+      return item.slot === 0;
+    case "dice":
+      return item.slot === 1;
+    case "common":
+      return item.rarity === 0;
+    case "rare":
+      return item.rarity === 1;
+    case "epic":
+      return item.rarity === 2;
+    case "legendary":
+      return item.rarity === 3;
+  }
+}
+
+export function CollectionPage() {
+  const session = useSession();
+  const [packs, setPacks] = useState<PublicPackDraw[]>([]);
+  const [collection, setCollection] = useState<PublicCollection | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<Filter>("all");
+  const mounted = useRef(true);
+
+  const refresh = useCallback(async () => {
+    try {
+      const [col, own] = await Promise.all([fetchCollection(), fetchOwnPacks(session.address)]);
+      if (!mounted.current) return;
+      setCollection(col);
+      setPacks(own);
+      setError(null);
+    } catch (e) {
+      if (mounted.current) setError(describeError(e));
+    } finally {
+      if (mounted.current) setLoaded(true);
+    }
+  }, [session.address]);
+
+  useEffect(() => {
+    mounted.current = true;
+    void refresh();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void refresh();
+    }, 5000);
+    return () => {
+      mounted.current = false;
+      window.clearInterval(timer);
+    };
+  }, [refresh]);
+
+  const owned = useMemo(() => ownedItemsFromPacks(packs), [packs]);
+  const visible = useMemo(() => owned.filter((o) => matchesFilter(o.item, filter)), [owned, filter]);
+
+  const stats = useMemo(() => {
+    const byRarity = [0, 0, 0, 0];
+    const bySlot = [0, 0];
+    for (const o of owned) {
+      byRarity[o.item.rarity] = (byRarity[o.item.rarity] ?? 0) + 1;
+      bySlot[o.item.slot] = (bySlot[o.item.slot] ?? 0) + 1;
+    }
+    return { byRarity, bySlot };
+  }, [owned]);
+
+  const unopened = packs.filter((p) => p.status !== PACK_STATUS.CLAIMED).length;
+
+  return (
+    <div className="page collection-page" data-testid="collection-page">
+      <section className="page-hero">
+        <span className="eyebrow">Collection · real SPL assets in your wallet</span>
+        <h1 className="page-title">Your cabinet</h1>
+        <p className="page-lede">
+          Every item below was drawn by on-chain VRF from a Cupped pack and minted as a unique
+          supply-1 SPL token (0 decimals) to your wallet. Art, names and palettes are generated
+          deterministically from each item's seed — slots are cosmetic only and never affect rules or
+          odds.
+        </p>
+        <div className="packs-hero__row">
+          <span className="pill pill--brass" data-testid="collection-count">
+            {owned.length} items owned
+          </span>
+          <span className="pill pill--muted">
+            {stats.bySlot[0] ?? 0} cups · {stats.bySlot[1] ?? 0} dice sets
+          </span>
+          <span className="pill pill--muted">
+            Collection supply: {collection?.totalMinted ?? "—"} items
+          </span>
+          {unopened > 0 && (
+            <Link to="/packs" className="pill pill--amber" data-testid="collection-unopened">
+              {unopened} unopened pack{unopened === 1 ? "" : "s"} →
+            </Link>
+          )}
+          <Link to="/packs" className="btn btn--primary btn--sm">
+            Get packs
+          </Link>
+        </div>
+      </section>
+
+      <section className="rarity-stats" aria-label="Collection summary">
+        {RARITY_NAMES.map((name, rarity) => (
+          <div key={name} className={cx("rarity-stat card", `rarity-stat--${rarity}`)}>
+            <span className="label">{name}</span>
+            <strong data-testid={`rarity-count-${rarity}`}>{stats.byRarity[rarity] ?? 0}</strong>
+            <RarityPill rarity={rarity} />
+          </div>
+        ))}
+      </section>
+
+      <div className="collection-filters" role="tablist" aria-label="Filter collection">
+        {FILTERS.map((f) => (
+          <button
+            key={f.id}
+            className={cx("filter-chip", filter === f.id && "is-active")}
+            onClick={() => setFilter(f.id)}
+            data-testid={`collection-filter-${f.id}`}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+
+      {error && (
+        <div className="empty card">
+          <p>{error}</p>
+          <button className="btn btn--ghost" onClick={() => void refresh()}>
+            Retry
+          </button>
+        </div>
+      )}
+
+      {!loaded ? (
+        <div className="empty card">
+          <span className="spinner" /> Loading your collection…
+        </div>
+      ) : owned.length === 0 ? (
+        <div className="empty card" data-testid="collection-empty">
+          <h2>Your cabinet is empty</h2>
+          <p>
+            Win a match to earn a free pack, or buy one in the <Link to="/packs" className="inline-link">pack shop</Link>{" "}
+            and rip it open. Opened items land here and in your wallet as real SPL tokens.
+          </p>
+          <Link to="/packs" className="btn btn--primary">
+            Open the pack shop
+          </Link>
+        </div>
+      ) : visible.length === 0 ? (
+        <div className="empty card">
+          <h2>Nothing in that filter yet</h2>
+          <button className="btn btn--ghost btn--sm" onClick={() => setFilter("all")}>
+            Show all items
+          </button>
+        </div>
+      ) : (
+        <section className="item-grid" data-testid="collection-grid">
+          {visible.map((o) => (
+            <ItemCard
+              key={o.mint}
+              item={o.item}
+              mint={o.mint}
+              testId={`collection-item-${o.mint}`}
+              actions={
+                <span className="fine">
+                  {PACK_TYPE_NAMES[o.packType] ?? "Standard"} pack #{o.packId} ·{" "}
+                  {ITEM_SLOT_NAMES[o.item.slot]}
+                </span>
+              }
+            />
+          ))}
+        </section>
+      )}
+    </div>
+  );
+}

@@ -1,5 +1,7 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { describeError, explorerTx, matchPda, STATUS } from "@cupped/sdk";
 import type { PublicMatch, PublicVault } from "@cupped/sdk";
-import { explorerTx, STATUS } from "@cupped/sdk";
 import type { SettlementDetails } from "../lib/chain";
 import { cx, shortSig, sol } from "../lib/format";
 import {
@@ -9,7 +11,90 @@ import {
   revealedRow,
   seatDisplayName,
 } from "../lib/match";
+import { claimWinPack, fetchPackGrant, type PublicPackGrant } from "../lib/packs";
+import { useSession } from "../state/SessionContext";
+import { useToast } from "../state/ToastContext";
 import { Die, DiceRow } from "./Dice";
+
+/** Phase 7: every settled win drops one pack. The winner claims it here (idempotent on-chain). */
+function WinPackClaim({ matchId }: { matchId: string }) {
+  const session = useSession();
+  const toast = useToast();
+  const [grant, setGrant] = useState<PublicPackGrant | null>(null);
+  const [checked, setChecked] = useState(false);
+  const [claiming, setClaiming] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    setChecked(false);
+    fetchPackGrant(matchPda(matchId))
+      .then((g) => {
+        if (alive) {
+          setGrant(g);
+          setChecked(true);
+        }
+      })
+      .catch(() => {
+        if (alive) setChecked(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [matchId]);
+
+  const onClaim = async () => {
+    if (claiming) return;
+    setClaiming(true);
+    try {
+      const ok = await session.ensureFunded();
+      if (!ok) {
+        toast.error("Couldn't fund this session wallet for the claim fee.");
+        return;
+      }
+      const packId = await claimWinPack(session.keypair, matchId);
+      const next = await fetchPackGrant(matchPda(matchId));
+      setGrant(next ?? { matchKey: matchPda(matchId).toBase58(), winnerSeat: 0, owner: session.address, packId });
+      toast.success(`Win pack #${packId} granted — head to Packs to rip it.`);
+    } catch (e) {
+      toast.error(describeError(e));
+      // The grant may already exist (e.g. a retried click); re-read before giving up.
+      const existing = await fetchPackGrant(matchPda(matchId)).catch(() => null);
+      if (existing) setGrant(existing);
+    } finally {
+      setClaiming(false);
+    }
+  };
+
+  if (!checked) return null;
+  if (grant) {
+    return (
+      <div className="win-pack win-pack--claimed" data-testid="win-pack-claimed" data-pack-id={grant.packId}>
+        <span className="win-pack__icon">🎁</span>
+        <div className="win-pack__text">
+          <strong>Win pack #{grant.packId} claimed</strong>
+          <span>One pack per settled win, enforced on-chain. Rip it open in the pack shop.</span>
+        </div>
+        <Link to="/packs" className="btn btn--primary btn--sm" data-testid="win-pack-link">
+          Rip pack #{grant.packId} →
+        </Link>
+      </div>
+    );
+  }
+  return (
+    <div className="win-pack" data-testid="win-pack">
+      <span className="win-pack__icon">🎁</span>
+      <div className="win-pack__text">
+        <strong>Win drop unlocked — a free Standard pack</strong>
+        <span>
+          Every match win grants one VRF-drawn pack. Claim it now, then rip it in the pack shop.
+        </span>
+      </div>
+      <button className="btn btn--primary btn--sm" onClick={onClaim} disabled={claiming} data-testid="claim-win-pack">
+        {claiming ? <span className="spinner" /> : "Claim win pack"}
+      </button>
+    </div>
+  );
+}
 
 export function ResultPanel({
   match,
@@ -139,6 +224,8 @@ export function ResultPanel({
           </>
         )}
       </div>
+
+      {iWon && settled && <WinPackClaim matchId={matchId} />}
 
       {hasReveal && (
         <div className="result-reveal">
