@@ -5,6 +5,7 @@ import { fetchBotAddress } from "../lib/bot";
 import { clock, cx, short, sol } from "../lib/format";
 import { payoutForMatch, showdownFromMatch, statusText, statusTone } from "../lib/match";
 import { fetchApiEvents, fetchApiMatch, type ApiEvent, type ApiMatch } from "../lib/publicApi";
+import { SeatCosmetics } from "../components/Cosmetics";
 import { Die, DiceRow } from "../components/Dice";
 
 const POLL_MS = 900;
@@ -509,6 +510,7 @@ export function WatchPage() {
                 const dice = match.diceCount[seat] ?? 0;
                 const isTurn = inRound && match.turnSeat === seat;
                 const addr = match.players[seat] ?? "";
+                const cosmetics = (match.cosmetics ?? []).find((c) => c.seat === seat);
                 return (
                   <div
                     key={seat}
@@ -523,6 +525,13 @@ export function WatchPage() {
                     <div className="watch-seat__addr mono fine">
                       {seated ? short(addr, 6) : "Empty seat"}
                     </div>
+                    {seated && (
+                      <SeatCosmetics
+                        cup={cosmetics?.cup ?? null}
+                        dice={cosmetics?.dice ?? null}
+                        prefix={`watch-seat-${seat}`}
+                      />
+                    )}
                     {seated && !finished && (
                       <div className="watch-seat__dice" data-testid={`watch-seat-dice-${seat}`}>
                         {active ? (

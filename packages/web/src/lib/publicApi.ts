@@ -1,6 +1,6 @@
 // Phase 6: client helpers for the public-only indexer API (`/api/matches`).
 // The spectator view and lobby use only these endpoints (never the session wallet / TEE auth).
-import type { PublicConfig, PublicMatch } from "@cupped/sdk";
+import type { EquippedCosmeticView, PublicConfig, PublicMatch } from "@cupped/sdk";
 
 export interface ApiVaultView {
   settled: boolean;
@@ -9,6 +9,13 @@ export interface ApiVaultView {
   totalDeposited: string;
   totalPaidOut: string;
   emergencyDeadline: number;
+}
+
+export interface ApiSeatCosmetics {
+  seat: number;
+  owner: string;
+  cup: EquippedCosmeticView | null;
+  dice: EquippedCosmeticView | null;
 }
 
 export interface ApiMatch extends PublicMatch {
@@ -20,6 +27,8 @@ export interface ApiMatch extends PublicMatch {
   baseStatusLabel: string;
   settled: boolean;
   vault: ApiVaultView | null;
+  /** Phase 8: public on-chain PlayerProfile cosmetics per seated wallet. */
+  cosmetics: ApiSeatCosmetics[];
   updatedAt: number;
 }
 

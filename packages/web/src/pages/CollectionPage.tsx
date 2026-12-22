@@ -7,16 +7,21 @@ import {
   type PublicCollection,
   type PublicPackDraw,
   type PublicPackItem,
+  type PublicPlayerProfile,
 } from "@cupped/sdk";
+import { CosmeticBadge } from "../components/Cosmetics";
 import { ItemCard, RarityPill } from "../components/ItemArt";
-import { cx, sol } from "../lib/format";
-import { fetchCollection, fetchOwnPacks } from "../lib/packs";
+import { cx } from "../lib/format";
+import { equipItem, fetchCollection, fetchOwnPacks, fetchProfile } from "../lib/packs";
 import { useSession } from "../state/SessionContext";
+import { useToast } from "../state/ToastContext";
 
 export interface OwnedItem {
   item: PublicPackItem;
   mint: string;
   packId: string;
+  /** 0..2 index inside the pack; identifies the item mint on-chain for equip. */
+  itemIndex: number;
   packType: number;
   source: number;
 }
@@ -28,7 +33,15 @@ export function ownedItemsFromPacks(packs: PublicPackDraw[]): OwnedItem[] {
     if (pack.status !== PACK_STATUS.CLAIMED) continue;
     pack.items.forEach((item, i) => {
       const mint = pack.mints[i];
-      if (mint) out.push({ item, mint, packId: pack.packId, packType: pack.packType, source: pack.source });
+      if (mint)
+        out.push({
+          item,
+          mint,
+          packId: pack.packId,
+          itemIndex: i,
+          packType: pack.packType,
+          source: pack.source,
+        });
     });
   }
   return out;
@@ -67,8 +80,11 @@ function matchesFilter(item: PublicPackItem, filter: Filter): boolean {
 
 export function CollectionPage() {
   const session = useSession();
+  const toast = useToast();
   const [packs, setPacks] = useState<PublicPackDraw[]>([]);
   const [collection, setCollection] = useState<PublicCollection | null>(null);
+  const [profile, setProfile] = useState<PublicPlayerProfile | null>(null);
+  const [equipBusy, setEquipBusy] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
@@ -76,10 +92,15 @@ export function CollectionPage() {
 
   const refresh = useCallback(async () => {
     try {
-      const [col, own] = await Promise.all([fetchCollection(), fetchOwnPacks(session.address)]);
+      const [col, own, prof] = await Promise.all([
+        fetchCollection(),
+        fetchOwnPacks(session.address),
+        fetchProfile(session.address),
+      ]);
       if (!mounted.current) return;
       setCollection(col);
       setPacks(own);
+      setProfile(prof);
       setError(null);
     } catch (e) {
       if (mounted.current) setError(describeError(e));
@@ -87,6 +108,25 @@ export function CollectionPage() {
       if (mounted.current) setLoaded(true);
     }
   }, [session.address]);
+
+  const handleEquip = useCallback(
+    async (o: OwnedItem) => {
+      if (equipBusy) return;
+      setEquipBusy(o.mint);
+      try {
+        await equipItem(session.keypair, o.packId, o.itemIndex);
+        toast.success(
+          `${RARITY_NAMES[o.item.rarity] ?? "Common"} ${o.item.slot === 0 ? "cup" : "dice set"} equipped — it now shows at your table.`,
+        );
+        await refresh();
+      } catch (e) {
+        toast.error(describeError(e));
+      } finally {
+        if (mounted.current) setEquipBusy(null);
+      }
+    },
+    [equipBusy, refresh, session.keypair, toast],
+  );
 
   useEffect(() => {
     mounted.current = true;
@@ -147,6 +187,43 @@ export function CollectionPage() {
         </div>
       </section>
 
+      <section
+        className="equipped-card card"
+        data-testid="equipped-profile"
+        data-cup-mint={profile?.equippedCup?.mint ?? ""}
+        data-dice-mint={profile?.equippedDice?.mint ?? ""}
+      >
+        <div className="equipped-card__head">
+          <span className="label">Equipped at the table</span>
+          <span className="fine">
+            Cosmetic only — never affects rules or odds. Your opponent and spectators see these
+            seeded items next to your seat.
+          </span>
+        </div>
+        <div className="equipped-card__slots">
+          <div className="equipped-slot">
+            <span className="eyebrow">Cup</span>
+            <CosmeticBadge
+              cosmetic={profile?.equippedCup ?? null}
+              slot={0}
+              size={68}
+              label
+              testId="equipped-cup"
+            />
+          </div>
+          <div className="equipped-slot">
+            <span className="eyebrow">Dice set</span>
+            <CosmeticBadge
+              cosmetic={profile?.equippedDice ?? null}
+              slot={1}
+              size={68}
+              label
+              testId="equipped-dice"
+            />
+          </div>
+        </div>
+      </section>
+
       <section className="rarity-stats" aria-label="Collection summary">
         {RARITY_NAMES.map((name, rarity) => (
           <div key={name} className={cx("rarity-stat card", `rarity-stat--${rarity}`)}>
@@ -203,20 +280,47 @@ export function CollectionPage() {
         </div>
       ) : (
         <section className="item-grid" data-testid="collection-grid">
-          {visible.map((o) => (
-            <ItemCard
-              key={o.mint}
-              item={o.item}
-              mint={o.mint}
-              testId={`collection-item-${o.mint}`}
-              actions={
-                <span className="fine">
-                  {PACK_TYPE_NAMES[o.packType] ?? "Standard"} pack #{o.packId} ·{" "}
-                  {ITEM_SLOT_NAMES[o.item.slot]}
-                </span>
-              }
-            />
-          ))}
+          {visible.map((o) => {
+            const equippedMint =
+              o.item.slot === 0 ? profile?.equippedCup?.mint : profile?.equippedDice?.mint;
+            const isEquipped = equippedMint === o.mint;
+            return (
+              <ItemCard
+                key={o.mint}
+                item={o.item}
+                mint={o.mint}
+                testId={`collection-item-${o.mint}`}
+                actions={
+                  <>
+                    <span className="fine">
+                      {PACK_TYPE_NAMES[o.packType] ?? "Standard"} pack #{o.packId} ·{" "}
+                      {ITEM_SLOT_NAMES[o.item.slot]}
+                    </span>
+                    {isEquipped ? (
+                      <span
+                        className="pill pill--brass"
+                        data-testid={`equipped-item-${o.mint}`}
+                      >
+                        Equipped ✓
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn btn--primary btn--sm"
+                        disabled={equipBusy !== null}
+                        onClick={() => void handleEquip(o)}
+                        data-testid={`equip-item-${o.mint}`}
+                      >
+                        {equipBusy === o.mint
+                          ? "Equipping…"
+                          : `Equip ${o.item.slot === 0 ? "cup" : "dice"}`}
+                      </button>
+                    )}
+                  </>
+                }
+              />
+            );
+          })}
         </section>
       )}
     </div>

@@ -7,18 +7,22 @@ import {
   claimPackTx,
   collectionPda,
   decodeAccount,
+  equipTx,
   grantWinPackTx,
   makeProgram,
   normalizeCollection,
   normalizePackConfig,
   normalizePackDraw,
+  normalizePlayerProfile,
   packConfigPda,
   packDrawPda,
   packGrantPda,
+  profilePda,
   requestPackDrawTx,
   type PublicCollection,
   type PublicPackConfig,
   type PublicPackDraw,
+  type PublicPlayerProfile,
 } from "@cupped/sdk";
 import { baseConnection, fetchConfig } from "./chain";
 
@@ -130,6 +134,51 @@ export async function claimPack(kp: Keypair, packId: string): Promise<{ sig: str
   const { program } = makeProgram(baseConnection, kp);
   const res = await claimPackTx(program, { owner: kp.publicKey, packId });
   return { sig: res.sig, mints: res.mints.map((m) => m.toBase58()) };
+}
+
+// ------------------------------ Phase 8 cosmetics ------------------------------
+
+export async function fetchProfile(owner: string): Promise<PublicPlayerProfile | null> {
+  const info = await baseConnection.getAccountInfo(profilePda(new PublicKey(owner)), "confirmed");
+  if (!info || info.data.length < 8) return null;
+  return normalizePlayerProfile(decodeAccount("PlayerProfile", Buffer.from(info.data)));
+}
+
+/** Public PlayerProfile reads for seated wallets (never reads hands or TEE state). */
+export async function fetchProfiles(
+  owners: string[],
+): Promise<Record<string, PublicPlayerProfile | null>> {
+  const unique = [...new Set(owners.filter(Boolean))];
+  const out: Record<string, PublicPlayerProfile | null> = {};
+  if (unique.length === 0) return out;
+  const infos = await baseConnection.getMultipleAccountsInfo(
+    unique.map((o) => profilePda(new PublicKey(o))),
+    "confirmed",
+  );
+  unique.forEach((owner, i) => {
+    const info = infos[i];
+    if (!info || info.data.length < 8) {
+      out[owner] = null;
+      return;
+    }
+    try {
+      out[owner] = normalizePlayerProfile(decodeAccount("PlayerProfile", Buffer.from(info.data)));
+    } catch {
+      out[owner] = null;
+    }
+  });
+  return out;
+}
+
+/** Equip an owned cosmetic from a claimed pack as the cup (slot 0) or dice set (slot 1). */
+export async function equipItem(
+  kp: Keypair,
+  packId: string,
+  itemIndex: number,
+): Promise<{ sig: string; mint: string; profile: string }> {
+  const { program } = makeProgram(baseConnection, kp);
+  const res = await equipTx(program, { owner: kp.publicKey, packId, itemIndex });
+  return { sig: res.sig, mint: res.mint.toBase58(), profile: res.profile.toBase58() };
 }
 
 /** Poll until the pack reaches Drawn (1) or Claimed (2). */

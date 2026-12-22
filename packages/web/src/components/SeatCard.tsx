@@ -1,6 +1,7 @@
-import type { PublicMatch } from "@cupped/sdk";
+import type { EquippedCosmeticView, PublicMatch } from "@cupped/sdk";
 import { cx, ordinal, short } from "../lib/format";
 import { isBotSeat, seatDisplayName, seatOwner } from "../lib/match";
+import { SeatCosmetics } from "./Cosmetics";
 import { Die } from "./Dice";
 
 export function SeatCard({
@@ -11,6 +12,8 @@ export function SeatCard({
   thinking = false,
   compact = false,
   openHint,
+  cup = null,
+  dice = null,
 }: {
   match: PublicMatch;
   seat: number;
@@ -19,6 +22,9 @@ export function SeatCard({
   thinking?: boolean;
   compact?: boolean;
   openHint?: string;
+  /** Phase 8: cosmetics equipped by this seat's wallet (cosmetic only). */
+  cup?: EquippedCosmeticView | null;
+  dice?: EquippedCosmeticView | null;
 }) {
   const joined = seat < match.playerCount;
   const owner = joined ? seatOwner(match, seat) : null;
@@ -91,6 +97,7 @@ export function SeatCard({
                     : "eliminated"}
             </span>
           </div>
+          <SeatCosmetics cup={cup} dice={dice} prefix={`seat-${seat}`} />
           <div className="seat-card__pips" aria-hidden="true">
             {Array.from({ length: Math.max(0, Math.min(5, diceCount)) }, (_, i) => (
               <span key={i} className={cx("cup-chip", !active && "is-dim")}>

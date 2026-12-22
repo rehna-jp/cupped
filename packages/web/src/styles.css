@@ -4282,3 +4282,96 @@ ol {
     justify-content: space-between;
   }
 }
+
+/* ----------------------------- Phase 8 cosmetics ----------------------------- */
+
+.cosmetic-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 3px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(4, 14, 11, 0.42);
+}
+
+.cosmetic-badge .item-art {
+  display: block;
+  border-radius: 9px;
+  flex: none;
+}
+
+.cosmetic-badge--rare-rare { border-color: rgba(86, 182, 255, 0.32); }
+.cosmetic-badge--rare-epic { border-color: rgba(192, 132, 252, 0.38); }
+.cosmetic-badge--rare-legendary {
+  border-color: rgba(251, 191, 36, 0.5);
+  box-shadow: 0 0 14px rgba(251, 191, 36, 0.16);
+}
+
+.cosmetic-badge.is-empty {
+  padding: 3px;
+  opacity: 0.6;
+}
+
+.cosmetic-badge__ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  border: 1px dashed var(--line);
+  color: var(--faint);
+  background: rgba(0, 0, 0, 0.18);
+  font-size: 1rem;
+}
+
+.cosmetic-badge__label {
+  font-size: 0.78rem;
+  color: var(--text-dim);
+  padding-right: 8px;
+}
+
+.seat-cosmetics {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.watch-seat .seat-cosmetics {
+  margin-top: 6px;
+}
+
+.equipped-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 20px;
+}
+
+.equipped-card__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.equipped-card__slots {
+  display: flex;
+  gap: 22px;
+  flex-wrap: wrap;
+}
+
+.equipped-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+}
+
+.equipped-slot .cosmetic-badge {
+  flex-direction: row;
+  padding: 6px 12px 6px 6px;
+  gap: 10px;
+}

@@ -4,6 +4,8 @@ import { STATUS, explorerAddress, type PublicMatch } from "@cupped/sdk";
 import { isValidMatchId } from "../lib/chain";
 import { clock, copyText, cx, sol, short } from "../lib/format";
 import { seatDisplayName, statusText, statusTone } from "../lib/match";
+import { fetchProfiles } from "../lib/packs";
+import type { PublicPlayerProfile } from "@cupped/sdk";
 import { useSession } from "../state/SessionContext";
 import { useToast } from "../state/ToastContext";
 import { useTable, type PendingMove } from "../table/useTable";
@@ -183,6 +185,38 @@ function TableSession({ matchId }: { matchId: string }) {
   const settled = t.settled;
   const showResult =
     live !== null && (live.status === STATUS.FINISHED || live.status === STATUS.SETTLED || settled);
+
+  // Phase 8: public PlayerProfile reads for seated wallets (cosmetics only, no hand data).
+  const [profiles, setProfiles] = useState<Record<string, PublicPlayerProfile | null>>({});
+  const seatedKey = live
+    ? live.players
+        .slice(0, Math.min(6, live.playerCount))
+        .filter((p) => p && p !== "11111111111111111111111111111111")
+        .join(",")
+    : "";
+  useEffect(() => {
+    const owners = seatedKey ? seatedKey.split(",") : [];
+    if (owners.length === 0) {
+      setProfiles({});
+      return;
+    }
+    let alive = true;
+    const load = () => {
+      void fetchProfiles(owners)
+        .then((next) => {
+          if (alive) setProfiles(next);
+        })
+        .catch(() => {});
+    };
+    void load();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void load();
+    }, 4000);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+  }, [seatedKey]);
 
   useEffect(() => {
     document.title = live ? `Table #${matchId} · ${statusText(live, settled)} · Cupped` : `Table #${matchId} · Cupped`;
@@ -385,17 +419,23 @@ function TableSession({ matchId }: { matchId: string }) {
       ) : (
         <div className="table-grid">
           <aside className="table-side">
-            {Array.from({ length: seatCount }, (_, seat) => (
-              <SeatCard
-                key={seat}
-                match={live}
-                seat={seat}
-                mySeat={mySeat}
-                isTurn={inRound && live.turnSeat === seat}
-                thinking={inRound && live.turnSeat === seat && t.pending === null}
-                openHint={isOpen ? `Stake ${sol(live.stake, 6)} SOL to sit` : undefined}
-              />
-            ))}
+            {Array.from({ length: seatCount }, (_, seat) => {
+              const seatOwnerAddr = seat < live.playerCount ? live.players[seat] : "";
+              const profile = seatOwnerAddr ? profiles[seatOwnerAddr] : null;
+              return (
+                <SeatCard
+                  key={seat}
+                  match={live}
+                  seat={seat}
+                  mySeat={mySeat}
+                  isTurn={inRound && live.turnSeat === seat}
+                  thinking={inRound && live.turnSeat === seat && t.pending === null}
+                  openHint={isOpen ? `Stake ${sol(live.stake, 6)} SOL to sit` : undefined}
+                  cup={profile?.equippedCup ?? null}
+                  dice={profile?.equippedDice ?? null}
+                />
+              );
+            })}
 
             <div className="mini-rules card">
               <span className="label">At the table</span>
