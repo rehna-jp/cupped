@@ -78,17 +78,19 @@ export interface OwnedItemView {
  * including items minted via packs AND items purchased on the secondary marketplace.
  */
 export async function fetchOwnedItems(owner: string): Promise<OwnedItemView[]> {
-  const tokenAccounts = await baseConnection.getParsedTokenAccountsByOwner(
+  const tokenAccounts = await baseConnection.getTokenAccountsByOwner(
     new PublicKey(owner),
     { programId: TOKEN_PROGRAM_ID },
     "confirmed",
   );
   const heldMints = new Set<string>();
   for (const entry of tokenAccounts.value) {
-    const info: any = (entry.account.data as any)?.parsed?.info;
-    const ta = info?.tokenAmount;
-    if (info?.mint && ta && ta.amount === "1" && Number(ta.decimals) === 0) {
-      heldMints.add(String(info.mint));
+    const raw = entry.account.data;
+    if (raw.length < 72) continue;
+    const view = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
+    const amount = view.getBigUint64(64, true);
+    if (amount >= 1n) {
+      heldMints.add(new PublicKey(raw.subarray(0, 32)).toBase58());
     }
   }
   if (heldMints.size === 0) return [];

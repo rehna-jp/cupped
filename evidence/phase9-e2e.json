@@ -1,0 +1,66 @@
+{
+  "ok": true,
+  "at": "2026-12-22T04:20:15.640Z",
+  "durationMs": 40659,
+  "checks": {
+    "sellerCollectionLoaded": true,
+    "listedIntoEscrow": true,
+    "listedItemCannotBeEquipped": true,
+    "sellerSeesMyListings": true,
+    "cancelReturnedItemAndClosedEscrow": true,
+    "unlistedCannotBeBought": true,
+    "sellerCannotSelfBuy": true,
+    "buyerSeesListingAndFloor": true,
+    "recentSaleRenderedInUi": true,
+    "atomicSaleVerifiedOnChain": true,
+    "marketApiAndEventVerified": true,
+    "buyerEquippedPurchasedItem": true,
+    "zeroBrowserErrors": true
+  },
+  "seller": "ahPBEUVge3AfffheUV4PKBLjxRepSeidTYtvnV1VDuP",
+  "buyer": "J5ifCbU3X4FzAce6hgZ5dJJgK7akoTBxkKdtSLFJw7h",
+  "treasury": "4HKoiNgq41PXCNJL9vgxxWJnE6xN9K89RaCMQd9SsWJa",
+  "packId": "17",
+  "item0": {
+    "slot": 0,
+    "rarity": 0,
+    "seed": "6861105baf384845",
+    "name": "Solar Goblet",
+    "mint": "Fv6H4jpTqAcEpzhgQNXVezmNLHAWPjkrB8YNEa57NPTQ"
+  },
+  "item1": {
+    "slot": 0,
+    "rarity": 0,
+    "seed": "69b7aee0fedd77ce",
+    "name": "Obsidian Dice Set",
+    "mint": "AeJYcRtqU7q6zYYdwFrA9VAtdQCUV1MJetpGFmub3tuA"
+  },
+  "sale": {
+    "signature": "ZJh2hgXRGopXFkjVLKLxdd619bbEdDUxYtpEiDmYbMojC6ShXe41vjPvd2f2MqXXpzHNo383FYqhu6makjhbDqa",
+    "listing": "ApU4VsUEnep8cEJ8qigJzQGP2YoruM8MTsHwZh4sQ1Dm",
+    "seller": "ahPBEUVge3AfffheUV4PKBLjxRepSeidTYtvnV1VDuP",
+    "buyer": "J5ifCbU3X4FzAce6hgZ5dJJgK7akoTBxkKdtSLFJw7h",
+    "mint": "Fv6H4jpTqAcEpzhgQNXVezmNLHAWPjkrB8YNEa57NPTQ",
+    "packId": "17",
+    "itemIndex": 0,
+    "slot": 0,
+    "rarity": 0,
+    "seed": "6861105baf384845",
+    "price": "10000000",
+    "feeLamports": "250000",
+    "sellerLamports": "9750000",
+    "soldAt": 1797913208
+  },
+  "balances": {
+    "treasuryDelta": 250000,
+    "sellerDelta": 11197150,
+    "buyerDelta": -10759475,
+    "expectedFee": "250000",
+    "expectedSellerNet": "9750000"
+  },
+  "negativeChecks": {
+    "equipListedErr": "AnchorError thrown in programs/cupped/src/lib.rs:3305. Error Code: InvalidAssetAccount. Error Number: 6054. Error Message: Mint or token account does not match the expected PDA.",
+    "unlistedErr": "AnchorError caused by account: listing. Error Code: AccountNotInitialized. Error Number: 3012. Error Message: The program expected this account to be already initialized.",
+    "selfBuyErr": "AnchorError thrown in programs/cupped/src/lib.rs:3527. Error Code: SelfBuy. Error Number: 6058. Error Message: Seller cannot buy their own listing.\nProgram log: Left:\nProgram log: ahPBEUVge3AfffheUV4PKBLjxRepSeidTYtvnV1VDuP\nProgram log: Right:\nProgram log: ahPBEUVge3AfffheUV4PKBLjxRepSeidTYtvnV1VDuP"
+  }
+}
