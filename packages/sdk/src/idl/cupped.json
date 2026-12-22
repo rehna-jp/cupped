@@ -8,6 +8,133 @@
   },
   "instructions": [
     {
+      "name": "buy_pack",
+      "docs": [
+        "Buy a pack with SOL (price goes to the treasury). Creates a Pending PackDraw.",
+        "`pack_id` must equal the Collection's next id; the PDA seed is derived from it."
+      ],
+      "discriminator": [
+        151,
+        46,
+        141,
+        93,
+        174,
+        5,
+        49,
+        173
+      ],
+      "accounts": [
+        {
+          "name": "buyer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "pack_config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  97,
+                  99,
+                  107,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "collection",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  108,
+                  108,
+                  101,
+                  99,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "pack_draw",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  97,
+                  99,
+                  107
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "pack_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "treasury",
+          "writable": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "pack_type",
+          "type": "u8"
+        },
+        {
+          "name": "pack_id",
+          "type": "u64"
+        }
+      ]
+    },
+    {
       "name": "cancel_match",
       "docs": [
         "Host cancels an Open match; every joined player gets their stake back."
@@ -67,6 +194,142 @@
         }
       ],
       "args": []
+    },
+    {
+      "name": "claim_pack",
+      "docs": [
+        "Mint the three drawn items (SPL Token, 0 decimals, supply 1) to the owner's ATAs.",
+        "Guarded by status: a second claim fails `InvalidPackStatus` and mints nothing."
+      ],
+      "discriminator": [
+        141,
+        5,
+        7,
+        100,
+        178,
+        73,
+        205,
+        191
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "pack_draw",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  97,
+                  99,
+                  107
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "pack_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "collection",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  108,
+                  108,
+                  101,
+                  99,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "mint_authority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  105,
+                  110,
+                  116,
+                  95,
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "mint_0",
+          "writable": true
+        },
+        {
+          "name": "mint_1",
+          "writable": true
+        },
+        {
+          "name": "mint_2",
+          "writable": true
+        },
+        {
+          "name": "ata_0",
+          "writable": true
+        },
+        {
+          "name": "ata_1",
+          "writable": true
+        },
+        {
+          "name": "ata_2",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "pack_id",
+          "type": "u64"
+        }
+      ]
     },
     {
       "name": "claim_timeout",
@@ -661,6 +924,177 @@
       "args": []
     },
     {
+      "name": "grant_win_pack",
+      "docs": [
+        "Winner claims the pack dropped by a settled match (one per match). 2-3 player wins",
+        "drop a Standard pack; 4+ player wins drop a Premium pack. Idempotent via the",
+        "PackGrant PDA (`[pack_grant, match]`): a second call fails creating it."
+      ],
+      "discriminator": [
+        245,
+        220,
+        216,
+        77,
+        31,
+        254,
+        140,
+        88
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "match_account"
+        },
+        {
+          "name": "vault",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "match_account"
+              }
+            ]
+          }
+        },
+        {
+          "name": "pack_config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  97,
+                  99,
+                  107,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "collection",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  108,
+                  108,
+                  101,
+                  99,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "pack_grant",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  97,
+                  99,
+                  107,
+                  95,
+                  103,
+                  114,
+                  97,
+                  110,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "match_account"
+              }
+            ]
+          }
+        },
+        {
+          "name": "pack_draw",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  97,
+                  99,
+                  107
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "pack_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "pack_id",
+          "type": "u64"
+        }
+      ]
+    },
+    {
       "name": "init_hand",
       "docs": [
         "Create the per-seat Hand PDA on base, pre-funded with rent for its ER-local permission."
@@ -892,6 +1326,113 @@
       ]
     },
     {
+      "name": "initialize_pack_config",
+      "docs": [
+        "Admin creates the PackConfig singleton (prices + published odds tables) and the",
+        "Collection singleton. Odds come from the same table the rules package tests."
+      ],
+      "discriminator": [
+        121,
+        91,
+        142,
+        103,
+        181,
+        179,
+        204,
+        131
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "pack_config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  97,
+                  99,
+                  107,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "collection",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  108,
+                  108,
+                  101,
+                  99,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "prices",
+          "type": {
+            "array": [
+              "u64",
+              3
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "join_match",
       "discriminator": [
         244,
@@ -951,6 +1492,56 @@
         }
       ],
       "args": []
+    },
+    {
+      "name": "pack_vrf_callback",
+      "docs": [
+        "VRF callback: derive the three items from the randomness with the on-chain odds",
+        "table, write them publicly and mark the draw Drawn. Never mints here."
+      ],
+      "discriminator": [
+        43,
+        89,
+        33,
+        109,
+        37,
+        34,
+        196,
+        88
+      ],
+      "accounts": [
+        {
+          "name": "vrf_program_identity",
+          "docs": [
+            "Scoped VRF identity PDA, bound to this program. Its presence as a signer proves",
+            "the callback was issued by the VRF program for this program."
+          ],
+          "signer": true,
+          "address": "AzGSPjAfUnzGq4mRZp2w6jKw6LjwxnzSXYd2NurEPm4Y"
+        },
+        {
+          "name": "pack_draw",
+          "writable": true
+        },
+        {
+          "name": "pack_config"
+        }
+      ],
+      "args": [
+        {
+          "name": "randomness",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "nonce",
+          "type": "u64"
+        }
+      ]
     },
     {
       "name": "place_bid",
@@ -1088,6 +1679,117 @@
           "type": {
             "vec": "bytes"
           }
+        }
+      ]
+    },
+    {
+      "name": "request_pack_draw",
+      "docs": [
+        "Base-layer VRF request for a Pending pack draw owned by the payer (DEFAULT_QUEUE).",
+        "The callback receives `[pack_draw (writable), pack_config (readonly)]`."
+      ],
+      "discriminator": [
+        33,
+        246,
+        120,
+        126,
+        221,
+        118,
+        207,
+        184
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "pack_draw",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  97,
+                  99,
+                  107
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "pack_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "pack_config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  97,
+                  99,
+                  107,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "oracle_queue",
+          "writable": true,
+          "address": "Cuj97ggrhhidhbu39TijNVqE74xvKJ69gDervRUXAxGh"
+        },
+        {
+          "name": "program_identity",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  105,
+                  100,
+                  101,
+                  110,
+                  116,
+                  105,
+                  116,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "vrf_program",
+          "address": "Vrf1RNUjXmQGjmQrQLvJHs9SNkvDJEsRVFPkfSQUwGz"
+        },
+        {
+          "name": "slot_hashes",
+          "address": "SysvarS1otHashes111111111111111111111111111"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "pack_id",
+          "type": "u64"
         }
       ]
     },
@@ -1505,6 +2207,86 @@
       ]
     },
     {
+      "name": "update_pack_config",
+      "docs": [
+        "Admin updates prices and/or the odds tables. Every slot of every pack type must sum",
+        "to 10000 bps. The program draws from this config, so the UI reads the same account."
+      ],
+      "discriminator": [
+        174,
+        187,
+        193,
+        230,
+        135,
+        185,
+        232,
+        202
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "pack_config"
+          ]
+        },
+        {
+          "name": "pack_config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  97,
+                  99,
+                  107,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "prices",
+          "type": {
+            "array": [
+              "u64",
+              3
+            ]
+          }
+        },
+        {
+          "name": "odds",
+          "type": {
+            "array": [
+              {
+                "array": [
+                  {
+                    "array": [
+                      "u16",
+                      4
+                    ]
+                  },
+                  3
+                ]
+              },
+              3
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "vrf_roll_callback",
       "docs": [
         "VRF callback: derive the round's hands from randomness, write private Hands and public",
@@ -1558,6 +2340,19 @@
   ],
   "accounts": [
     {
+      "name": "Collection",
+      "discriminator": [
+        48,
+        160,
+        232,
+        205,
+        191,
+        207,
+        26,
+        141
+      ]
+    },
+    {
       "name": "Config",
       "discriminator": [
         155,
@@ -1594,6 +2389,45 @@
         56,
         196,
         162
+      ]
+    },
+    {
+      "name": "PackConfig",
+      "discriminator": [
+        124,
+        1,
+        129,
+        61,
+        25,
+        216,
+        84,
+        173
+      ]
+    },
+    {
+      "name": "PackDraw",
+      "discriminator": [
+        120,
+        195,
+        202,
+        148,
+        88,
+        151,
+        94,
+        10
+      ]
+    },
+    {
+      "name": "PackGrant",
+      "discriminator": [
+        207,
+        59,
+        39,
+        224,
+        173,
+        0,
+        248,
+        187
       ]
     },
     {
@@ -1817,6 +2651,97 @@
         123,
         163,
         173
+      ]
+    },
+    {
+      "name": "PackClaimed",
+      "discriminator": [
+        12,
+        57,
+        12,
+        54,
+        24,
+        145,
+        203,
+        38
+      ]
+    },
+    {
+      "name": "PackConfigInitialized",
+      "discriminator": [
+        171,
+        182,
+        241,
+        131,
+        177,
+        228,
+        211,
+        164
+      ]
+    },
+    {
+      "name": "PackConfigUpdated",
+      "discriminator": [
+        140,
+        249,
+        141,
+        210,
+        139,
+        191,
+        49,
+        60
+      ]
+    },
+    {
+      "name": "PackDrawRequested",
+      "discriminator": [
+        233,
+        15,
+        253,
+        121,
+        107,
+        139,
+        175,
+        136
+      ]
+    },
+    {
+      "name": "PackDrawn",
+      "discriminator": [
+        98,
+        25,
+        25,
+        177,
+        91,
+        84,
+        11,
+        76
+      ]
+    },
+    {
+      "name": "PackGranted",
+      "discriminator": [
+        50,
+        118,
+        45,
+        0,
+        155,
+        169,
+        52,
+        154
+      ]
+    },
+    {
+      "name": "PackPurchased",
+      "discriminator": [
+        82,
+        119,
+        203,
+        221,
+        29,
+        83,
+        38,
+        79
       ]
     },
     {
@@ -2122,6 +3047,36 @@
       "code": 6049,
       "name": "RulesInvalidPayout",
       "msg": "Rules: invalid payout"
+    },
+    {
+      "code": 6050,
+      "name": "InvalidPackType",
+      "msg": "Invalid pack type"
+    },
+    {
+      "code": 6051,
+      "name": "InvalidPackStatus",
+      "msg": "Pack is not in the required state"
+    },
+    {
+      "code": 6052,
+      "name": "InvalidPackConfig",
+      "msg": "Invalid pack configuration"
+    },
+    {
+      "code": 6053,
+      "name": "PackNotSettled",
+      "msg": "Match vault is not settled"
+    },
+    {
+      "code": 6054,
+      "name": "InvalidAssetAccount",
+      "msg": "Mint or token account does not match the expected PDA"
+    },
+    {
+      "code": 6055,
+      "name": "PackNotDrawn",
+      "msg": "Pack draw result is not available"
     }
   ],
   "types": [
@@ -2240,6 +3195,42 @@
                 6
               ]
             }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Collection",
+      "docs": [
+        "Collection singleton: per-slot mint counters and the global pack id counter."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "total_minted",
+            "type": "u64"
+          },
+          {
+            "name": "slot_minted",
+            "type": {
+              "array": [
+                "u64",
+                2
+              ]
+            }
+          },
+          {
+            "name": "next_pack_id",
+            "type": "u64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
           }
         ]
       }
@@ -2958,6 +3949,377 @@
           {
             "name": "starting_dice",
             "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PackClaimed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "pack_id",
+            "type": "u64"
+          },
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "mints",
+            "type": {
+              "array": [
+                "pubkey",
+                3
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "PackConfig",
+      "docs": [
+        "Pack prices and the exact odds table used by `pack_vrf_callback` and shown by the UI.",
+        "One source of truth: the program draws with `pack_config.odds[pack_type]`."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "prices",
+            "type": {
+              "array": [
+                "u64",
+                3
+              ]
+            }
+          },
+          {
+            "name": "odds",
+            "type": {
+              "array": [
+                {
+                  "array": [
+                    {
+                      "array": [
+                        "u16",
+                        4
+                      ]
+                    },
+                    3
+                  ]
+                },
+                3
+              ]
+            }
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PackConfigInitialized",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "prices",
+            "type": {
+              "array": [
+                "u64",
+                3
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "PackConfigUpdated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "prices",
+            "type": {
+              "array": [
+                "u64",
+                3
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "PackDraw",
+      "docs": [
+        "One pack per owner. Created Pending (win grant or purchase), Drawn by the VRF callback",
+        "(public randomness + items), Claimed when the three item mints are created."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "pack_id",
+            "type": "u64"
+          },
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "pack_type",
+            "type": "u8"
+          },
+          {
+            "name": "source",
+            "type": "u8"
+          },
+          {
+            "name": "status",
+            "type": "u8"
+          },
+          {
+            "name": "match_key",
+            "type": "pubkey"
+          },
+          {
+            "name": "grant_seat",
+            "type": "u8"
+          },
+          {
+            "name": "vrf_nonce",
+            "type": "u64"
+          },
+          {
+            "name": "fulfilled_nonce",
+            "type": "u64"
+          },
+          {
+            "name": "randomness",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "items",
+            "type": {
+              "array": [
+                {
+                  "defined": {
+                    "name": "PackItemSpec"
+                  }
+                },
+                3
+              ]
+            }
+          },
+          {
+            "name": "mints",
+            "type": {
+              "array": [
+                "pubkey",
+                3
+              ]
+            }
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PackDrawRequested",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "pack_id",
+            "type": "u64"
+          },
+          {
+            "name": "nonce",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PackDrawn",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "pack_id",
+            "type": "u64"
+          },
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "pack_type",
+            "type": "u8"
+          },
+          {
+            "name": "randomness",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "items",
+            "type": {
+              "array": [
+                {
+                  "defined": {
+                    "name": "PackItemSpec"
+                  }
+                },
+                3
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "PackGrant",
+      "docs": [
+        "One win pack per settled match (idempotence guard for `grant_win_pack`)."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "match_key",
+            "type": "pubkey"
+          },
+          {
+            "name": "winner_seat",
+            "type": "u8"
+          },
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "pack_id",
+            "type": "u64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PackGranted",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "pack_id",
+            "type": "u64"
+          },
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "pack_type",
+            "type": "u8"
+          },
+          {
+            "name": "match_key",
+            "type": "pubkey"
+          },
+          {
+            "name": "winner_seat",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PackItemSpec",
+      "docs": [
+        "Public item spec stored in PackDraw. Name/palette/pattern derive from `seed` client-side."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "slot",
+            "type": "u8"
+          },
+          {
+            "name": "rarity",
+            "type": "u8"
+          },
+          {
+            "name": "seed",
+            "type": {
+              "array": [
+                "u8",
+                8
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "PackPurchased",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "pack_id",
+            "type": "u64"
+          },
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "pack_type",
+            "type": "u8"
+          },
+          {
+            "name": "price",
+            "type": "u64"
           }
         ]
       }

@@ -20,6 +20,38 @@ export const VAULT_SEED = "vault";
 export const HAND_SEED = "hand";
 export const PERMISSION_SEED = "permission:";
 
+// Phase 7 ownership layer
+export const PACK_CONFIG_SEED = "pack_config";
+export const COLLECTION_SEED = "collection";
+export const MINT_AUTHORITY_SEED = "mint_authority";
+export const PACK_SEED = "pack";
+export const PACK_GRANT_SEED = "pack_grant";
+export const ITEM_MINT_SEED = "item_mint";
+
+export const PACK_TYPE = { STANDARD: 0, PREMIUM: 1, BOT_BOUNTY: 2 } as const;
+export const PACK_TYPE_LABEL: Record<number, string> = {
+  0: "Standard",
+  1: "Premium",
+  2: "Bot Bounty",
+};
+export const PACK_STATUS = { PENDING: 0, DRAWN: 1, CLAIMED: 2 } as const;
+export const PACK_STATUS_LABEL: Record<number, string> = {
+  0: "Sealed",
+  1: "Ready to rip",
+  2: "Opened",
+};
+export const PACK_SOURCE = { MATCH: 0, PURCHASE: 1 } as const;
+export const PACK_SOURCE_LABEL: Record<number, string> = {
+  0: "Match win",
+  1: "Purchase",
+};
+
+export const DEFAULT_QUEUE = new PublicKey("Cuj97ggrhhidhbu39TijNVqE74xvKJ69gDervRUXAxGh");
+export const TOKEN_PROGRAM_ID = new PublicKey("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA");
+export const ASSOCIATED_TOKEN_PROGRAM_ID = new PublicKey(
+  "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+);
+
 export const STATUS = {
   OPEN: 0,
   FUNDED: 1,

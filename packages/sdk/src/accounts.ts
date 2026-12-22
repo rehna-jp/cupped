@@ -271,3 +271,89 @@ export function seatOf(match: Pick<PublicMatch, "players">, address: string | nu
   const idx = match.players.findIndex((p) => p === address);
   return idx >= 0 && idx < 6 ? idx : null;
 }
+
+// ------------------------------ Phase 7 packs ------------------------------
+
+export interface PublicPackConfig {
+  admin: string;
+  prices: string[];
+  /** odds[packType][slot][rarity] in basis points, read from the on-chain config. */
+  odds: number[][][];
+  bump: number;
+}
+
+export function normalizePackConfig(raw: any): PublicPackConfig {
+  return {
+    admin: key(raw.admin),
+    prices: Array.from(raw.prices ?? [], (p: any) => String(p)),
+    odds: Array.from(raw.odds ?? [], (byType: any) =>
+      Array.from(byType ?? [], (bySlot: any) => Array.from(bySlot ?? [], (w: any) => num(w))),
+    ),
+    bump: num(raw.bump),
+  };
+}
+
+export interface PublicCollection {
+  admin: string;
+  totalMinted: string;
+  slotMinted: string[];
+  nextPackId: string;
+  bump: number;
+}
+
+export function normalizeCollection(raw: any): PublicCollection {
+  return {
+    admin: key(raw.admin),
+    totalMinted: String(raw.totalMinted),
+    slotMinted: Array.from(raw.slotMinted ?? [], (n: any) => String(n)),
+    nextPackId: String(raw.nextPackId),
+    bump: num(raw.bump),
+  };
+}
+
+export interface PublicPackItem {
+  slot: number;
+  rarity: number;
+  /** 8-byte seed as 16 lowercase hex chars; name/palette/pattern derive from it. */
+  seed: string;
+}
+
+export interface PublicPackDraw {
+  packId: string;
+  owner: string;
+  packType: number;
+  source: number;
+  status: number;
+  matchKey: string;
+  grantSeat: number;
+  vrfNonce: number;
+  fulfilledNonce: number;
+  randomness: string;
+  items: PublicPackItem[];
+  mints: string[];
+  createdAt: number;
+  bump: number;
+}
+
+export function normalizePackDraw(raw: any): PublicPackDraw {
+  return {
+    packId: String(raw.packId),
+    owner: key(raw.owner),
+    packType: num(raw.packType),
+    source: num(raw.source),
+    status: num(raw.status),
+    matchKey: key(raw.matchKey),
+    grantSeat: num(raw.grantSeat),
+    vrfNonce: num(raw.vrfNonce),
+    fulfilledNonce: num(raw.fulfilledNonce),
+    randomness: hex(raw.randomness ?? []),
+    items: Array.from(raw.items ?? [], (it: any) => ({
+      slot: num(it.slot),
+      rarity: num(it.rarity),
+      seed: hex(it.seed),
+    })),
+    mints: Array.from(raw.mints ?? [], key),
+    createdAt: num(raw.createdAt),
+    bump: num(raw.bump),
+  };
+}

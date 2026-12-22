@@ -3,12 +3,28 @@
 import { BN } from "@coral-xyz/anchor";
 import { PublicKey, SystemProgram } from "@solana/web3.js";
 import {
+  ASSOCIATED_TOKEN_PROGRAM_ID,
+  DEFAULT_QUEUE,
   EPHEMERAL_VAULT_ID,
   MAGIC_CONTEXT_ID,
   MAGIC_PROGRAM_ID,
   PERMISSION_PROGRAM_ID,
+  TOKEN_PROGRAM_ID,
 } from "./constants.js";
-import { handPda, matchPda, permissionPda, vaultPda } from "./pdas.js";
+import {
+  associatedTokenAddress,
+  collectionPda,
+  configPda,
+  handPda,
+  itemMintPda,
+  matchPda,
+  mintAuthorityPda,
+  packConfigPda,
+  packDrawPda,
+  packGrantPda,
+  permissionPda,
+  vaultPda,
+} from "./pdas.js";
 import { remaining } from "./program.js";
 
 export interface TxResult {
@@ -245,6 +261,138 @@ export async function scrubHandTx(
       magicProgram: MAGIC_PROGRAM_ID,
     })
     .rpc();
+}
+
+// ------------------------------ Phase 7 packs ------------------------------
+
+export async function initializePackConfigTx(
+  program: any,
+  args: { admin: PublicKey; prices: bigint[] | number[] },
+): Promise<string> {
+  const config = configPda();
+  return program.methods
+    .initializePackConfig(args.prices.map((p) => new BN(String(p))))
+    .accounts({
+      admin: args.admin,
+      config,
+      packConfig: packConfigPda(),
+      collection: collectionPda(),
+      systemProgram: SystemProgram.programId,
+    })
+    .rpc();
+}
+
+export async function updatePackConfigTx(
+  program: any,
+  args: {
+    admin: PublicKey;
+    prices: bigint[] | number[];
+    odds: number[][][];
+  },
+): Promise<string> {
+  return program.methods
+    .updatePackConfig(
+      args.prices.map((p) => new BN(String(p))),
+      args.odds,
+    )
+    .accounts({ admin: args.admin, packConfig: packConfigPda() })
+    .rpc();
+}
+
+export async function buyPackTx(
+  program: any,
+  args: {
+    buyer: PublicKey;
+    packType: number;
+    packId: bigint | number | string;
+    treasury: PublicKey;
+  },
+): Promise<{ sig: string; packDraw: PublicKey }> {
+  const packDraw = packDrawPda(args.packId);
+  const sig = await program.methods
+    .buyPack(args.packType, new BN(String(args.packId)))
+    .accounts({
+      buyer: args.buyer,
+      config: configPda(),
+      packConfig: packConfigPda(),
+      collection: collectionPda(),
+      packDraw,
+      treasury: args.treasury,
+      systemProgram: SystemProgram.programId,
+    })
+    .rpc();
+  return { sig, packDraw };
+}
+
+export async function grantWinPackTx(
+  program: any,
+  args: {
+    owner: PublicKey;
+    matchId: bigint | number | string;
+    packId: bigint | number | string;
+  },
+): Promise<{ sig: string; packDraw: PublicKey }> {
+  const match = matchPda(args.matchId);
+  const vault = vaultPda(match);
+  const packDraw = packDrawPda(args.packId);
+  const sig = await program.methods
+    .grantWinPack(new BN(String(args.packId)))
+    .accounts({
+      owner: args.owner,
+      config: configPda(),
+      matchAccount: match,
+      vault,
+      packConfig: packConfigPda(),
+      collection: collectionPda(),
+      packGrant: packGrantPda(match),
+      packDraw,
+      systemProgram: SystemProgram.programId,
+    })
+    .rpc();
+  return { sig, packDraw };
+}
+
+export async function requestPackDrawTx(
+  program: any,
+  args: { owner: PublicKey; packId: bigint | number | string },
+): Promise<string> {
+  return program.methods
+    .requestPackDraw(new BN(String(args.packId)))
+    .accounts({
+      payer: args.owner,
+      packDraw: packDrawPda(args.packId),
+      packConfig: packConfigPda(),
+      oracleQueue: DEFAULT_QUEUE,
+    })
+    .rpc();
+}
+
+export async function claimPackTx(
+  program: any,
+  args: { owner: PublicKey; packId: bigint | number | string },
+): Promise<{ sig: string; mints: PublicKey[] }> {
+  const packDraw = packDrawPda(args.packId);
+  const mints = [0, 1, 2].map((i) => itemMintPda(packDraw, i));
+  const atas = mints.map((m) => associatedTokenAddress(args.owner, m));
+  const sig = await program.methods
+    .claimPack(new BN(String(args.packId)))
+    .accounts({
+      owner: args.owner,
+      packDraw,
+      collection: collectionPda(),
+      mintAuthority: mintAuthorityPda(),
+      mint0: mints[0],
+      mint1: mints[1],
+      mint2: mints[2],
+      ata0: atas[0],
+      ata1: atas[1],
+      ata2: atas[2],
+      tokenProgram: TOKEN_PROGRAM_ID,
+      associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
+      systemProgram: SystemProgram.programId,
+    })
+    .rpc();
+  return { sig, mints };
 }
 
 export async function finishMatchTx(
