@@ -2,7 +2,9 @@
 // The UI reads odds and prices from the same PackConfig account the program draws with.
 import { Keypair, PublicKey } from "@solana/web3.js";
 import {
+  PACK_STATUS,
   PROGRAM_ID,
+  TOKEN_PROGRAM_ID,
   buyPackTx,
   claimPackTx,
   collectionPda,
@@ -22,6 +24,7 @@ import {
   type PublicCollection,
   type PublicPackConfig,
   type PublicPackDraw,
+  type PublicPackItem,
   type PublicPlayerProfile,
 } from "@cupped/sdk";
 import { baseConnection, fetchConfig } from "./chain";
@@ -59,6 +62,63 @@ export async function fetchOwnPacks(owner: string): Promise<PublicPackDraw[]> {
   return accounts
     .map((a) => normalizePackDraw(decodeAccount("PackDraw", Buffer.from(a.account.data))))
     .sort((a, b) => (BigInt(b.packId) > BigInt(a.packId) ? 1 : -1));
+}
+
+export interface OwnedItemView {
+  item: PublicPackItem;
+  mint: string;
+  packId: string;
+  itemIndex: number;
+  packType: number;
+  source: number;
+}
+
+/**
+ * Resolve all Cupped items currently held in `owner`'s wallet (SPL balance === 1),
+ * including items minted via packs AND items purchased on the secondary marketplace.
+ */
+export async function fetchOwnedItems(owner: string): Promise<OwnedItemView[]> {
+  const tokenAccounts = await baseConnection.getParsedTokenAccountsByOwner(
+    new PublicKey(owner),
+    { programId: TOKEN_PROGRAM_ID },
+    "confirmed",
+  );
+  const heldMints = new Set<string>();
+  for (const entry of tokenAccounts.value) {
+    const info: any = (entry.account.data as any)?.parsed?.info;
+    const ta = info?.tokenAmount;
+    if (info?.mint && ta && ta.amount === "1" && Number(ta.decimals) === 0) {
+      heldMints.add(String(info.mint));
+    }
+  }
+  if (heldMints.size === 0) return [];
+
+  const packAccounts = await baseConnection.getProgramAccounts(PROGRAM_ID, {
+    commitment: "confirmed",
+    filters: [{ dataSize: PACK_DRAW_ACCOUNT_SIZE }],
+  });
+  const packs = packAccounts
+    .map((a) => normalizePackDraw(decodeAccount("PackDraw", Buffer.from(a.account.data))))
+    .filter((p) => p.status === PACK_STATUS.CLAIMED)
+    .sort((a, b) => (BigInt(b.packId) > BigInt(a.packId) ? 1 : -1));
+
+  const out: OwnedItemView[] = [];
+  for (const pack of packs) {
+    pack.items.forEach((item, i) => {
+      const mint = pack.mints[i];
+      if (mint && heldMints.has(mint)) {
+        out.push({
+          item,
+          mint,
+          packId: pack.packId,
+          itemIndex: i,
+          packType: pack.packType,
+          source: pack.source,
+        });
+      }
+    });
+  }
+  return out;
 }
 
 export interface PublicPackGrant {

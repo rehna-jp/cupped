@@ -6,6 +6,7 @@ import { SERVER_DIR, REPO_ROOT, PORT, BASE_RPC, TEE_FQDN, baseConnection } from 
 import { createFaucet } from "./faucet";
 import { createBotService } from "./bot";
 import { createIndexer } from "./indexer";
+import { createMarketService } from "./market";
 import { PROGRAM_ID } from "@cupped/sdk";
 
 const app = express();
@@ -17,6 +18,8 @@ const faucet = createFaucet(connection);
 const bot = createBotService(connection, TEE_FQDN);
 const indexer = createIndexer(connection, TEE_FQDN);
 indexer.start();
+const market = createMarketService(connection);
+market.start();
 const startedAt = Date.now();
 
 app.get("/api/health", (_req, res) => {
@@ -30,6 +33,7 @@ app.get("/api/health", (_req, res) => {
     faucet: faucet.dispenser.publicKey.toBase58(),
     bot: bot.pubkey,
     indexer: { ready: indexer.ready, matches: indexer.entries.size, lastPollAt: indexer.lastPollAt },
+    market: { ready: market.ready, listings: market.listingCount },
     uptimeSeconds: Math.round((Date.now() - startedAt) / 1000),
   });
 });
@@ -37,6 +41,7 @@ app.get("/api/health", (_req, res) => {
 app.use("/api/faucet", faucet.router);
 app.use("/api/bot", bot.router);
 app.use("/api/matches", indexer.router);
+app.use("/api/market", market.router);
 
 // Serve the built web app if present (single-origin demo mode: `npm run build && npm start`).
 const webDist = path.join(REPO_ROOT, "packages", "web", "dist");

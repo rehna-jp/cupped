@@ -4375,3 +4375,101 @@ ol {
   padding: 6px 12px 6px 6px;
   gap: 10px;
 }
+
+/* ----------------------------- Phase 9 marketplace ----------------------------- */
+
+.list-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  width: 100%;
+}
+
+.list-row__input {
+  width: 82px;
+  min-width: 0;
+  padding: 5px 8px;
+  font-size: 0.82rem;
+}
+
+.market-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.market-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.market-section__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.market-section__head h2 {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 600;
+}
+
+.market-card__price-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+.market-price {
+  font-size: 1.02rem;
+  font-weight: 600;
+  color: var(--brass-soft);
+}
+
+.market-card__btn-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+.sales-feed {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 16px;
+}
+
+.sale-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 11px 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  flex-wrap: wrap;
+}
+
+.sale-row:last-child {
+  border-bottom: none;
+}
+
+.sale-row__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 220px;
+}
+
+.sale-row__price {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}

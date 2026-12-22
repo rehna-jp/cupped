@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ITEM_SLOT_NAMES, PACK_TYPE_NAMES, RARITY_NAMES } from "@cupped/rules";
+import { ITEM_SLOT_NAMES, PACK_TYPE_NAMES, RARITY_NAMES, generateItemVisual } from "@cupped/rules";
 import {
   PACK_STATUS,
   describeError,
   type PublicCollection,
+  type PublicListing,
   type PublicPackDraw,
   type PublicPackItem,
   type PublicPlayerProfile,
@@ -12,19 +13,19 @@ import {
 import { CosmeticBadge } from "../components/Cosmetics";
 import { ItemCard, RarityPill } from "../components/ItemArt";
 import { cx } from "../lib/format";
-import { equipItem, fetchCollection, fetchOwnPacks, fetchProfile } from "../lib/packs";
+import { fetchMarket, listItem, parseSolToLamports } from "../lib/market";
+import {
+  equipItem,
+  fetchCollection,
+  fetchOwnPacks,
+  fetchOwnedItems,
+  fetchProfile,
+  type OwnedItemView,
+} from "../lib/packs";
 import { useSession } from "../state/SessionContext";
 import { useToast } from "../state/ToastContext";
 
-export interface OwnedItem {
-  item: PublicPackItem;
-  mint: string;
-  packId: string;
-  /** 0..2 index inside the pack; identifies the item mint on-chain for equip. */
-  itemIndex: number;
-  packType: number;
-  source: number;
-}
+export type OwnedItem = OwnedItemView;
 
 /** Claimed pack items for a wallet (mints owned through the program's PackDraw records). */
 export function ownedItemsFromPacks(packs: PublicPackDraw[]): OwnedItem[] {
@@ -82,28 +83,38 @@ export function CollectionPage() {
   const session = useSession();
   const toast = useToast();
   const [packs, setPacks] = useState<PublicPackDraw[]>([]);
+  const [owned, setOwned] = useState<OwnedItem[]>([]);
+  const [myListings, setMyListings] = useState<PublicListing[]>([]);
   const [collection, setCollection] = useState<PublicCollection | null>(null);
   const [profile, setProfile] = useState<PublicPlayerProfile | null>(null);
   const [equipBusy, setEquipBusy] = useState<string | null>(null);
+  const [listBusy, setListBusy] = useState<string | null>(null);
+  const [listPrices, setListPrices] = useState<Record<string, string>>({});
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
   const mounted = useRef(true);
-  /** Sequence guard: a slow poll must never overwrite fresher data (e.g. right after equip). */
+  /** Sequence guard: a slow poll must never overwrite fresher data (e.g. right after equip/list). */
   const refreshSeq = useRef(0);
 
   const refresh = useCallback(async () => {
     const seq = ++refreshSeq.current;
     try {
-      const [col, own, prof] = await Promise.all([
+      const [col, ownPacks, heldItems, prof, market] = await Promise.all([
         fetchCollection(),
         fetchOwnPacks(session.address),
+        fetchOwnedItems(session.address),
         fetchProfile(session.address),
+        fetchMarket().catch(() => null),
       ]);
       if (!mounted.current || seq !== refreshSeq.current) return;
       setCollection(col);
-      setPacks(own);
+      setPacks(ownPacks);
+      setOwned(heldItems);
       setProfile(prof);
+      if (market) {
+        setMyListings(market.listings.filter((l) => l.seller === session.address));
+      }
       setError(null);
     } catch (e) {
       if (mounted.current && seq === refreshSeq.current) setError(describeError(e));
@@ -114,7 +125,7 @@ export function CollectionPage() {
 
   const handleEquip = useCallback(
     async (o: OwnedItem) => {
-      if (equipBusy) return;
+      if (equipBusy || listBusy) return;
       setEquipBusy(o.mint);
       try {
         await equipItem(session.keypair, o.packId, o.itemIndex);
@@ -128,7 +139,36 @@ export function CollectionPage() {
         if (mounted.current) setEquipBusy(null);
       }
     },
-    [equipBusy, refresh, session.keypair, toast],
+    [equipBusy, listBusy, refresh, session.keypair, toast],
+  );
+
+  const handleList = useCallback(
+    async (o: OwnedItem) => {
+      if (equipBusy || listBusy) return;
+      const raw = listPrices[o.mint] ?? "0.01";
+      const priceLamports = parseSolToLamports(raw);
+      if (!priceLamports) {
+        toast.error("Enter a valid SOL price (e.g. 0.01).");
+        return;
+      }
+      setListBusy(o.mint);
+      try {
+        await listItem(session.keypair, {
+          packId: o.packId,
+          itemIndex: o.itemIndex,
+          priceLamports,
+          mint: o.mint,
+        });
+        const visual = generateItemVisual(o.item.seed);
+        toast.success(`Listed ${visual.name} for ${raw} SOL on the Market.`);
+        await Promise.all([refresh(), session.refreshBalance()]);
+      } catch (e) {
+        toast.error(describeError(e));
+      } finally {
+        if (mounted.current) setListBusy(null);
+      }
+    },
+    [equipBusy, listBusy, listPrices, refresh, session, toast],
   );
 
   useEffect(() => {
@@ -143,7 +183,6 @@ export function CollectionPage() {
     };
   }, [refresh]);
 
-  const owned = useMemo(() => ownedItemsFromPacks(packs), [packs]);
   const visible = useMemo(() => owned.filter((o) => matchesFilter(o.item, filter)), [owned, filter]);
 
   const stats = useMemo(() => {
@@ -182,6 +221,11 @@ export function CollectionPage() {
           {unopened > 0 && (
             <Link to="/packs" className="pill pill--amber" data-testid="collection-unopened">
               {unopened} unopened pack{unopened === 1 ? "" : "s"} →
+            </Link>
+          )}
+          {myListings.length > 0 && (
+            <Link to="/market" className="pill pill--muted" data-testid="collection-listed-count">
+              {myListings.length} listed on market →
             </Link>
           )}
           <Link to="/packs" className="btn btn--primary btn--sm">
@@ -310,7 +354,7 @@ export function CollectionPage() {
                       <button
                         type="button"
                         className="btn btn--primary btn--sm"
-                        disabled={equipBusy !== null}
+                        disabled={equipBusy !== null || listBusy !== null}
                         onClick={() => void handleEquip(o)}
                         data-testid={`equip-item-${o.mint}`}
                       >
@@ -319,6 +363,28 @@ export function CollectionPage() {
                           : `Equip ${o.item.slot === 0 ? "cup" : "dice"}`}
                       </button>
                     )}
+                    <div className="list-row">
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        className="input input--sm list-row__input mono"
+                        aria-label="List price in SOL"
+                        value={listPrices[o.mint] ?? "0.01"}
+                        onChange={(e) =>
+                          setListPrices((prev) => ({ ...prev, [o.mint]: e.target.value }))
+                        }
+                        data-testid={`list-price-${o.mint}`}
+                      />
+                      <button
+                        type="button"
+                        className="btn btn--ghost btn--sm"
+                        disabled={equipBusy !== null || listBusy !== null}
+                        onClick={() => void handleList(o)}
+                        data-testid={`list-item-${o.mint}`}
+                      >
+                        {listBusy === o.mint ? "Listing…" : "List SOL"}
+                      </button>
+                    </div>
                   </>
                 }
               />

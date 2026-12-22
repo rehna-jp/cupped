@@ -4,6 +4,7 @@ import { Brand } from "./components/Logo";
 import { CollectionPage } from "./pages/CollectionPage";
 import { HomePage } from "./pages/HomePage";
 import { LobbyPage } from "./pages/LobbyPage";
+import { MarketPage } from "./pages/MarketPage";
 import { PacksPage } from "./pages/PacksPage";
 import { TablePage } from "./pages/TablePage";
 import { WatchPage } from "./pages/WatchPage";
@@ -103,6 +104,7 @@ export function App() {
             <Route path="/t/:matchId" element={<TablePage />} />
             <Route path="/packs" element={<PacksPage />} />
             <Route path="/collection" element={<CollectionPage />} />
+            <Route path="/market" element={<MarketPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Route>
