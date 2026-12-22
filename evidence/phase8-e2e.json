@@ -1,0 +1,582 @@
+{
+  "phase": 8,
+  "startedAt": "2026-12-22T03:40:07.014Z",
+  "webUrl": "http://localhost:5173",
+  "apiUrl": "http://localhost:8787",
+  "baseRpc": "https://rpc.magicblock.app/devnet",
+  "teeFqdn": "https://devnet-tee.magicblock.app",
+  "programId": "G6vasp6BiBnCAeMSeZaCp6icRRA6jefhHh3rcsVaKpRS",
+  "checks": {
+    "packsDrawnByVrfAndItemsMinted": true,
+    "profileCreatedOnChain": true,
+    "equippedStateMatchesClaimedItems": true,
+    "equipButtonsUpdateUi": true,
+    "unownedItemEquipRejected": true,
+    "twoBrowsersSeeEachOthersCosmetics": true,
+    "cosmeticsRenderedFromSeeds": true,
+    "spectatorSeesEquippedCosmetics": true,
+    "spectatorHasNoWallet": true,
+    "apiCosmeticsMatchProfiles": true,
+    "apiHasNoHiddenHandFields": true,
+    "matchCompletedOnPrivateEr": true,
+    "matchSettledOnBase": true,
+    "spectatorUpdatedToFinalResult": true,
+    "consoleErrorsEmpty": true,
+    "pageErrorsEmpty": true
+  },
+  "screenshots": [
+    "phase8-collection-equipped-a.png",
+    "phase8-collection-equipped-b.png",
+    "phase8-table-a.png",
+    "phase8-table-b.png",
+    "phase8-watch-live.png",
+    "phase8-watch-result.png"
+  ],
+  "tx": {
+    "fundA": "45D48svMGukBjvJJcXL33vcZvjk2Bfj9xy4phMHe7A72Bsf6uo47nxgkSotNN4DxkGaoBcP8Hr3CrVgtthro7YSS",
+    "fundB": "GpNkKjXx5FCzYKEGPmgTritTR7yU5ZCK83EE8oSUuyKtTisCcE8pSokWmTGVM27a4dnxSz99F88gcdYZc9BZFp5",
+    "createMatch": "b7sY8dimuoMtBoRZhdkhH3prKrePdqovBGtuq2XNBjCjwQGfAcHjX3JqSsCaQyLr9e22PEJhqtUyHEbXbi4XbKe",
+    "joinMatch": "49JE4R6GyJrq2fxVhgr5DWtpUxvRNKXGZEjmRqGYGKLeAUZDpS5UkujtBdh5RpUW2JR4SKH9HNXLgsmd559U3YfA",
+    "initHand0": "29bQeh7cbfjk8cibpUpEaaHJTc6H1D9QXVRzKiarJh5kRFwbrqenBqcftcg2vJ6BaXZBUasobcTT4QqrqGfhWkR4",
+    "initHand1": "2Va2KdJVQfg4LwXKeVo2mkFhh43HDQ9x2gKqrMu4zNv7hCVnvJoJyYp51bKFxQeD3VD4ohmcaoPd1qFtZzTVLiTa",
+    "delegateHand0": "4UDWNZqQcuNSX3TSmwKJkU9kThXuoJf11WsfwejypF9oEsv2qcv9NG2YxpHhBzT2EM4jwDzqv7gGsg4z4uChzfgE",
+    "delegateHand1": "4PMH9LjoK34HRHtQBHkuG5k2Z6eFVUbhe1Yg3ZE1ZbkN8eRMU63LJLfStjt4R7wgrbANFYdEQjhZX19Z8PZsgcq4",
+    "startMatch": "2E6a4S2KLJZcuPCnLBB4pscNDugtTgaLfPSmGUgTZNYjvuihX7m86Mym68o6J3CcmD7AvsqHBSZTu4ccPNHuGbws",
+    "delegateMatch": "2xGEw2DRoAHUfbXdGiowwwSTjeqapVkhCsEqsAP3KKu1Yn6rkztgSpiBKza6u7dA9NFW8ggJFaj2CfpcteGoEoaG",
+    "initHandPermission0": "2uWvzw3SAY1cndQ5DZvc4YWjh1yiwyBpbNuJEpeaD6peFMWNWxcqrDnD2dAhuSCPJnyNrTD2wJdarn3vxiFvw8fj",
+    "initHandPermission1": "5yuySyNhQwdo6Lrh8GKsoVBZqS9USkZznUoKrj1B8pxzhUSD8g9kq775n1tJZAwqiNwQZrZ3d4u5WjhdVVzVNnqh",
+    "requestRoll1": "3X8H9TLV9sv2U6RqCEdXiUMonp78dEL16J9khSda7Dh45deJeZYsfS2b2wYM7VnvAjr1VWXDfU2yxTv2GEdzee25",
+    "scrubHand0": "5sVLYZfVsMzZgZHt2vbSwBEsBhzEXovAGkfP7guuauUVmBvS8bL3isL2dBKnvGXu3trAbDFFtg2dR281WTP9pLtu",
+    "scrubHand1": "3vZxTWnNkTqp3zKmBR5YnrQp9na2fkmcp86Nc8FWrRiWGkKcetd7uGUqtKSFmDHYj3i5TVCwUos1JtDQu5rNaCV9",
+    "finishMatchEr": "4np8xPpo2MHxLmL9w53BvGMw52USjK4vS8JghiKrH5nBF1BXyBRt2gHoEYC8UmDpWW9gk9Kpk4CPKREQoCXhRba1",
+    "settlementBase": "rEiARyFsDoq5MrRY2F96sys6Vongm8vbPUmQtj8yP6AizwTxR99EUcR8kAuAihGaejn6HS4pMSrDPQWKAda4ABt"
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "config": {
+    "admin": "8jKT7SNagJ84SbMA9e2VFzruG6kw6EXTh58HZomhzWRf",
+    "treasury": "4HKoiNgq41PXCNJL9vgxxWJnE6xN9K89RaCMQd9SsWJa",
+    "nextMatchId": "21"
+  },
+  "playerA": "2yzfrpXMLef5why6j4Gr7rY9eBDhgv9mbEXdbk2JyWs6",
+  "playerB": "A5ZYEoNSeUz4aKaynhrFdj3Ptcpt2HQuq3CY6LSw2oYz",
+  "playerA_items": {
+    "packs": [
+      {
+        "packId": "14",
+        "buySig": "7c1S6PCd4yB2ZuPuiywh5dsXHmeja2r7Z7invCMLsfSsPqR46vLKWr96wrj2oqaSeMXKL9SS7paBJP9e8hBf9vM",
+        "requestSig": "2qYxEz3jcib9PnYguL979KPWMReTNnwwKgrkP5AZfeEtotq2aRwSW7d8ouwQBRkyiGdoaknuDXcH3iUbNVVQafh8",
+        "claimSig": "5hs7B9RPt8GJKM96VHLKKNpKnSa1jaNY1qeNWQD6Ei9PSHcdUE1ogQeMupd7CxYvTMjKcJoxLEepNPSo3YNucEow",
+        "randomness": "f35266315ecf42b4ac7050d0ba5bf18d403aa95ece410bda9793745537b354bb",
+        "items": [
+          {
+            "slot": 1,
+            "rarity": 0,
+            "seed": "14b5c30e31f8473a"
+          },
+          {
+            "slot": 0,
+            "rarity": 0,
+            "seed": "e2d1f61c449aa130"
+          },
+          {
+            "slot": 0,
+            "rarity": 1,
+            "seed": "9ed171c16547ab4f"
+          }
+        ],
+        "mints": [
+          "HDgeXkpStJTCfpV3ejcffUk2qdoD2gTPdAHKwcf9tysH",
+          "999w4BPuBwWCBZY7c1ZjPaZmmVyxj1VxdwDuZmQga1VP",
+          "2YvTQpD8DT97EYdKQ3V8PY9tuboa6UPtAc4zH4Eq6jK5"
+        ]
+      }
+    ],
+    "equippedChoice": {
+      "cup": {
+        "mint": "999w4BPuBwWCBZY7c1ZjPaZmmVyxj1VxdwDuZmQga1VP",
+        "packId": "14",
+        "itemIndex": 1,
+        "item": {
+          "slot": 0,
+          "rarity": 0,
+          "seed": "e2d1f61c449aa130"
+        }
+      },
+      "dice": {
+        "mint": "HDgeXkpStJTCfpV3ejcffUk2qdoD2gTPdAHKwcf9tysH",
+        "packId": "14",
+        "itemIndex": 0,
+        "item": {
+          "slot": 1,
+          "rarity": 0,
+          "seed": "14b5c30e31f8473a"
+        }
+      }
+    }
+  },
+  "playerB_items": {
+    "packs": [
+      {
+        "packId": "15",
+        "buySig": "28onM6JAeRBQaKZd8cdZNTYrMe9zRZiMnE54g4UG4LjKJGd9LtnUtnLdUgCwY7NqDeqZVZ3L9Nmo2z5wtVdSWv31",
+        "requestSig": "3oWcy1NbmkJbvyoVLZ53W6zAbVFEDE8Qesg5CQNx5diAZkX3fr4w6LZjv8cDWY7YMsJVSF2NyxoaadfhWuxpaWge",
+        "claimSig": "2kJo8p5tnkoKJTqzA9FWMPSr2QH9fHdybnhEt2sYyuSLkjxxQTEkw4MmKyyBiFgCUmB8RAbMc29BTUuvo9nAtZDi",
+        "randomness": "f43d5ca09a1cd23eecd7d121fbc4f1ca26e7602499a003696478caf16a8ab761",
+        "items": [
+          {
+            "slot": 0,
+            "rarity": 0,
+            "seed": "1a09e754786ee186"
+          },
+          {
+            "slot": 0,
+            "rarity": 1,
+            "seed": "752bcec1891ef964"
+          },
+          {
+            "slot": 1,
+            "rarity": 1,
+            "seed": "0046e66cb880ac47"
+          }
+        ],
+        "mints": [
+          "6voXmPrhGUkk73nGjvUGWapQ51cLxkN7GRm25CLaRt93",
+          "DapNyJ1xkjMTF4NaKuxL2WAJh27y2MtBqnrsCHg6nobT",
+          "D3CAqo4C7piHnzSCn1JLNbNkJLSuBsx9KqQqV61NaLKk"
+        ]
+      }
+    ],
+    "equippedChoice": {
+      "cup": {
+        "mint": "6voXmPrhGUkk73nGjvUGWapQ51cLxkN7GRm25CLaRt93",
+        "packId": "15",
+        "itemIndex": 0,
+        "item": {
+          "slot": 0,
+          "rarity": 0,
+          "seed": "1a09e754786ee186"
+        }
+      },
+      "dice": {
+        "mint": "D3CAqo4C7piHnzSCn1JLNbNkJLSuBsx9KqQqV61NaLKk",
+        "packId": "15",
+        "itemIndex": 2,
+        "item": {
+          "slot": 1,
+          "rarity": 1,
+          "seed": "0046e66cb880ac47"
+        }
+      }
+    }
+  },
+  "equipUi": {
+    "A": {
+      "cupMintAttr": "999w4BPuBwWCBZY7c1ZjPaZmmVyxj1VxdwDuZmQga1VP",
+      "diceMintAttr": "HDgeXkpStJTCfpV3ejcffUk2qdoD2gTPdAHKwcf9tysH",
+      "cup": {
+        "equipped": "true",
+        "mint": "999w4BPuBwWCBZY7c1ZjPaZmmVyxj1VxdwDuZmQga1VP",
+        "seed": "e2d1f61c449aa130",
+        "title": "Frosted Chalice · Common cup",
+        "hasSvg": true
+      },
+      "dice": {
+        "equipped": "true",
+        "mint": "HDgeXkpStJTCfpV3ejcffUk2qdoD2gTPdAHKwcf9tysH",
+        "seed": "14b5c30e31f8473a",
+        "title": "Jade Censer · Common dice",
+        "hasSvg": true
+      }
+    },
+    "B": {
+      "cupMintAttr": "6voXmPrhGUkk73nGjvUGWapQ51cLxkN7GRm25CLaRt93",
+      "diceMintAttr": "D3CAqo4C7piHnzSCn1JLNbNkJLSuBsx9KqQqV61NaLKk",
+      "cup": {
+        "equipped": "true",
+        "mint": "6voXmPrhGUkk73nGjvUGWapQ51cLxkN7GRm25CLaRt93",
+        "seed": "1a09e754786ee186",
+        "title": "Gilded Censer · Common cup",
+        "hasSvg": true
+      },
+      "dice": {
+        "equipped": "true",
+        "mint": "D3CAqo4C7piHnzSCn1JLNbNkJLSuBsx9KqQqV61NaLKk",
+        "seed": "0046e66cb880ac47",
+        "title": "Gilded Censer · Rare dice",
+        "hasSvg": true
+      }
+    }
+  },
+  "profiles": {
+    "A": {
+      "owner": "2yzfrpXMLef5why6j4Gr7rY9eBDhgv9mbEXdbk2JyWs6",
+      "equippedCup": {
+        "mint": "999w4BPuBwWCBZY7c1ZjPaZmmVyxj1VxdwDuZmQga1VP",
+        "rarity": 0,
+        "seed": "e2d1f61c449aa130"
+      },
+      "equippedDice": {
+        "mint": "HDgeXkpStJTCfpV3ejcffUk2qdoD2gTPdAHKwcf9tysH",
+        "rarity": 0,
+        "seed": "14b5c30e31f8473a"
+      },
+      "bump": 254
+    },
+    "B": {
+      "owner": "A5ZYEoNSeUz4aKaynhrFdj3Ptcpt2HQuq3CY6LSw2oYz",
+      "equippedCup": {
+        "mint": "6voXmPrhGUkk73nGjvUGWapQ51cLxkN7GRm25CLaRt93",
+        "rarity": 0,
+        "seed": "1a09e754786ee186"
+      },
+      "equippedDice": {
+        "mint": "D3CAqo4C7piHnzSCn1JLNbNkJLSuBsx9KqQqV61NaLKk",
+        "rarity": 1,
+        "seed": "0046e66cb880ac47"
+      },
+      "bump": 253
+    }
+  },
+  "unownedEquip": {
+    "signer": "A5ZYEoNSeUz4aKaynhrFdj3Ptcpt2HQuq3CY6LSw2oYz",
+    "ownerOfPack": "2yzfrpXMLef5why6j4Gr7rY9eBDhgv9mbEXdbk2JyWs6",
+    "packId": "14",
+    "itemIndex": 0,
+    "mint": "HDgeXkpStJTCfpV3ejcffUk2qdoD2gTPdAHKwcf9tysH",
+    "error": "AnchorError thrown in programs/cupped/src/lib.rs:3198. Error Code: Unauthorized. Error Number: 6000. Error Message: Unauthorized.\nProgram log: Left:\nProgram log: 2yzfrpXMLef5why6j4Gr7rY9eBDhgv9mbEXdbk2JyWs6\nProgram log: Right:\nProgram log: A5ZYEoNSeUz4aKaynhrFdj3Ptcpt2HQuq3CY6LSw2oYz | logs: [\"Program G6vasp6BiBnCAeMSeZaCp6icRRA6jefhHh3rcsVaKpRS invoke [1]\",\"Program log: Instruction: Equip\",\"Program log: AnchorError thrown in programs/cupped/src/lib.rs:3198. Error Code: Unauthorized. Error Number: 6000. Error Message: Unauthorized.\",\"Program log: Left:\",\"Program log: 2yzfrpXMLef5why6j4Gr7rY9eBDhgv9mbEXdbk2JyWs6\",\"Program log: Right:\",\"Program log: A5ZYEoNSeUz4aKaynhrFdj3Ptcpt2HQuq3CY6LSw2oYz",
+    "profileUnchanged": true
+  },
+  "match": {
+    "id": "21",
+    "pda": "4soiKF2tDg9mcFSDapZ5fSqmvLwbnHvnu21NMMGCgHWZ",
+    "vault": "89oPRsN5bG4Y3DoKFrrtFMAZXvZZHX6i68Y5zocgZdiR",
+    "stake": "1000000",
+    "host": "2yzfrpXMLef5why6j4Gr7rY9eBDhgv9mbEXdbk2JyWs6",
+    "challenger": "A5ZYEoNSeUz4aKaynhrFdj3Ptcpt2HQuq3CY6LSw2oYz",
+    "firstRoll": {
+      "round": 1,
+      "nonce": 1,
+      "sig": "3X8H9TLV9sv2U6RqCEdXiUMonp78dEL16J9khSda7Dh45deJeZYsfS2b2wYM7VnvAjr1VWXDfU2yxTv2GEdzee25"
+    },
+    "rounds": [
+      {
+        "round": 1,
+        "starter": 0,
+        "bidderSeat": 0,
+        "challengerSeat": 1,
+        "bidQty": 2,
+        "bidFace": 1,
+        "actualCount": 2,
+        "bidderWins": true,
+        "loserSeat": 1,
+        "challengeSig": "2tAJfxACMXDgiMNaMF9FAWFDHaSpVsCxdYsmYrvX5W12ys5HFW7h9ooBKwosLcE4SJ39S4hxFUrk2bTSBRV1bDVm",
+        "diceCountAfter": [
+          5,
+          4
+        ]
+      },
+      {
+        "round": 2,
+        "starter": 1,
+        "bidderSeat": 1,
+        "challengerSeat": 0,
+        "bidQty": 4,
+        "bidFace": 1,
+        "actualCount": 3,
+        "bidderWins": false,
+        "loserSeat": 1,
+        "challengeSig": "3NcJqqZtsEiwCmy4nyQmNchMsA1nvwgt75vP25WVgWVDv1UKP4hbuoVtiFB8eXiDXxZa7njRAzT92Fjecf8GYEce",
+        "diceCountAfter": [
+          5,
+          3
+        ]
+      },
+      {
+        "round": 3,
+        "starter": 1,
+        "bidderSeat": 1,
+        "challengerSeat": 0,
+        "bidQty": 2,
+        "bidFace": 1,
+        "actualCount": 1,
+        "bidderWins": false,
+        "loserSeat": 1,
+        "challengeSig": "3qAu3n2jG8kLTB8PcSuMoihUYsBzVhByDTAqUhK6WDG3BQACRiGQfnzxtBEAdDHMJw9tKq2WJaWk5n2o9L6LpqSs",
+        "diceCountAfter": [
+          5,
+          2
+        ]
+      },
+      {
+        "round": 4,
+        "starter": 1,
+        "bidderSeat": 1,
+        "challengerSeat": 0,
+        "bidQty": 2,
+        "bidFace": 1,
+        "actualCount": 1,
+        "bidderWins": false,
+        "loserSeat": 1,
+        "challengeSig": "4aZQdfZymS3PUomPxE78CQWpwwgFpvUvRjuJgH86eaWWDjQqSVo3u4mmspgzYoAnkUtPWgkF1LXMtXBd5BVncuVS",
+        "diceCountAfter": [
+          5,
+          1
+        ]
+      },
+      {
+        "round": 5,
+        "starter": 1,
+        "bidderSeat": 1,
+        "challengerSeat": 0,
+        "bidQty": 1,
+        "bidFace": 1,
+        "actualCount": 0,
+        "bidderWins": false,
+        "loserSeat": 1,
+        "challengeSig": "V6n1Rhi5cYYob4vQdmxhenhxp1yvDeqoaie7VAcDDuQC4ecSxJF5Py5Z7Wxi1LMGJCjA9VBodzW9fG9MiM97jud",
+        "diceCountAfter": [
+          5,
+          0
+        ]
+      }
+    ],
+    "rolls": [
+      {
+        "round": 1,
+        "nonce": 1,
+        "sig": "3X8H9TLV9sv2U6RqCEdXiUMonp78dEL16J9khSda7Dh45deJeZYsfS2b2wYM7VnvAjr1VWXDfU2yxTv2GEdzee25"
+      },
+      {
+        "round": 2,
+        "nonce": 2,
+        "sig": "YpNLAvXjXbu6GgLsaS8qMwzWvDPCNRa5QZcpSgjFkj7cKyv3pjWfvTe48QsnCZFFjaFa5QFponM6Tx6yYgV6JNu"
+      },
+      {
+        "round": 3,
+        "nonce": 3,
+        "sig": "66o2TXx7fwq7yjeLdgr7KYxmn6ZmBmjjukQCX8Zdk51ikg3Z33Hje7jJwYnwMy6Pj4kkGhVfrvow6LRvYWrFg6Xt"
+      },
+      {
+        "round": 4,
+        "nonce": 4,
+        "sig": "5VxMKqXGni7jXkxhnzxmwDjSKQsSdM5ayXVCpvqj6yrdLbvTaf9Bja9VPNb8SfTXHof34e4tyGT9nxHE9zLoDywL"
+      },
+      {
+        "round": 5,
+        "nonce": 5,
+        "sig": "KujqHRGqeRHs6n9mtR6STm1Pp8jdwZQpKTwN1VqSCo9qjVs9svcfh39wRzhJUUe2frPiwB6UQELFYJXtBWknj27"
+      }
+    ],
+    "final": {
+      "status": 6,
+      "winnerSeat": 0,
+      "finalRanking": [
+        0,
+        1
+      ]
+    },
+    "settlement": {
+      "baseSig": "rEiARyFsDoq5MrRY2F96sys6Vongm8vbPUmQtj8yP6AizwTxR99EUcR8kAuAihGaejn6HS4pMSrDPQWKAda4ABt",
+      "slot": 535731704,
+      "settled": true,
+      "totalPaidOut": "2000000",
+      "winnerSeat": 0,
+      "matchSettled": {
+        "matchId": "15",
+        "winnerSeat": 0,
+        "feeLamports": "c350",
+        "netLamports": "1dc130",
+        "payouts": [
+          "1dc130",
+          "00",
+          "00",
+          "00",
+          "00",
+          "00"
+        ],
+        "baseStatusUpdated": false
+      }
+    }
+  },
+  "tableBrowsers": {
+    "A": {
+      "seat0": {
+        "cup": {
+          "equipped": "true",
+          "mint": "999w4BPuBwWCBZY7c1ZjPaZmmVyxj1VxdwDuZmQga1VP",
+          "seed": "e2d1f61c449aa130",
+          "title": "Frosted Chalice · Common cup",
+          "hasSvg": true,
+          "svgSlot": "0",
+          "svgRarity": "0",
+          "ghost": false
+        },
+        "dice": {
+          "equipped": "true",
+          "mint": "HDgeXkpStJTCfpV3ejcffUk2qdoD2gTPdAHKwcf9tysH",
+          "seed": "14b5c30e31f8473a",
+          "title": "Jade Censer · Common dice",
+          "hasSvg": true,
+          "svgSlot": "1",
+          "svgRarity": "0",
+          "ghost": false
+        }
+      },
+      "seat1": {
+        "cup": {
+          "equipped": "true",
+          "mint": "6voXmPrhGUkk73nGjvUGWapQ51cLxkN7GRm25CLaRt93",
+          "seed": "1a09e754786ee186",
+          "title": "Gilded Censer · Common cup",
+          "hasSvg": true,
+          "svgSlot": "0",
+          "svgRarity": "0",
+          "ghost": false
+        },
+        "dice": {
+          "equipped": "true",
+          "mint": "D3CAqo4C7piHnzSCn1JLNbNkJLSuBsx9KqQqV61NaLKk",
+          "seed": "0046e66cb880ac47",
+          "title": "Gilded Censer · Rare dice",
+          "hasSvg": true,
+          "svgSlot": "1",
+          "svgRarity": "1",
+          "ghost": false
+        }
+      }
+    },
+    "B": {
+      "seat0": {
+        "cup": {
+          "equipped": "true",
+          "mint": "999w4BPuBwWCBZY7c1ZjPaZmmVyxj1VxdwDuZmQga1VP",
+          "seed": "e2d1f61c449aa130",
+          "title": "Frosted Chalice · Common cup",
+          "hasSvg": true,
+          "svgSlot": "0",
+          "svgRarity": "0",
+          "ghost": false
+        },
+        "dice": {
+          "equipped": "true",
+          "mint": "HDgeXkpStJTCfpV3ejcffUk2qdoD2gTPdAHKwcf9tysH",
+          "seed": "14b5c30e31f8473a",
+          "title": "Jade Censer · Common dice",
+          "hasSvg": true,
+          "svgSlot": "1",
+          "svgRarity": "0",
+          "ghost": false
+        }
+      },
+      "seat1": {
+        "cup": {
+          "equipped": "true",
+          "mint": "6voXmPrhGUkk73nGjvUGWapQ51cLxkN7GRm25CLaRt93",
+          "seed": "1a09e754786ee186",
+          "title": "Gilded Censer · Common cup",
+          "hasSvg": true,
+          "svgSlot": "0",
+          "svgRarity": "0",
+          "ghost": false
+        },
+        "dice": {
+          "equipped": "true",
+          "mint": "D3CAqo4C7piHnzSCn1JLNbNkJLSuBsx9KqQqV61NaLKk",
+          "seed": "0046e66cb880ac47",
+          "title": "Gilded Censer · Rare dice",
+          "hasSvg": true,
+          "svgSlot": "1",
+          "svgRarity": "1",
+          "ghost": false
+        }
+      }
+    }
+  },
+  "spectator": {
+    "cosmetics": {
+      "seat0": {
+        "cup": {
+          "equipped": "true",
+          "mint": "999w4BPuBwWCBZY7c1ZjPaZmmVyxj1VxdwDuZmQga1VP",
+          "seed": "e2d1f61c449aa130",
+          "title": "Frosted Chalice · Common cup",
+          "hasSvg": true,
+          "svgSlot": "0",
+          "svgRarity": "0",
+          "ghost": false
+        },
+        "dice": {
+          "equipped": "true",
+          "mint": "HDgeXkpStJTCfpV3ejcffUk2qdoD2gTPdAHKwcf9tysH",
+          "seed": "14b5c30e31f8473a",
+          "title": "Jade Censer · Common dice",
+          "hasSvg": true,
+          "svgSlot": "1",
+          "svgRarity": "0",
+          "ghost": false
+        }
+      },
+      "seat1": {
+        "cup": {
+          "equipped": "true",
+          "mint": "6voXmPrhGUkk73nGjvUGWapQ51cLxkN7GRm25CLaRt93",
+          "seed": "1a09e754786ee186",
+          "title": "Gilded Censer · Common cup",
+          "hasSvg": true,
+          "svgSlot": "0",
+          "svgRarity": "0",
+          "ghost": false
+        },
+        "dice": {
+          "equipped": "true",
+          "mint": "D3CAqo4C7piHnzSCn1JLNbNkJLSuBsx9KqQqV61NaLKk",
+          "seed": "0046e66cb880ac47",
+          "title": "Gilded Censer · Rare dice",
+          "hasSvg": true,
+          "svgSlot": "1",
+          "svgRarity": "1",
+          "ghost": false
+        }
+      }
+    },
+    "localStorageKeys": 0,
+    "noWalletBadge": true,
+    "apiResponsesObserved": 6,
+    "resultText": "MATCH COMPLETE · TABLE #21 Host takes the pot. Host (2yzfrp…2JyWs6) won the final showdown and the vault paid out on Solana devnet. POT 0.002 SOL 2 × 0.001 SOL staked PROTOCOL FEE 0.00005 SOL 2.5% of the pot WINNER NET 0.00195 SOL to Host Settled on Solana. Vault distributed 0.002 SOL (winner net + protocol fee). FINAL SHOWDOWN · ROUND 5 BLUFF CALLED Host called Challenger's bid of 1 × 1 — 0 showe"
+  },
+  "apiMatchCosmetics": [
+    {
+      "seat": 0,
+      "owner": "2yzfrpXMLef5why6j4Gr7rY9eBDhgv9mbEXdbk2JyWs6",
+      "cup": {
+        "mint": "999w4BPuBwWCBZY7c1ZjPaZmmVyxj1VxdwDuZmQga1VP",
+        "rarity": 0,
+        "seed": "e2d1f61c449aa130"
+      },
+      "dice": {
+        "mint": "HDgeXkpStJTCfpV3ejcffUk2qdoD2gTPdAHKwcf9tysH",
+        "rarity": 0,
+        "seed": "14b5c30e31f8473a"
+      }
+    },
+    {
+      "seat": 1,
+      "owner": "A5ZYEoNSeUz4aKaynhrFdj3Ptcpt2HQuq3CY6LSw2oYz",
+      "cup": {
+        "mint": "6voXmPrhGUkk73nGjvUGWapQ51cLxkN7GRm25CLaRt93",
+        "rarity": 0,
+        "seed": "1a09e754786ee186"
+      },
+      "dice": {
+        "mint": "D3CAqo4C7piHnzSCn1JLNbNkJLSuBsx9KqQqV61NaLKk",
+        "rarity": 1,
+        "seed": "0046e66cb880ac47"
+      }
+    }
+  ],
+  "apiForbiddenHits": [],
+  "finishedAt": "2026-12-22T03:42:19.429Z",
+  "durationMs": 132415,
+  "ok": true
+}
