@@ -203,10 +203,8 @@ export function CollectionPage() {
         <span className="eyebrow">Collection · real SPL assets in your wallet</span>
         <h1 className="page-title">Your cabinet</h1>
         <p className="page-lede">
-          Every item below was drawn by on-chain VRF from a Cupped pack and minted as a unique
-          supply-1 SPL token (0 decimals) to your wallet. Art, names and palettes are generated
-          deterministically from each item's seed — slots are cosmetic only and never affect rules or
-          odds.
+          Real supply-1 SPL cups and dice sets held in your wallet. Equip them at the table or list
+          them for SOL on the market — items are cosmetic only and never affect rules or odds.
         </p>
         <div className="packs-hero__row">
           <span className="pill pill--brass" data-testid="collection-count">

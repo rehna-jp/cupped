@@ -99,8 +99,7 @@ function Roller({ match, label }: { match: PublicMatch; label: string }) {
       </div>
       <h2 className="roller__title">{label}</h2>
       <p className="roller__note">
-        Switchboard VRF fulfills the roll inside the Private ER. Each hand is derived and
-        committed on-chain before the round begins — nobody sees the dice until a challenge.
+        Rolling fair dice in the Private ER… Only you will be able to see your cup until someone calls a bluff.
       </p>
       <div className="roller__meta mono">
         <span>Round {Math.max(1, match.round)}</span>
@@ -155,8 +154,8 @@ function OwnHandPanel({
         </div>
       )}
       <p className="fine own-hand__note">
-        Fetched directly from your Hand inside the Private ER with your session wallet. Other
-        players and public APIs only see a commitment.
+        Private to your wallet inside the ER. Your bid guesses how many of one face are hidden
+        across both cups combined.
       </p>
     </div>
   );

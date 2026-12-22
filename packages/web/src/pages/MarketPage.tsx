@@ -132,9 +132,8 @@ export function MarketPage() {
         <span className="eyebrow">Peer-to-peer market · devnet SOL · escrow on Solana</span>
         <h1 className="page-title">Cupped Market</h1>
         <p className="page-lede">
-          Trade VRF-drawn cups and dice sets peer to peer. Listed items sit in program escrow until
-          bought or cancelled; purchases swap SOL and the SPL token atomically with a {feePct}%
-          protocol fee. Items are cosmetic only and never affect rules or odds.
+          Buy and sell VRF-drawn cups and dice sets peer to peer with on-chain escrow and a{" "}
+          {feePct}% fee. Items are cosmetic only and never affect rules or odds.
         </p>
         <div className="packs-hero__row">
           <span className="pill pill--brass" data-testid="market-active-count">

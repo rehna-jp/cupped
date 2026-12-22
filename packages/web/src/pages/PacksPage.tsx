@@ -258,10 +258,9 @@ export function PacksPage() {
         <span className="eyebrow">Packs &amp; rips · VRF-drawn collectibles</span>
         <h1 className="page-title">Win. Rip. Own.</h1>
         <p className="page-lede">
-          Every win drops a pack; you can also buy one with devnet SOL. The draw comes from on-chain VRF
-          and uses the exact odds shown below, read from the same <span className="mono">PackConfig</span>{" "}
-          account the program draws with. Items are cosmetic SPL collectibles minted straight to your
-          wallet — they never change rules or odds.
+          Win a match to earn a free pack, or buy one with devnet SOL. Every rip uses on-chain VRF
+          with the exact <span className="mono">PackConfig</span> odds below — items are cosmetic
+          SPL collectibles and never affect rules or odds.
         </p>
         <div className="packs-hero__row">
           <span className="pill pill--brass">Collection minted: {collection?.totalMinted ?? "—"}</span>

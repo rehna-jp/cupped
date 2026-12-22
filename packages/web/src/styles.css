@@ -258,15 +258,17 @@ ol {
 .site-nav {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
+  flex-wrap: wrap;
 }
 
 .site-nav__link {
-  padding: 8px 14px;
+  padding: 7px 12px;
   border-radius: 999px;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   font-weight: 600;
   color: var(--muted);
+  white-space: nowrap;
   transition: color 0.15s ease, background 0.15s ease;
 }
 
@@ -2407,12 +2409,26 @@ ol {
 .bidpad {
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
-  gap: 16px;
+  gap: 14px 16px;
   padding: 18px;
   border-radius: 18px;
   border: 1px solid var(--line);
   background: linear-gradient(170deg, rgba(20, 52, 41, 0.9), rgba(8, 24, 19, 0.92));
   box-shadow: 0 18px 44px rgba(0, 0, 0, 0.3);
+}
+
+.bidpad__tip {
+  grid-column: 1 / -1;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(220, 182, 111, 0.08);
+  border: 1px solid rgba(220, 182, 111, 0.22);
+  font-size: 0.84rem;
+  color: var(--text-dim);
+}
+
+.bidpad__tip strong {
+  color: var(--brass-soft);
 }
 
 .bidpad__col {

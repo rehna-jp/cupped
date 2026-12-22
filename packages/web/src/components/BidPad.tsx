@@ -54,6 +54,10 @@ export function BidPad({
 
   return (
     <div className="bidpad">
+      <div className="bidpad__tip" data-testid="bidpad-rule-tip">
+        <strong>How a turn works:</strong> Bid on how many of one number exist across{" "}
+        <strong>all {total} dice</strong> (both cups combined) — or call the other player&apos;s bluff.
+      </div>
       <div className="bidpad__col">
         <div className="bidpad__head">
           <span className="label">{mustRaise ? "Raise the bid" : "Open the bidding"}</span>

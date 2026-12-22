@@ -197,9 +197,8 @@ export function FairnessPage() {
           {routeMatchId ? `Fairness proof · Table #${routeMatchId}` : "Verify Cupped Fairness"}
         </h1>
         <p className="page-lede">
-          Inspect public match reveals, Private ER permission boundaries, scrubbed base-layer Hand
-          PDAs, and VRF-backed pack draws. All cryptographic checks below execute locally in your
-          browser using <span className="mono">@cupped/rules</span> SHA-256.
+          Verify any match or pack draw in your browser with no wallet — check showdown math, zeroed
+          private hands, and VRF randomness proofs.
         </p>
 
         <div className="fairness-pickers card">
