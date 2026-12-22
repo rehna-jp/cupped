@@ -206,16 +206,19 @@ ol {
 .site-header__brand {
   display: inline-flex;
   align-items: center;
+  flex: none;
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
   gap: 11px;
+  white-space: nowrap;
 }
 
 .logo-mark {
   display: block;
+  flex: none;
   filter: drop-shadow(0 6px 18px rgba(47, 211, 154, 0.25));
 }
 
@@ -236,23 +239,27 @@ ol {
 .brand__text {
   display: flex;
   flex-direction: column;
-  line-height: 1.05;
+  gap: 4px;
+  line-height: 1.1;
 }
 
 .brand__name {
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 1.42rem;
+  font-size: 1.38rem;
+  line-height: 1.05;
   letter-spacing: -0.015em;
   color: var(--text);
 }
 
 .brand__sub {
-  font-size: 0.62rem;
+  font-size: 0.64rem;
   font-weight: 600;
-  letter-spacing: 0.14em;
+  line-height: 1.2;
+  letter-spacing: 0.13em;
   text-transform: uppercase;
   color: var(--faint);
+  white-space: nowrap;
 }
 
 .site-nav {
@@ -287,6 +294,7 @@ ol {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex: none;
 }
 
 .network-pill {
