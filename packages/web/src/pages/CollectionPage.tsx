@@ -89,23 +89,26 @@ export function CollectionPage() {
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
   const mounted = useRef(true);
+  /** Sequence guard: a slow poll must never overwrite fresher data (e.g. right after equip). */
+  const refreshSeq = useRef(0);
 
   const refresh = useCallback(async () => {
+    const seq = ++refreshSeq.current;
     try {
       const [col, own, prof] = await Promise.all([
         fetchCollection(),
         fetchOwnPacks(session.address),
         fetchProfile(session.address),
       ]);
-      if (!mounted.current) return;
+      if (!mounted.current || seq !== refreshSeq.current) return;
       setCollection(col);
       setPacks(own);
       setProfile(prof);
       setError(null);
     } catch (e) {
-      if (mounted.current) setError(describeError(e));
+      if (mounted.current && seq === refreshSeq.current) setError(describeError(e));
     } finally {
-      if (mounted.current) setLoaded(true);
+      if (mounted.current && seq === refreshSeq.current) setLoaded(true);
     }
   }, [session.address]);
 
