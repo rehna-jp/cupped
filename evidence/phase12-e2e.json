@@ -1,0 +1,30 @@
+{
+  "ok": true,
+  "at": "2026-12-22T04:30:12.711Z",
+  "durationMs": 13349,
+  "matchId": "21",
+  "packId": "17",
+  "checks": {
+    "walletlessZeroStorage": true,
+    "matchProofVerified": true,
+    "handPermissionsAndZeroedRendered": true,
+    "packVrfVerified": true,
+    "tamperedPackFails": true,
+    "tamperedRevealFails": true,
+    "restorePassesAgain": true,
+    "zeroBrowserErrors": true
+  },
+  "baseTxsCount": 9,
+  "handsZeroed": [
+    {
+      "seat": 0,
+      "handPda": "48T9mwmgRpKjjW1j5sMT2kdRrwshzcbbUAQQ1QYDkGaV",
+      "baseZeroed": true
+    },
+    {
+      "seat": 1,
+      "handPda": "9GfUxzN6TGrMVib6dgiQhvM5KoSckDUXZGVdqF1AnGii",
+      "baseZeroed": true
+    }
+  ]
+}

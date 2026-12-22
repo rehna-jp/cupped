@@ -395,6 +395,15 @@ export function PacksPage() {
                       <span className={cx("pill", pack.status === PACK_STATUS.CLAIMED ? "pill--muted" : "pill--emerald")}>
                         {PACK_STATUS_LABEL[pack.status] ?? "Sealed"}
                       </span>
+                      {pack.status >= PACK_STATUS.DRAWN && (
+                        <Link
+                          to={`/fairness?pack=${pack.packId}`}
+                          className="btn btn--ghost btn--sm"
+                          data-testid={`verify-pack-${pack.packId}`}
+                        >
+                          Verify VRF →
+                        </Link>
+                      )}
                       {pack.status !== PACK_STATUS.CLAIMED && (
                         <button
                           className="btn btn--primary btn--sm"

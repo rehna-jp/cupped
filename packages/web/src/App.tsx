@@ -2,6 +2,7 @@ import { BrowserRouter, Link, NavLink, Outlet, Route, Routes } from "react-route
 import { Layout } from "./components/Layout";
 import { Brand } from "./components/Logo";
 import { CollectionPage } from "./pages/CollectionPage";
+import { FairnessPage } from "./pages/FairnessPage";
 import { HomePage } from "./pages/HomePage";
 import { LobbyPage } from "./pages/LobbyPage";
 import { MarketPage } from "./pages/MarketPage";
@@ -62,6 +63,9 @@ function SpectatorShell() {
             <NavLink to="/lobby" className={({ isActive }) => (isActive ? "site-nav__link is-active" : "site-nav__link")}>
               Lobby
             </NavLink>
+            <NavLink to="/fairness" className={({ isActive }) => (isActive ? "site-nav__link is-active" : "site-nav__link")}>
+              Fairness
+            </NavLink>
           </nav>
           <div className="site-header__right">
             <span className="network-pill" title="Cupped runs on Solana devnet only">
@@ -96,6 +100,8 @@ export function App() {
       <Routes>
         <Route element={<SpectatorShell />}>
           <Route path="/watch/:matchId" element={<WatchPage />} />
+          <Route path="/m/:matchId/fairness" element={<FairnessPage />} />
+          <Route path="/fairness" element={<FairnessPage />} />
         </Route>
         <Route element={<PlayerShell />}>
           <Route element={<Layout />}>

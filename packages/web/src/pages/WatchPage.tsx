@@ -224,6 +224,13 @@ export function WatchPage() {
           </span>
         </div>
         <div className="table-bar__right">
+          <Link
+            to={`/m/${match.matchId}/fairness`}
+            className="btn btn--ghost btn--sm"
+            data-testid="watch-fairness-link"
+          >
+            Fairness proof →
+          </Link>
           <span className="bar-stat">
             <span className="label">Stake</span>
             <strong className="mono">{sol(match.stake, 6)} SOL</strong>

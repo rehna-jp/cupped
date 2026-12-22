@@ -271,6 +271,9 @@ export function ResultPanel({
           </span>
         </div>
         <div className="row">
+          <Link to={`/m/${matchId}/fairness`} className="btn btn--ghost" data-testid="result-fairness-link">
+            Verify fairness →
+          </Link>
           <button className="btn btn--primary" onClick={onPlayAgain} data-testid="play-again">
             Open another table
           </button>

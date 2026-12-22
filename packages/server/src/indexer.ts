@@ -100,9 +100,15 @@ export interface MatchEvent {
   data?: Record<string, unknown>;
 }
 
+export interface RoundCommitmentSnapshot {
+  round: number;
+  commitments: string[];
+}
+
 interface Entry {
   view: IndexedMatchView;
   events: MatchEvent[];
+  roundCommitments: Map<number, string[]>;
   seq: number;
   prevEffective: PublicMatch | null;
   prevSettled: boolean;
@@ -569,6 +575,7 @@ export function createIndexer(connection: Connection, teeFqdn: string) {
           entry = {
             view,
             events: [],
+            roundCommitments: new Map(),
             seq: 0,
             prevEffective: null,
             prevSettled: false,
@@ -577,6 +584,18 @@ export function createIndexer(connection: Connection, teeFqdn: string) {
             updatedAt: 0,
           };
           entries.set(id, entry);
+        }
+        const ZERO_COMMIT = "0".repeat(64);
+        if (cleanEffective.round > 0) {
+          const activeCommits = cleanEffective.commitments
+            .slice(0, Math.max(0, Math.min(6, cleanEffective.playerCount)))
+            .filter((c) => c && c !== ZERO_COMMIT);
+          if (activeCommits.length > 0 && !entry.roundCommitments.has(cleanEffective.round)) {
+            entry.roundCommitments.set(
+              cleanEffective.round,
+              cleanEffective.commitments.slice(0, Math.max(0, Math.min(6, cleanEffective.playerCount))),
+            );
+          }
         }
         diffEvents(entry, effective, entry.prevEffective, live, settled, vault);
         const prevKey = JSON.stringify({ ...entry.view, updatedAt: 0 });
@@ -628,6 +647,14 @@ export function createIndexer(connection: Connection, teeFqdn: string) {
     const entry = getEntry(id);
     if (!entry) return null;
     return { ok: true, matchId: id, events: entry.events.slice() };
+  }
+
+  function getRoundCommitments(id: string): RoundCommitmentSnapshot[] {
+    const entry = getEntry(id);
+    if (!entry) return [];
+    return [...entry.roundCommitments.entries()]
+      .sort((a, b) => a[0] - b[0])
+      .map(([round, commitments]) => ({ round, commitments }));
   }
 
   function listPayload() {
@@ -749,6 +776,7 @@ export function createIndexer(connection: Connection, teeFqdn: string) {
     pollOnce,
     getMatch,
     getEvents,
+    getRoundCommitments,
     listPayload,
     entries,
     get ready() {

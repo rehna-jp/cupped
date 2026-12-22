@@ -33,6 +33,9 @@ export function Header() {
             <NavLink to="/market" className={({ isActive }) => cx("site-nav__link", isActive && "is-active")}>
               Market
             </NavLink>
+            <NavLink to="/fairness" className={({ isActive }) => cx("site-nav__link", isActive && "is-active")}>
+              Fairness
+            </NavLink>
           </nav>
           <div className="site-header__right">
             <span className="network-pill" title="Cupped runs on Solana devnet only">

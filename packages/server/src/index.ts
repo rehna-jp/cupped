@@ -5,6 +5,7 @@ import path from "node:path";
 import { SERVER_DIR, REPO_ROOT, PORT, BASE_RPC, TEE_FQDN, baseConnection } from "./config";
 import { createFaucet } from "./faucet";
 import { createBotService } from "./bot";
+import { createFairnessRouter } from "./fairness";
 import { createIndexer } from "./indexer";
 import { createMarketService } from "./market";
 import { PROGRAM_ID } from "@cupped/sdk";
@@ -42,6 +43,7 @@ app.use("/api/faucet", faucet.router);
 app.use("/api/bot", bot.router);
 app.use("/api/matches", indexer.router);
 app.use("/api/market", market.router);
+app.use("/api/fairness", createFairnessRouter(connection, TEE_FQDN, indexer));
 
 // Serve the built web app if present (single-origin demo mode: `npm run build && npm start`).
 const webDist = path.join(REPO_ROOT, "packages", "web", "dist");

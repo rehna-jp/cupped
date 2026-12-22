@@ -4473,3 +4473,237 @@ ol {
   align-items: center;
   gap: 10px;
 }
+
+/* ----------------------------- Phase 12 fairness ----------------------------- */
+
+.fairness-page {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.fairness-pickers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  padding: 18px 20px;
+}
+
+.fairness-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fairness-quick {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.fairness-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 22px;
+}
+
+.fairness-section__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.fairness-section__head h2 {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+
+.fairness-kv-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.fairness-kv {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.fairness-checks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fairness-check-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: rgba(47, 211, 154, 0.08);
+  border: 1px solid rgba(47, 211, 154, 0.2);
+  font-size: 0.88rem;
+}
+
+.fairness-check-row[data-pass="false"] {
+  background: rgba(239, 68, 68, 0.1);
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+.fairness-table {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fairness-hand-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  flex-wrap: wrap;
+}
+
+.fairness-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.tx-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tx-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.tx-row__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.fairness-tamper-bar {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.fairness-tamper-bar__field {
+  flex: 1;
+  min-width: 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.fairness-tamper-bar__field .input {
+  width: 100%;
+}
+
+.fairness-pack-slots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.fairness-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+}
+
+.fairness-slot.is-fail {
+  border-color: rgba(239, 68, 68, 0.45);
+}
+
+.fairness-sandbox-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.fairness-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.fairness-field--wide {
+  grid-column: span 3;
+}
+
+.fairness-field .input {
+  width: 100%;
+}
+
+.fairness-snippet {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.fairness-snippet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.fairness-snippet pre {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  overflow-x: auto;
+  color: var(--text-dim);
+}
+
+.pill--danger {
+  background: rgba(239, 68, 68, 0.16);
+  border: 1px solid rgba(239, 68, 68, 0.42);
+  color: #fecaca;
+}
+
+@media (max-width: 900px) {
+  .fairness-pickers,
+  .fairness-kv-grid,
+  .fairness-two-col,
+  .fairness-pack-slots,
+  .fairness-sandbox-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fairness-field--wide {
+    grid-column: span 1;
+  }
+}
