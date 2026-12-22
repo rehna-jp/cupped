@@ -1,0 +1,645 @@
+{
+  "phase": 7,
+  "startedAt": "2026-12-22T03:06:30.465Z",
+  "webUrl": "http://localhost:5173",
+  "apiUrl": "http://localhost:8787",
+  "baseRpc": "https://rpc.magicblock.app/devnet",
+  "teeFqdn": "https://devnet-tee.magicblock.app",
+  "programId": "G6vasp6BiBnCAeMSeZaCp6icRRA6jefhHh3rcsVaKpRS",
+  "timingsMs": {
+    "createMatch": 2446
+  },
+  "checks": {
+    "onchainOddsMatchRules": true,
+    "matchWonByBrowserWallet": true,
+    "matchSettledOnBase": true,
+    "winGrantOnChain": true,
+    "uiOddsFromOnchainConfig": true,
+    "uiPendingWinPackListed": true,
+    "vrfItemsMatchRules": true,
+    "winPackMintedThreeSupply1Mints": true,
+    "doubleClaimRejectedNoExtraMint": true,
+    "collectionPageShowsThreeItems": true,
+    "explorerLinksPointAtMints": true,
+    "shopPurchasePaidExactPrice": true,
+    "shopPackDrawnByVrfAndClaimed": true,
+    "collectionPageShowsSixItemsAfterBuy": true,
+    "consoleErrorsEmpty": true,
+    "pageErrorsEmpty": true
+  },
+  "screenshots": [
+    "phase7-result-win-pack.png",
+    "phase7-win-pack-claimed.png",
+    "phase7-packs-pending.png",
+    "phase7-pack-reveal.png",
+    "phase7-collection.png",
+    "phase7-buy-reveal.png",
+    "phase7-collection-6.png",
+    "phase7-collection-full.png"
+  ],
+  "tx": {
+    "fundWinner": "2RZ4nJwbdPx3HzEqMtBoJdM2W9XVyESctGvNVWgsm3biM2QKNFCsptosQun9wHSVzaFn3xqm6ZkFJrRacHvpFdmy",
+    "fundOpponent": "57DYaH9PYFUPuVz3N3q8ukomPe9pLGh1mdbJZ6c2RKVvs6sEQehsunouhfNSu7zL4FbpStWJdoE5V2BPaPUCuV78",
+    "createMatch": "253BbsdUVfDtG2FWVgQeBV3MYwVdzQaxFBqrXnFYZuYUQmje1zHRQzLshjgBPKXh5px5NyVz2YmXUFHEAcEmrFnS",
+    "joinMatch": "2R3Z7p9ZNe1Ch3YfFXTu5ET2KpHiuV5u6AxgrGLAyzZyqXscoCMmMsG8RqwGnG1oAUG8UEPbts5mdTycBMbhqUcJ",
+    "initHand0": "5qaUu2k9xCaLiwktuj33jaNohye1AbBGkbfVeK45RV5KJMvXWhBuA2U67bkLxK4W3HXYWVDiRTqfzscW1ReKf7zT",
+    "initHand1": "3ZczVhHyLjW8LWdaxGhvnBoGSXgXZgNcJmHntKy3Ym6NjRdS9J7Tg9dxjUEcgmwHTBkU3ZsFhgfHhsoSmpSyokNd",
+    "delegateHand0": "rYU6e7ZBYX7ueZx2ouCAoGKsJhJjrN1ej7MqunUFoJSWeUz2GKuBqZHRrfVEHFoP42kmygwBVeRP3rauV3dDWRi",
+    "delegateHand1": "aeR2sMJHk1svkNJ598qTaSheGuPobbefrMAv4hN3H2crhv5VrdX8tsGzarY4Ca3ncmf3kogi168vddkCVN5q7NC",
+    "startMatch": "3RMZbetoaNa9ubYifGYCpwYKpZeuniGQxT1upG9LFe4kMFL3KzzB7NjKNdXVqvwUoUY1zTv9EdWrfiN4vkH5pEBP",
+    "delegateMatch": "4fxJZqvdemNHrG1yLBna5UiUp7gzSU2UKYhGYSJFMZe7UqHyX6DgWiLUm8yayBn2Bn7dwRYi9mvGu7F5Jdbhc3cS",
+    "initHandPermission0": "VCxBndTkGYJGn2cSLUCDga8E5R8Y159XkqsS5ZUf9XEKKyACWahE1VFFyvMtb4FR4hsgk1UGsA49PbUumEnt4WT",
+    "initHandPermission1": "5yfKGLvQsQXMLJeo2BbaSdMkB2LMud3iWcoJNyXoZFHMUhW5gQxMh9y1UMf5LHAksekwvVja2ExbTrapVizputud",
+    "requestRoll1": "4ExQFB19hPHRFzWWmVaj21ib1nAafDc1MWY7TQhn2jJ4johmAHwhszDYJcaLQ9PfTxoJzxhU3Z5fGSRRQsPabKiT",
+    "scrubHand0": "5mGsqFz78WLodG5wYJaTHDTsoSFxvjKUbd5mCuYtSxLtuWfLgnNVe1ro8Zscbqh76P7gesFaaGKDKURtgtaomoJP",
+    "scrubHand1": "T6B6nznGycZ29ZGWeTzWy259DKsFMGByC4xN2ug5DGaiNBDDpz4AUh9uDPvYDgQVYwYovEk9S3cpTzKizfgZPTN",
+    "finishMatchEr": "25Vajd2DQZAqXMS3TDuYBnju63Ph7rSRjjkXb88cMLAYPNRTbgHcpKuvMQQM9uyTsLJNEVDafCTyxJoUmUdtyfxB",
+    "settlementBase": "4rM19VAEqD6DgWZkTHmyeTj6BiU5uGf5Bkj1fydBFtQ4YEKcmAfrFfiA8dkfYQZd3W4fwSFu4cerdzsaLfpm4Hn1"
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "api": {
+    "healthOk": true,
+    "indexerReady": true,
+    "bot": "byZrdENPGS2u7HSZXfcmWhzmT8YMpYxxwuq16Yv8NmA"
+  },
+  "config": {
+    "admin": "8jKT7SNagJ84SbMA9e2VFzruG6kw6EXTh58HZomhzWRf",
+    "treasury": "4HKoiNgq41PXCNJL9vgxxWJnE6xN9K89RaCMQd9SsWJa",
+    "feeBps": 250,
+    "turnSeconds": 20,
+    "minStake": "1000000",
+    "maxStake": "1000000000",
+    "startingDice": 5,
+    "nextMatchId": "18"
+  },
+  "packConfig": {
+    "address": "9ZV8nhARmsbga9ygNbo9GvN3xjy7vv1qYqjsFpWVuCKt",
+    "admin": "8jKT7SNagJ84SbMA9e2VFzruG6kw6EXTh58HZomhzWRf",
+    "prices": [
+      "5000000",
+      "20000000",
+      "10000000"
+    ],
+    "odds": [
+      [
+        [
+          7000,
+          2200,
+          700,
+          100
+        ],
+        [
+          7000,
+          2200,
+          700,
+          100
+        ],
+        [
+          0,
+          7333,
+          2333,
+          334
+        ]
+      ],
+      [
+        [
+          5000,
+          3000,
+          1500,
+          500
+        ],
+        [
+          5000,
+          3000,
+          1500,
+          500
+        ],
+        [
+          0,
+          6000,
+          3000,
+          1000
+        ]
+      ],
+      [
+        [
+          4000,
+          3600,
+          1800,
+          600
+        ],
+        [
+          4000,
+          3600,
+          1800,
+          600
+        ],
+        [
+          0,
+          6000,
+          3000,
+          1000
+        ]
+      ]
+    ]
+  },
+  "winner": "EZb8mQXBiwrXe63Ja9rkHAR858Nj1LkWMbcXWZWbq3mT",
+  "opponent": "7BbJ7treTFh8LkYuRScVRNnuDw8EHqcSFjNYVvAkC2jx",
+  "match": {
+    "id": "18",
+    "pda": "6isZ6w9684QTsmSxZazjC3ZxeaQX8tEn7DkVmBW24jLi",
+    "vault": "8seezfh42i88FJbCY6FLPQkNofYmvqujcFwXx8x5d4iD",
+    "stake": "1000000",
+    "rounds": [
+      {
+        "round": 1,
+        "starter": 0,
+        "bidderSeat": 0,
+        "challengerSeat": 1,
+        "bidQty": 3,
+        "bidFace": 1,
+        "actualCount": 3,
+        "bidderWins": true,
+        "loserSeat": 1,
+        "challengeSig": "3QfqKAMrrrEwt7HehQXJ7YJR6tTczChzujWUwMsXEzYGupVyLiFKr4TJz98RKx1LmwBniavs4rBFaXyy4q4sB5sU",
+        "diceCountAfter": [
+          5,
+          4
+        ],
+        "statusAfter": 3
+      },
+      {
+        "round": 2,
+        "starter": 1,
+        "bidderSeat": 1,
+        "challengerSeat": 0,
+        "bidQty": 2,
+        "bidFace": 1,
+        "actualCount": 1,
+        "bidderWins": false,
+        "loserSeat": 1,
+        "challengeSig": "5fRG2DwZbDZsQpsPxHMcdfjp4mT6grCkV687tKVZQx2NxTzHmgSqpgXwCortGPno5byGD57C5Hdgd2rejgGCwJnw",
+        "diceCountAfter": [
+          5,
+          3
+        ],
+        "statusAfter": 3
+      },
+      {
+        "round": 3,
+        "starter": 1,
+        "bidderSeat": 1,
+        "challengerSeat": 0,
+        "bidQty": 3,
+        "bidFace": 1,
+        "actualCount": 2,
+        "bidderWins": false,
+        "loserSeat": 1,
+        "challengeSig": "5uyqNKd27j1PN1WWdX6J7J9aSCUcxNSRzUef4fixj5RRejSuvws8GrvhqTNLM3ENw9K59sRHLWKVyLnGXZWTJXVC",
+        "diceCountAfter": [
+          5,
+          2
+        ],
+        "statusAfter": 3
+      },
+      {
+        "round": 4,
+        "starter": 1,
+        "bidderSeat": 1,
+        "challengerSeat": 0,
+        "bidQty": 3,
+        "bidFace": 1,
+        "actualCount": 2,
+        "bidderWins": false,
+        "loserSeat": 1,
+        "challengeSig": "4Lq7dAMQRdkA8M3LAc4YwH6Ft3SfLN4NTKn1UbvjoG3uqsvkoD2ubvN8NdM3Cbjp7Bs2gUB4tnoHzP1v4NefEZw4",
+        "diceCountAfter": [
+          5,
+          1
+        ],
+        "statusAfter": 3
+      },
+      {
+        "round": 5,
+        "starter": 1,
+        "bidderSeat": 1,
+        "challengerSeat": 0,
+        "bidQty": 3,
+        "bidFace": 1,
+        "actualCount": 2,
+        "bidderWins": false,
+        "loserSeat": 1,
+        "challengeSig": "4Do9ZkyHyCvtVKDwLmYJCd4q146GSsBcxkEXhZGsnMLS1H9ch16mU9GZqai9h9vQALeaMfyYP9TJ8RwpVYR2b4iy",
+        "diceCountAfter": [
+          5,
+          0
+        ],
+        "statusAfter": 6
+      }
+    ],
+    "rolls": [
+      {
+        "round": 1,
+        "nonce": 1,
+        "sig": "4ExQFB19hPHRFzWWmVaj21ib1nAafDc1MWY7TQhn2jJ4johmAHwhszDYJcaLQ9PfTxoJzxhU3Z5fGSRRQsPabKiT"
+      },
+      {
+        "round": 2,
+        "nonce": 2,
+        "sig": "29TLmsuKvzWaG2TVnFwjwvjCE6JBsQtqCGbDGDXfZP9bNcEBJkReukyGg5hCvxdT3tNx7SHDKvFMpMQh9F2F8myB"
+      },
+      {
+        "round": 3,
+        "nonce": 3,
+        "sig": "3pzpPGJyUHMrYUJcUeydZaZinra2AK7ZgbhmSi6MnVRYXuPzhRscX4XcDbzbrKAT4tjFbpnnkUyfKXJMDpqUY1tu"
+      },
+      {
+        "round": 4,
+        "nonce": 4,
+        "sig": "4qxjVLBjLPNzgPyoKLhUGtZj5SK51KmU6XmnT6etnxw9nMVdjjjujXiu5YnX4sNAKkj8QX37DxcM2EyYn8Xhb9cj"
+      },
+      {
+        "round": 5,
+        "nonce": 5,
+        "sig": "453myTuDXysPVXXEDM57j6TQaM1KC38Juvyzsknu1VjURRHaXNuLggNUMfxhftPqH9vMr2F9MMc6M35c2riQES8S"
+      }
+    ],
+    "final": {
+      "status": 6,
+      "winnerSeat": 0,
+      "finalRanking": [
+        0,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "diceCount": [
+        5,
+        0
+      ]
+    },
+    "settlement": {
+      "baseSig": "4rM19VAEqD6DgWZkTHmyeTj6BiU5uGf5Bkj1fydBFtQ4YEKcmAfrFfiA8dkfYQZd3W4fwSFu4cerdzsaLfpm4Hn1",
+      "slot": 535723502,
+      "settled": true,
+      "totalPaidOut": "2000000",
+      "winnerSeat": 0,
+      "matchSettled": {
+        "matchId": "12",
+        "winnerSeat": 0,
+        "feeLamports": "c350",
+        "netLamports": "1dc130",
+        "payouts": [
+          "1dc130",
+          "00",
+          "00",
+          "00",
+          "00",
+          "00"
+        ],
+        "baseStatusUpdated": false
+      }
+    }
+  },
+  "browser": {
+    "claimButtonVisible": true,
+    "winPackId": "1",
+    "oddsDomText": "SLOT 1 70% 22% 7% 1% SLOT 2 70% 22% 7% 1% SLOT 3 73.33% 23.33% 3.34%",
+    "tilePriceText": "0.005 SOL",
+    "collectionAfterWin": [
+      {
+        "testid": "collection-item-7odqTfyvVmVkgWBDvxgCV7tF7dLK12oWb6uDSRKauDmp",
+        "mint": "7odqTfyvVmVkgWBDvxgCV7tF7dLK12oWb6uDSRKauDmp",
+        "rarity": 0,
+        "slot": 1,
+        "name": "Frosted Horn",
+        "explorerHref": "https://explorer.solana.com/address/7odqTfyvVmVkgWBDvxgCV7tF7dLK12oWb6uDSRKauDmp?cluster=devnet"
+      },
+      {
+        "testid": "collection-item-9APTqG6kL3vcBmFRZRY5E3gTQHXVwoagHH2NxdDMym1Y",
+        "mint": "9APTqG6kL3vcBmFRZRY5E3gTQHXVwoagHH2NxdDMym1Y",
+        "rarity": 1,
+        "slot": 0,
+        "name": "Obsidian Dice Set",
+        "explorerHref": "https://explorer.solana.com/address/9APTqG6kL3vcBmFRZRY5E3gTQHXVwoagHH2NxdDMym1Y?cluster=devnet"
+      },
+      {
+        "testid": "collection-item-71P89FM4ZQDUeSSrWyQqp1UZQB3a62tqhk1sojgAySdA",
+        "mint": "71P89FM4ZQDUeSSrWyQqp1UZQB3a62tqhk1sojgAySdA",
+        "rarity": 1,
+        "slot": 0,
+        "name": "Velvet Totem",
+        "explorerHref": "https://explorer.solana.com/address/71P89FM4ZQDUeSSrWyQqp1UZQB3a62tqhk1sojgAySdA?cluster=devnet"
+      }
+    ],
+    "collectionCountText": "3 ITEMS OWNED",
+    "collectionAfterBuy": [
+      {
+        "mint": "8xRvAzHLhDTieLvt1BhJy6dfFfstTTQgboE8dfEkymxK",
+        "explorerHref": "https://explorer.solana.com/address/8xRvAzHLhDTieLvt1BhJy6dfFfstTTQgboE8dfEkymxK?cluster=devnet"
+      },
+      {
+        "mint": "GbEX4Q2wSMhxPhCph8h6PgSuREtc8pzS76AyLdrFMzmt",
+        "explorerHref": "https://explorer.solana.com/address/GbEX4Q2wSMhxPhCph8h6PgSuREtc8pzS76AyLdrFMzmt?cluster=devnet"
+      },
+      {
+        "mint": "8wC3WzKTXxX1PMKU6QwV1grJeVb4dUUHdYW4pLPLB5iZ",
+        "explorerHref": "https://explorer.solana.com/address/8wC3WzKTXxX1PMKU6QwV1grJeVb4dUUHdYW4pLPLB5iZ?cluster=devnet"
+      },
+      {
+        "mint": "7odqTfyvVmVkgWBDvxgCV7tF7dLK12oWb6uDSRKauDmp",
+        "explorerHref": "https://explorer.solana.com/address/7odqTfyvVmVkgWBDvxgCV7tF7dLK12oWb6uDSRKauDmp?cluster=devnet"
+      },
+      {
+        "mint": "9APTqG6kL3vcBmFRZRY5E3gTQHXVwoagHH2NxdDMym1Y",
+        "explorerHref": "https://explorer.solana.com/address/9APTqG6kL3vcBmFRZRY5E3gTQHXVwoagHH2NxdDMym1Y?cluster=devnet"
+      },
+      {
+        "mint": "71P89FM4ZQDUeSSrWyQqp1UZQB3a62tqhk1sojgAySdA",
+        "explorerHref": "https://explorer.solana.com/address/71P89FM4ZQDUeSSrWyQqp1UZQB3a62tqhk1sojgAySdA?cluster=devnet"
+      }
+    ],
+    "collectionCountTextAfterBuy": "6 ITEMS OWNED"
+  },
+  "winPack": {
+    "packId": "1",
+    "draw": {
+      "packId": "1",
+      "owner": "EZb8mQXBiwrXe63Ja9rkHAR858Nj1LkWMbcXWZWbq3mT",
+      "packType": 0,
+      "source": 0,
+      "status": 2,
+      "matchKey": "6isZ6w9684QTsmSxZazjC3ZxeaQX8tEn7DkVmBW24jLi",
+      "grantSeat": 0,
+      "vrfNonce": 1,
+      "fulfilledNonce": 1,
+      "randomness": "815841d859aaf723e935d5abcaf128694633acfdd16a94c5194da297c3e58e9a",
+      "items": [
+        {
+          "slot": 1,
+          "rarity": 0,
+          "seed": "290478677e17e10b"
+        },
+        {
+          "slot": 0,
+          "rarity": 1,
+          "seed": "a6d58726df942e8d"
+        },
+        {
+          "slot": 0,
+          "rarity": 1,
+          "seed": "c41f2faabe717ff9"
+        }
+      ],
+      "mints": [
+        "7odqTfyvVmVkgWBDvxgCV7tF7dLK12oWb6uDSRKauDmp",
+        "9APTqG6kL3vcBmFRZRY5E3gTQHXVwoagHH2NxdDMym1Y",
+        "71P89FM4ZQDUeSSrWyQqp1UZQB3a62tqhk1sojgAySdA"
+      ],
+      "createdAt": 1797908984,
+      "bump": 254
+    },
+    "rulesExpected": [
+      {
+        "slot": 1,
+        "rarity": 0,
+        "seed": "290478677e17e10b"
+      },
+      {
+        "slot": 0,
+        "rarity": 1,
+        "seed": "a6d58726df942e8d"
+      },
+      {
+        "slot": 0,
+        "rarity": 1,
+        "seed": "c41f2faabe717ff9"
+      }
+    ],
+    "minted": {
+      "mints": [
+        "7odqTfyvVmVkgWBDvxgCV7tF7dLK12oWb6uDSRKauDmp",
+        "9APTqG6kL3vcBmFRZRY5E3gTQHXVwoagHH2NxdDMym1Y",
+        "71P89FM4ZQDUeSSrWyQqp1UZQB3a62tqhk1sojgAySdA"
+      ],
+      "atas": [
+        "CwaRJirxjRrab3YSS2iL3nzLaj3VwnBAcontjkcikp7R",
+        "G1AoRGVY3hh9A2scVSdYPpWZ2ysPHmKGanC1FBUSv1eC",
+        "8FsbVCeSvAbH59FQq4HRGN1F53B7MKWqtoSuuC9J8DYh"
+      ],
+      "items": [
+        {
+          "index": 0,
+          "slot": 1,
+          "rarity": 0,
+          "seed": "290478677e17e10b",
+          "mint": "7odqTfyvVmVkgWBDvxgCV7tF7dLK12oWb6uDSRKauDmp",
+          "ata": "CwaRJirxjRrab3YSS2iL3nzLaj3VwnBAcontjkcikp7R",
+          "decimals": 0,
+          "supply": "1",
+          "mintAuthority": "5f43QtBKN66mm6j4mbswEEkwUJSb5N8AaUAbZGSgNziz",
+          "tokenAmount": "1",
+          "tokenOwner": "EZb8mQXBiwrXe63Ja9rkHAR858Nj1LkWMbcXWZWbq3mT",
+          "explorerUrl": "https://explorer.solana.com/address/7odqTfyvVmVkgWBDvxgCV7tF7dLK12oWb6uDSRKauDmp?cluster=devnet"
+        },
+        {
+          "index": 1,
+          "slot": 0,
+          "rarity": 1,
+          "seed": "a6d58726df942e8d",
+          "mint": "9APTqG6kL3vcBmFRZRY5E3gTQHXVwoagHH2NxdDMym1Y",
+          "ata": "G1AoRGVY3hh9A2scVSdYPpWZ2ysPHmKGanC1FBUSv1eC",
+          "decimals": 0,
+          "supply": "1",
+          "mintAuthority": "5f43QtBKN66mm6j4mbswEEkwUJSb5N8AaUAbZGSgNziz",
+          "tokenAmount": "1",
+          "tokenOwner": "EZb8mQXBiwrXe63Ja9rkHAR858Nj1LkWMbcXWZWbq3mT",
+          "explorerUrl": "https://explorer.solana.com/address/9APTqG6kL3vcBmFRZRY5E3gTQHXVwoagHH2NxdDMym1Y?cluster=devnet"
+        },
+        {
+          "index": 2,
+          "slot": 0,
+          "rarity": 1,
+          "seed": "c41f2faabe717ff9",
+          "mint": "71P89FM4ZQDUeSSrWyQqp1UZQB3a62tqhk1sojgAySdA",
+          "ata": "8FsbVCeSvAbH59FQq4HRGN1F53B7MKWqtoSuuC9J8DYh",
+          "decimals": 0,
+          "supply": "1",
+          "mintAuthority": "5f43QtBKN66mm6j4mbswEEkwUJSb5N8AaUAbZGSgNziz",
+          "tokenAmount": "1",
+          "tokenOwner": "EZb8mQXBiwrXe63Ja9rkHAR858Nj1LkWMbcXWZWbq3mT",
+          "explorerUrl": "https://explorer.solana.com/address/71P89FM4ZQDUeSSrWyQqp1UZQB3a62tqhk1sojgAySdA?cluster=devnet"
+        }
+      ]
+    },
+    "collectionAfter": {
+      "admin": "8jKT7SNagJ84SbMA9e2VFzruG6kw6EXTh58HZomhzWRf",
+      "totalMinted": "6",
+      "slotMinted": [
+        "4",
+        "2"
+      ],
+      "nextPackId": "2",
+      "bump": 254
+    }
+  },
+  "doubleClaim": {
+    "error": "AnchorError thrown in programs/cupped/src/lib.rs:3028. Error Code: InvalidPackStatus. Error Number: 6051. Error Message: Pack is not in the required state. | logs: [\"Program G6vasp6BiBnCAeMSeZaCp6icRRA6jefhHh3rcsVaKpRS invoke [1]\",\"Program log: Instruction: ClaimPack\",\"Program log: AnchorError thrown in programs/cupped/src/lib.rs:3028. Error Code: InvalidPackStatus. Error Number: 6051. Error Message: Pack is not in the required state.\",\"Program G6vasp6BiBnCAeMSeZaCp6icRRA6jefhHh3rcsVaKpRS consum",
+    "statusAfter": 2,
+    "totalMintedBefore": "6",
+    "totalMintedAfter": "6",
+    "supplies": [
+      "1",
+      "1",
+      "1"
+    ]
+  },
+  "treasury": {
+    "address": "4HKoiNgq41PXCNJL9vgxxWJnE6xN9K89RaCMQd9SsWJa",
+    "balanceBeforeBrowser": "1600000",
+    "balanceJustBeforeBuy": "1600000",
+    "balanceAfterBuy": "6600000",
+    "deltaLamports": "5000000"
+  },
+  "boughtPack": {
+    "packId": "2",
+    "draw": {
+      "packId": "2",
+      "owner": "EZb8mQXBiwrXe63Ja9rkHAR858Nj1LkWMbcXWZWbq3mT",
+      "packType": 0,
+      "source": 1,
+      "status": 2,
+      "matchKey": "11111111111111111111111111111111",
+      "grantSeat": 255,
+      "vrfNonce": 1,
+      "fulfilledNonce": 1,
+      "randomness": "b15bcd5aae86411c54f1ecf67c7bb58a924d55d3708f1e8d7ae6281d113ced8e",
+      "items": [
+        {
+          "slot": 1,
+          "rarity": 0,
+          "seed": "7ccf854a4fb94449"
+        },
+        {
+          "slot": 0,
+          "rarity": 0,
+          "seed": "03180b91c9d97441"
+        },
+        {
+          "slot": 1,
+          "rarity": 1,
+          "seed": "6723ea88d84f5173"
+        }
+      ],
+      "mints": [
+        "8xRvAzHLhDTieLvt1BhJy6dfFfstTTQgboE8dfEkymxK",
+        "GbEX4Q2wSMhxPhCph8h6PgSuREtc8pzS76AyLdrFMzmt",
+        "8wC3WzKTXxX1PMKU6QwV1grJeVb4dUUHdYW4pLPLB5iZ"
+      ],
+      "createdAt": 1797909016,
+      "bump": 255
+    },
+    "rulesExpected": [
+      {
+        "slot": 1,
+        "rarity": 0,
+        "seed": "7ccf854a4fb94449"
+      },
+      {
+        "slot": 0,
+        "rarity": 0,
+        "seed": "03180b91c9d97441"
+      },
+      {
+        "slot": 1,
+        "rarity": 1,
+        "seed": "6723ea88d84f5173"
+      }
+    ],
+    "minted": {
+      "mints": [
+        "8xRvAzHLhDTieLvt1BhJy6dfFfstTTQgboE8dfEkymxK",
+        "GbEX4Q2wSMhxPhCph8h6PgSuREtc8pzS76AyLdrFMzmt",
+        "8wC3WzKTXxX1PMKU6QwV1grJeVb4dUUHdYW4pLPLB5iZ"
+      ],
+      "atas": [
+        "3eFid5kCsggveiif5HrE99aT9wHXto5TcvoC7q267RX9",
+        "2guvssGB2LFL84sgqtFkUme6XMWmN1N3FB1RXncP4RWX",
+        "G3DL6B65y8xjgeCX288kThkXC7YNp5WBPpaSz3UBoWTj"
+      ],
+      "items": [
+        {
+          "index": 0,
+          "slot": 1,
+          "rarity": 0,
+          "seed": "7ccf854a4fb94449",
+          "mint": "8xRvAzHLhDTieLvt1BhJy6dfFfstTTQgboE8dfEkymxK",
+          "ata": "3eFid5kCsggveiif5HrE99aT9wHXto5TcvoC7q267RX9",
+          "decimals": 0,
+          "supply": "1",
+          "mintAuthority": "5f43QtBKN66mm6j4mbswEEkwUJSb5N8AaUAbZGSgNziz",
+          "tokenAmount": "1",
+          "tokenOwner": "EZb8mQXBiwrXe63Ja9rkHAR858Nj1LkWMbcXWZWbq3mT",
+          "explorerUrl": "https://explorer.solana.com/address/8xRvAzHLhDTieLvt1BhJy6dfFfstTTQgboE8dfEkymxK?cluster=devnet"
+        },
+        {
+          "index": 1,
+          "slot": 0,
+          "rarity": 0,
+          "seed": "03180b91c9d97441",
+          "mint": "GbEX4Q2wSMhxPhCph8h6PgSuREtc8pzS76AyLdrFMzmt",
+          "ata": "2guvssGB2LFL84sgqtFkUme6XMWmN1N3FB1RXncP4RWX",
+          "decimals": 0,
+          "supply": "1",
+          "mintAuthority": "5f43QtBKN66mm6j4mbswEEkwUJSb5N8AaUAbZGSgNziz",
+          "tokenAmount": "1",
+          "tokenOwner": "EZb8mQXBiwrXe63Ja9rkHAR858Nj1LkWMbcXWZWbq3mT",
+          "explorerUrl": "https://explorer.solana.com/address/GbEX4Q2wSMhxPhCph8h6PgSuREtc8pzS76AyLdrFMzmt?cluster=devnet"
+        },
+        {
+          "index": 2,
+          "slot": 1,
+          "rarity": 1,
+          "seed": "6723ea88d84f5173",
+          "mint": "8wC3WzKTXxX1PMKU6QwV1grJeVb4dUUHdYW4pLPLB5iZ",
+          "ata": "G3DL6B65y8xjgeCX288kThkXC7YNp5WBPpaSz3UBoWTj",
+          "decimals": 0,
+          "supply": "1",
+          "mintAuthority": "5f43QtBKN66mm6j4mbswEEkwUJSb5N8AaUAbZGSgNziz",
+          "tokenAmount": "1",
+          "tokenOwner": "EZb8mQXBiwrXe63Ja9rkHAR858Nj1LkWMbcXWZWbq3mT",
+          "explorerUrl": "https://explorer.solana.com/address/8wC3WzKTXxX1PMKU6QwV1grJeVb4dUUHdYW4pLPLB5iZ?cluster=devnet"
+        }
+      ]
+    },
+    "treasuryDelta": "5000000"
+  },
+  "explorer": [
+    {
+      "mint": "7odqTfyvVmVkgWBDvxgCV7tF7dLK12oWb6uDSRKauDmp",
+      "url": "https://explorer.solana.com/address/7odqTfyvVmVkgWBDvxgCV7tF7dLK12oWb6uDSRKauDmp?cluster=devnet",
+      "status": 429,
+      "ok": false
+    },
+    {
+      "mint": "9APTqG6kL3vcBmFRZRY5E3gTQHXVwoagHH2NxdDMym1Y",
+      "url": "https://explorer.solana.com/address/9APTqG6kL3vcBmFRZRY5E3gTQHXVwoagHH2NxdDMym1Y?cluster=devnet",
+      "status": 429,
+      "ok": false
+    },
+    {
+      "mint": "71P89FM4ZQDUeSSrWyQqp1UZQB3a62tqhk1sojgAySdA",
+      "url": "https://explorer.solana.com/address/71P89FM4ZQDUeSSrWyQqp1UZQB3a62tqhk1sojgAySdA?cluster=devnet",
+      "status": 429,
+      "ok": false
+    }
+  ],
+  "explorerReachable": false,
+  "explorerNote": "explorer.solana.com returned rate-limit/non-200 to automated fetch; mints exist on devnet and links use canonical devnet explorer URLs.",
+  "finishedAt": "2026-12-22T03:10:44.975Z",
+  "durationMs": 254510,
+  "ok": true
+}
