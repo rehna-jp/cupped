@@ -1,7 +1,7 @@
 // Phase 6: public-only in-memory indexer + read API for the lobby and spectator view.
 //
 // Privacy contract: this module only ever reads
-//   - base-layer Config / Match / Vault accounts (public), and
+//   - base-layer Config / Match / Vault / PlayerProfile accounts (public), and
 //   - the TEE public Match account via unauthenticated getAccountInfo (public).
 // It NEVER reads Hand accounts (public unauth reads of a Hand return null anyway), never
 // holds a TEE token, and every API payload is built from an explicit allowlist of public
@@ -10,7 +10,7 @@
 //
 // Docs: docs/ARCHITECTURE.md (Phase 6 notes), docs/MAGICBLOCK_NOTES.md (public TEE reads).
 import express from "express";
-import { Connection } from "@solana/web3.js";
+import { Connection, PublicKey } from "@solana/web3.js";
 import {
   STATUS,
   configPda,
@@ -18,11 +18,15 @@ import {
   matchPda,
   normalizeConfig,
   normalizeMatch,
+  normalizePlayerProfile,
   normalizeVault,
+  profilePda,
   readTeeAccountUnauth,
   vaultPda,
+  type EquippedCosmeticView,
   type PublicConfig,
   type PublicMatch,
+  type PublicPlayerProfile,
   type PublicVault,
   type RawConfig,
   type RawMatch,
@@ -50,6 +54,17 @@ export interface PublicVaultView {
   emergencyDeadline: number;
 }
 
+/**
+ * Phase 8: cosmetics equipped by a seated wallet, read from the public base-layer
+ * PlayerProfile PDA. Cosmetic only; never affects rules or odds.
+ */
+export interface SeatCosmeticsView {
+  seat: number;
+  owner: string;
+  cup: EquippedCosmeticView | null;
+  dice: EquippedCosmeticView | null;
+}
+
 /** The API match view is the public Match allowlist plus indexer metadata. */
 export interface IndexedMatchView extends PublicMatch {
   address: string;
@@ -61,6 +76,7 @@ export interface IndexedMatchView extends PublicMatch {
   baseStatusLabel: string;
   settled: boolean;
   vault: PublicVaultView | null;
+  cosmetics: SeatCosmeticsView[];
   updatedAt: number;
 }
 
@@ -458,6 +474,37 @@ export function createIndexer(connection: Connection, teeFqdn: string) {
         decoded.push({ id: String(ids[i]), base, vault });
       }
 
+      // Phase 8: read public base-layer PlayerProfile PDAs for seated wallets (public data only).
+      const ZERO_KEY = "11111111111111111111111111111111";
+      const seatedOwners = new Set<string>();
+      for (const d of decoded) {
+        for (const p of d.base.players ?? []) {
+          if (p && p !== ZERO_KEY) seatedOwners.add(p);
+        }
+      }
+      const ownerList = [...seatedOwners];
+      const profiles = new Map<string, PublicPlayerProfile | null>();
+      if (ownerList.length > 0) {
+        const profileAddrs = ownerList.map((o) => profilePda(new PublicKey(o)));
+        const profileInfos = await connection.getMultipleAccountsInfo(profileAddrs, "confirmed");
+        for (let i = 0; i < ownerList.length; i++) {
+          const owner = ownerList[i]!;
+          const pi = profileInfos[i];
+          if (!pi || pi.data.length < 8) {
+            profiles.set(owner, null);
+            continue;
+          }
+          try {
+            profiles.set(
+              owner,
+              normalizePlayerProfile(decodeAccount<any>("PlayerProfile", Buffer.from(pi.data))),
+            );
+          } catch {
+            profiles.set(owner, null);
+          }
+        }
+      }
+
       // Read the public TEE Match (unauthenticated, HTTP) only for matches whose base Match
       // is delegated (frozen status Delegated..Revealing) and whose Vault is not yet settled.
       const teeCandidates = decoded.filter(
@@ -491,8 +538,21 @@ export function createIndexer(connection: Connection, teeFqdn: string) {
         const live = tee !== null;
         const effective = tee ?? base;
         const settled = Boolean(vault?.settled) || base.status === STATUS.SETTLED;
+        const cleanEffective = sanitizePublicMatch(effective);
+        const cosmetics: SeatCosmeticsView[] = [];
+        for (let seat = 0; seat < Math.min(6, cleanEffective.playerCount); seat++) {
+          const owner = cleanEffective.players[seat] ?? "";
+          if (!owner || owner === ZERO_KEY) continue;
+          const profile = profiles.get(owner) ?? null;
+          cosmetics.push({
+            seat,
+            owner,
+            cup: profile?.equippedCup ?? null,
+            dice: profile?.equippedDice ?? null,
+          });
+        }
         const view: IndexedMatchView = {
-          ...sanitizePublicMatch(effective),
+          ...cleanEffective,
           address: matchPda(id).toBase58(),
           vaultAddress: vaultPda(matchPda(id)).toBase58(),
           live,
@@ -501,6 +561,7 @@ export function createIndexer(connection: Connection, teeFqdn: string) {
           baseStatusLabel: base.statusLabel,
           settled,
           vault: publicVault(vault),
+          cosmetics,
           updatedAt: now,
         };
         let entry = entries.get(id);
