@@ -2972,6 +2972,180 @@ async function main(): Promise<void> {
     assert.equal(num((await fetchPackDraw(customOddsDrawnPackId)).status), PACK_STATUS.DRAWN);
   });
 
+  // -------------------------------------------------------------------------
+  // Phase 8: cosmetics (PlayerProfile + equip)
+  // -------------------------------------------------------------------------
+
+  const PROFILE_SEED = Buffer.from("profile");
+  const profilePdaFor = (wallet: PublicKey): PublicKey =>
+    PublicKey.findProgramAddressSync([PROFILE_SEED, wallet.toBuffer()], programId)[0];
+  const fetchProfile = (wallet: PublicKey): Promise<any> =>
+    program.account.playerProfile.fetch(profilePdaFor(wallet));
+  const equip = (
+    owner: Keypair,
+    packId: bigint | number,
+    itemIndex: number,
+    overrides: {
+      packDraw?: PublicKey;
+      mint?: PublicKey;
+      ownerAta?: PublicKey;
+      profileOwner?: PublicKey;
+    } = {},
+  ) => {
+    const drawPda = overrides.packDraw ?? packDrawPdaFor(packId);
+    const draw = packDrawPdaFor(packId);
+    const mint = overrides.mint ?? itemMintPdaFor(draw, itemIndex);
+    const ownerAta = overrides.ownerAta ?? ataFor(owner.publicKey, mint);
+    return program.methods
+      .equip(new BN(String(packId)), itemIndex)
+      .accounts({
+        owner: owner.publicKey,
+        profile: profilePdaFor(overrides.profileOwner ?? owner.publicKey),
+        packDraw: drawPda,
+        mint,
+        ownerAta,
+        systemProgram: SystemProgram.programId,
+      })
+      .signers([owner])
+      .rpc();
+  };
+
+  await test("equip verifies on-chain ownership, creates/reuses PlayerProfile and stores public cup + dice cosmetics", async () => {
+    const owner = players[0];
+    const other = players[1];
+    // Find a claimed pack owned by `owner` that contains both a cup (slot 0) and a dice set (slot 1).
+    let packId = 0n;
+    let draw: any = null;
+    for (let attempt = 0; attempt < 12; attempt++) {
+      const id = BigInt(num((await fetchCollection()).nextPackId));
+      await buyPack(owner, PACK_TYPE.STANDARD, id);
+      await testDrawPack(id, randomness(100 + attempt));
+      await claimPack(owner, id);
+      const d = await fetchPackDraw(id);
+      const slots = Array.from(d.items as any[]).map((it) => num(it.slot));
+      if (slots.includes(0) && slots.includes(1)) {
+        packId = id;
+        draw = d;
+        break;
+      }
+    }
+    assert.ok(draw, "found a claimed pack with a cup and a dice set");
+    const items = Array.from(draw.items as any[]).map((it) => ({
+      slot: num(it.slot),
+      rarity: num(it.rarity),
+      seed: Array.from(it.seed as number[]).map((b) => num(b)),
+      mint: itemMintPdaFor(packDrawPdaFor(packId), 0),
+    }));
+    const mints = [0, 1, 2].map((i) => itemMintPdaFor(packDrawPdaFor(packId), i));
+    for (let i = 0; i < 3; i++) items[i]!.mint = mints[i]!;
+    const cupIdx = items.findIndex((it) => it.slot === 0);
+    const diceIdx = items.findIndex((it) => it.slot === 1);
+    assert.ok(cupIdx >= 0 && diceIdx >= 0);
+
+    assert.equal(await connection.getAccountInfo(profilePdaFor(owner.publicKey)), null);
+
+    // Failure: an item from someone else's pack cannot be equipped by `other`.
+    await expectErr(
+      "equip another wallet's pack",
+      () =>
+        equip(other, packId, cupIdx, {
+          mint: mints[cupIdx]!,
+          ownerAta: ataFor(owner.publicKey, mints[cupIdx]!),
+        }),
+      "Unauthorized",
+    );
+    assert.equal(await connection.getAccountInfo(profilePdaFor(other.publicKey)), null);
+
+    // Failure: wrong item index.
+    await expectErr(
+      "equip out-of-range item index",
+      () => equip(owner, packId, 3, { mint: mints[0]!, ownerAta: ataFor(owner.publicKey, mints[0]!) }),
+      "InvalidAssetAccount",
+    );
+
+    // Failure: mint account does not match PackDraw.mints[item_index].
+    const wrongIdx = (cupIdx + 1) % 3;
+    await expectErr(
+      "equip mint mismatch",
+      () =>
+        equip(owner, packId, cupIdx, {
+          mint: mints[wrongIdx]!,
+          ownerAta: ataFor(owner.publicKey, mints[wrongIdx]!),
+        }),
+      "InvalidAssetAccount",
+    );
+
+    // Failure: canonical ATA belongs to a different mint (not the item's ATA).
+    await expectErr(
+      "equip wrong ATA",
+      () =>
+        equip(owner, packId, cupIdx, {
+          mint: mints[cupIdx]!,
+          ownerAta: ataFor(owner.publicKey, mints[wrongIdx]!),
+        }),
+      "InvalidAssetAccount",
+    );
+
+    // Failure: a Pending (unclaimed, not owned) pack cannot be equipped.
+    const pendingId = BigInt(num((await fetchCollection()).nextPackId));
+    await buyPack(owner, PACK_TYPE.STANDARD, pendingId);
+    await expectErr(
+      "equip pending pack",
+      () =>
+        equip(owner, pendingId, 0, {
+          mint: mints[cupIdx]!,
+          ownerAta: ataFor(owner.publicKey, mints[cupIdx]!),
+        }),
+      "InvalidPackStatus",
+    );
+    assert.equal(await connection.getAccountInfo(profilePdaFor(owner.publicKey)), null);
+
+    // Happy path: equip the cup -> profile created via init_if_needed.
+    const cupSig = await equip(owner, packId, cupIdx);
+    const cupProfile = await fetchProfile(owner.publicKey);
+    assert.equal(cupProfile.owner.toBase58(), owner.publicKey.toBase58());
+    assert.equal(cupProfile.equippedCup.mint.toBase58(), mints[cupIdx]!.toBase58());
+    assert.equal(num(cupProfile.equippedCup.rarity), items[cupIdx]!.rarity);
+    assert.deepEqual(
+      Array.from(cupProfile.equippedCup.seed as number[]).map((b) => num(b)),
+      items[cupIdx]!.seed,
+    );
+    assert.equal(cupProfile.equippedDice, null);
+    assert.ok(num(cupProfile.bump) > 0);
+    const profileInfo = await connection.getAccountInfo(profilePdaFor(owner.publicKey));
+    assert.equal(profileInfo!.data.length, 8 + 117);
+    assert.equal(profileInfo!.owner.toBase58(), programId.toBase58());
+    const cupEv = (await txEvents(cupSig)).find((e) => e.name === "cosmeticEquipped");
+    assert.ok(cupEv);
+    assert.equal(cupEv.data.owner.toBase58(), owner.publicKey.toBase58());
+    assert.equal(num(cupEv.data.slot), 0);
+    assert.equal(cupEv.data.mint.toBase58(), mints[cupIdx]!.toBase58());
+    assert.equal(num(cupEv.data.rarity), items[cupIdx]!.rarity);
+    assert.deepEqual(
+      Array.from(cupEv.data.seed as number[]).map((b) => num(b)),
+      items[cupIdx]!.seed,
+    );
+
+    // Happy path: equip the dice set -> same profile PDA reused, cup stays equipped.
+    const diceSig = await equip(owner, packId, diceIdx);
+    const both = await fetchProfile(owner.publicKey);
+    assert.equal(both.equippedCup.mint.toBase58(), mints[cupIdx]!.toBase58());
+    assert.equal(both.equippedDice.mint.toBase58(), mints[diceIdx]!.toBase58());
+    assert.equal(num(both.equippedDice.rarity), items[diceIdx]!.rarity);
+    assert.deepEqual(
+      Array.from(both.equippedDice.seed as number[]).map((b) => num(b)),
+      items[diceIdx]!.seed,
+    );
+    const diceEv = (await txEvents(diceSig)).find((e) => e.name === "cosmeticEquipped");
+    assert.ok(diceEv);
+    assert.equal(num(diceEv.data.slot), 1);
+    assert.equal(diceEv.data.mint.toBase58(), mints[diceIdx]!.toBase58());
+    // The profile is public: anyone can decode it (used by opponent + spectator views).
+    assert.equal((await fetchProfile(owner.publicKey)).owner.toBase58(), owner.publicKey.toBase58());
+    // Equipping never touches PackDraw or Collection counters (cosmetic only).
+    assert.equal(num((await fetchPackDraw(packId)).status), PACK_STATUS.CLAIMED);
+  });
+
   console.log(`\n${passed} passed, ${failures.length} failed`);
   if (failures.length > 0) {
     for (const f of failures) console.error(`FAILED: ${f.name}`);

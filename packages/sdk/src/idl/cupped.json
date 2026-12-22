@@ -868,6 +868,97 @@
       "args": []
     },
     {
+      "name": "equip",
+      "docs": [
+        "Equip one claimed item (cup or dice set) from a Claimed PackDraw owned by the signer.",
+        "Ownership is verified on-chain: PackDraw must belong to the signer and be Claimed, the",
+        "mint must be one of its item mints, and the signer's canonical ATA must hold >= 1 unit.",
+        "Creates the PlayerProfile on first use (idempotent PDA). Cosmetic only — never affects",
+        "match rules or odds."
+      ],
+      "discriminator": [
+        158,
+        123,
+        165,
+        74,
+        37,
+        254,
+        39,
+        154
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "profile",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  114,
+                  111,
+                  102,
+                  105,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              }
+            ]
+          }
+        },
+        {
+          "name": "pack_draw",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  97,
+                  99,
+                  107
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "pack_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "owner_ata"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "pack_id",
+          "type": "u64"
+        },
+        {
+          "name": "item_index",
+          "type": "u8"
+        }
+      ]
+    },
+    {
       "name": "finish_match",
       "docs": [
         "Terminal single commit-and-undelegate of the Finished Match and all scrubbed Hands,",
@@ -2431,6 +2522,19 @@
       ]
     },
     {
+      "name": "PlayerProfile",
+      "discriminator": [
+        82,
+        226,
+        99,
+        87,
+        164,
+        130,
+        181,
+        80
+      ]
+    },
+    {
       "name": "Vault",
       "discriminator": [
         211,
@@ -2495,6 +2599,19 @@
         19,
         198,
         194
+      ]
+    },
+    {
+      "name": "CosmeticEquipped",
+      "discriminator": [
+        155,
+        196,
+        37,
+        15,
+        128,
+        3,
+        234,
+        139
       ]
     },
     {
@@ -3376,6 +3493,39 @@
       }
     },
     {
+      "name": "CosmeticEquipped",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "slot",
+            "type": "u8"
+          },
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "rarity",
+            "type": "u8"
+          },
+          {
+            "name": "seed",
+            "type": {
+              "array": [
+                "u8",
+                8
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "EmergencyRefunded",
       "type": {
         "kind": "struct",
@@ -3395,6 +3545,34 @@
           {
             "name": "base_status_updated",
             "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "EquippedCosmetic",
+      "docs": [
+        "One equipped cosmetic item (cosmetic only: never read by match rules or odds)."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "rarity",
+            "type": "u8"
+          },
+          {
+            "name": "seed",
+            "type": {
+              "array": [
+                "u8",
+                8
+              ]
+            }
           }
         ]
       }
@@ -4343,6 +4521,46 @@
           },
           {
             "name": "winner_seat",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PlayerProfile",
+      "docs": [
+        "Per-wallet cosmetics profile. Equipped items are validated against the wallet's SPL token",
+        "account at `equip` time and stored publicly so opponents and spectators can render them."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "equipped_cup",
+            "type": {
+              "option": {
+                "defined": {
+                  "name": "EquippedCosmetic"
+                }
+              }
+            }
+          },
+          {
+            "name": "equipped_dice",
+            "type": {
+              "option": {
+                "defined": {
+                  "name": "EquippedCosmetic"
+                }
+              }
+            }
+          },
+          {
+            "name": "bump",
             "type": "u8"
           }
         ]

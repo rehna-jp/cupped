@@ -20,7 +20,7 @@ use anchor_lang::{AccountDeserialize, AccountSerialize};
 use anchor_spl::associated_token::{
     self, get_associated_token_address, AssociatedToken,
 };
-use anchor_spl::token::{self, InitializeMint2, Mint, MintTo, Token};
+use anchor_spl::token::{self, InitializeMint2, Mint, MintTo, Token, TokenAccount};
 use ephemeral_rollups_sdk::{
     access_control::{
         instructions::{CloseEphemeralPermissionCpi, CreateEphemeralPermissionCpi},
@@ -64,6 +64,9 @@ pub const MINT_AUTHORITY_SEED: &[u8] = b"mint_authority";
 pub const PACK_SEED: &[u8] = b"pack";
 pub const PACK_GRANT_SEED: &[u8] = b"pack_grant";
 pub const ITEM_MINT_SEED: &[u8] = b"item_mint";
+
+// Phase 8 cosmetics: equipped cup/dice per wallet, verified on-chain against owned SPL items.
+pub const PROFILE_SEED: &[u8] = b"profile";
 
 pub const PACK_SIZE: usize = rules::PACK_SIZE;
 pub const PACK_STATUS_PENDING: u8 = 0;
@@ -489,6 +492,28 @@ impl PackGrant {
     pub const SIZE: usize = 32 + 1 + 32 + 8 + 1;
 }
 
+/// One equipped cosmetic item (cosmetic only: never read by match rules or odds).
+#[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, Default, Debug, PartialEq, Eq)]
+pub struct EquippedCosmetic {
+    pub mint: Pubkey,
+    pub rarity: u8,
+    pub seed: [u8; rules::SEED_BYTES],
+}
+
+/// Per-wallet cosmetics profile. Equipped items are validated against the wallet's SPL token
+/// account at `equip` time and stored publicly so opponents and spectators can render them.
+#[account]
+pub struct PlayerProfile {
+    pub owner: Pubkey,
+    pub equipped_cup: Option<EquippedCosmetic>,
+    pub equipped_dice: Option<EquippedCosmetic>,
+    pub bump: u8,
+}
+
+impl PlayerProfile {
+    pub const SIZE: usize = 32 + (1 + 32 + 1 + rules::SEED_BYTES) * 2 + 1;
+}
+
 // ---------------------------------------------------------------------------
 // Events (public data only; hidden dice/salt never appear here)
 // ---------------------------------------------------------------------------
@@ -733,6 +758,15 @@ pub struct PackClaimed {
     pub pack_id: u64,
     pub owner: Pubkey,
     pub mints: [Pubkey; PACK_SIZE],
+}
+
+#[event]
+pub struct CosmeticEquipped {
+    pub owner: Pubkey,
+    pub slot: u8,
+    pub mint: Pubkey,
+    pub rarity: u8,
+    pub seed: [u8; rules::SEED_BYTES],
 }
 
 // ---------------------------------------------------------------------------
@@ -3153,6 +3187,76 @@ pub mod cupped {
         Ok(())
     }
 
+    /// Equip one claimed item (cup or dice set) from a Claimed PackDraw owned by the signer.
+    /// Ownership is verified on-chain: PackDraw must belong to the signer and be Claimed, the
+    /// mint must be one of its item mints, and the signer's canonical ATA must hold >= 1 unit.
+    /// Creates the PlayerProfile on first use (idempotent PDA). Cosmetic only — never affects
+    /// match rules or odds.
+    pub fn equip(ctx: Context<Equip>, pack_id: u64, item_index: u8) -> Result<()> {
+        let owner_key = ctx.accounts.owner.key();
+        let draw = &ctx.accounts.pack_draw;
+        require_keys_eq!(draw.owner, owner_key, CuppedError::Unauthorized);
+        require!(
+            draw.status == PACK_STATUS_CLAIMED,
+            CuppedError::InvalidPackStatus
+        );
+        require!(
+            (item_index as usize) < PACK_SIZE,
+            CuppedError::InvalidAssetAccount
+        );
+        let spec = draw.items[item_index as usize];
+        let mint_key = draw.mints[item_index as usize];
+        require_keys_eq!(
+            mint_key,
+            ctx.accounts.mint.key(),
+            CuppedError::InvalidAssetAccount
+        );
+        let expected_ata = get_associated_token_address(&owner_key, &mint_key);
+        require_keys_eq!(
+            ctx.accounts.owner_ata.key(),
+            expected_ata,
+            CuppedError::InvalidAssetAccount
+        );
+        require_keys_eq!(
+            ctx.accounts.owner_ata.mint,
+            mint_key,
+            CuppedError::InvalidAssetAccount
+        );
+        require_keys_eq!(
+            ctx.accounts.owner_ata.owner,
+            owner_key,
+            CuppedError::InvalidAssetAccount
+        );
+        require!(
+            ctx.accounts.owner_ata.amount >= 1,
+            CuppedError::InvalidAssetAccount
+        );
+        let slot = spec.slot;
+        require!((slot as usize) < 2, CuppedError::InvalidAssetAccount);
+
+        let item = EquippedCosmetic {
+            mint: mint_key,
+            rarity: spec.rarity,
+            seed: spec.seed,
+        };
+        let profile = &mut ctx.accounts.profile;
+        profile.owner = owner_key;
+        profile.bump = ctx.bumps.profile;
+        if slot == 0 {
+            profile.equipped_cup = Some(item);
+        } else {
+            profile.equipped_dice = Some(item);
+        }
+        emit!(CosmeticEquipped {
+            owner: owner_key,
+            slot,
+            mint: mint_key,
+            rarity: item.rarity,
+            seed: item.seed,
+        });
+        Ok(())
+    }
+
     /// Test-only fixture: derive a round from provided randomness without VRF/permissions.
     /// Compiled only with `--features test-harness`; never part of the production SBF build.
     #[cfg(feature = "test-harness")]
@@ -3751,6 +3855,29 @@ pub struct ClaimPack<'info> {
     pub ata_2: UncheckedAccount<'info>,
     pub token_program: Program<'info, Token>,
     pub associated_token_program: Program<'info, AssociatedToken>,
+    pub system_program: Program<'info, System>,
+}
+
+#[derive(Accounts)]
+#[instruction(pack_id: u64, item_index: u8)]
+pub struct Equip<'info> {
+    #[account(mut)]
+    pub owner: Signer<'info>,
+    #[account(
+        init_if_needed,
+        payer = owner,
+        space = 8 + PlayerProfile::SIZE,
+        seeds = [PROFILE_SEED, owner.key().as_ref()],
+        bump
+    )]
+    pub profile: Account<'info, PlayerProfile>,
+    #[account(
+        seeds = [PACK_SEED, pack_id.to_le_bytes().as_ref()],
+        bump = pack_draw.bump
+    )]
+    pub pack_draw: Account<'info, PackDraw>,
+    pub mint: Account<'info, Mint>,
+    pub owner_ata: Account<'info, TokenAccount>,
     pub system_program: Program<'info, System>,
 }
 
