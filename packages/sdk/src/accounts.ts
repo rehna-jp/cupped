@@ -394,3 +394,45 @@ export function normalizePackDraw(raw: any): PublicPackDraw {
     bump: num(raw.bump),
   };
 }
+
+// ------------------------------ Phase 9 marketplace ------------------------------
+
+export interface PublicListing {
+  address: string;
+  seller: string;
+  mint: string;
+  escrowAta: string;
+  packId: string;
+  itemIndex: number;
+  slot: number;
+  rarity: number;
+  seed: string;
+  price: string;
+  active: boolean;
+  createdAt: number;
+  bump: number;
+}
+
+export function normalizeListing(raw: any, address?: PublicKey | string): PublicListing {
+  const addr =
+    typeof address === "string"
+      ? address
+      : address && typeof address.toBase58 === "function"
+        ? address.toBase58()
+        : "";
+  return {
+    address: addr,
+    seller: key(raw.seller),
+    mint: key(raw.mint),
+    escrowAta: key(raw.escrowAta),
+    packId: String(raw.packId),
+    itemIndex: num(raw.itemIndex),
+    slot: num(raw.slot),
+    rarity: num(raw.rarity),
+    seed: hex(raw.seed ?? []),
+    price: String(raw.price),
+    active: Boolean(raw.active),
+    createdAt: num(raw.createdAt),
+    bump: num(raw.bump),
+  };
+}

@@ -8,6 +8,104 @@
   },
   "instructions": [
     {
+      "name": "buy_item",
+      "docs": [
+        "Atomic peer-to-peer purchase: buyer pays SOL (net to seller, protocol fee to treasury)",
+        "and receives the escrowed token; escrow ATA and Listing PDA close back to the seller."
+      ],
+      "discriminator": [
+        80,
+        82,
+        193,
+        201,
+        216,
+        27,
+        70,
+        184
+      ],
+      "accounts": [
+        {
+          "name": "buyer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "seller",
+          "writable": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "treasury",
+          "writable": true
+        },
+        {
+          "name": "listing",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  105,
+                  115,
+                  116,
+                  105,
+                  110,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "escrow_ata",
+          "writable": true
+        },
+        {
+          "name": "buyer_ata",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "buy_pack",
       "docs": [
         "Buy a pack with SOL (price goes to the treasury). Creates a Pending PackDraw.",
@@ -133,6 +231,78 @@
           "type": "u64"
         }
       ]
+    },
+    {
+      "name": "cancel_listing",
+      "docs": [
+        "Seller cancels an active listing, reclaiming the item from escrow and closing both",
+        "the escrow ATA and Listing PDA back to the seller."
+      ],
+      "discriminator": [
+        41,
+        183,
+        50,
+        232,
+        230,
+        233,
+        157,
+        70
+      ],
+      "accounts": [
+        {
+          "name": "seller",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "listing",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  105,
+                  115,
+                  116,
+                  105,
+                  110,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "escrow_ata",
+          "writable": true
+        },
+        {
+          "name": "seller_ata",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
     },
     {
       "name": "cancel_match",
@@ -870,11 +1040,12 @@
     {
       "name": "equip",
       "docs": [
-        "Equip one claimed item (cup or dice set) from a Claimed PackDraw owned by the signer.",
-        "Ownership is verified on-chain: PackDraw must belong to the signer and be Claimed, the",
-        "mint must be one of its item mints, and the signer's canonical ATA must hold >= 1 unit.",
-        "Creates the PlayerProfile on first use (idempotent PDA). Cosmetic only — never affects",
-        "match rules or odds."
+        "Equip one claimed item (cup or dice set) held in the signer's wallet.",
+        "Ownership is verified on-chain: PackDraw must be Claimed, the mint must match",
+        "`PackDraw.mints[item_index]`, and the signer's canonical ATA must belong to the signer",
+        "and hold >= 1 unit (works for both pack openers and secondary-market buyers, while",
+        "blocking listed items whose token sits in escrow). Cosmetic only — never affects match",
+        "rules or odds."
       ],
       "discriminator": [
         158,
@@ -1583,6 +1754,130 @@
         }
       ],
       "args": []
+    },
+    {
+      "name": "list_item",
+      "docs": [
+        "List an owned Cupped item on the peer-to-peer marketplace at a fixed SOL price.",
+        "Transfers the supply-1 token into a listing-owned escrow ATA.",
+        "Price bounds are enforced from `Config` (`min_stake <= price <= max_stake`)."
+      ],
+      "discriminator": [
+        174,
+        245,
+        22,
+        211,
+        228,
+        103,
+        121,
+        13
+      ],
+      "accounts": [
+        {
+          "name": "seller",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "pack_draw",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  97,
+                  99,
+                  107
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "pack_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "seller_ata",
+          "writable": true
+        },
+        {
+          "name": "listing",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  105,
+                  115,
+                  116,
+                  105,
+                  110,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "escrow_ata",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "pack_id",
+          "type": "u64"
+        },
+        {
+          "name": "item_index",
+          "type": "u8"
+        },
+        {
+          "name": "price",
+          "type": "u64"
+        }
+      ]
     },
     {
       "name": "pack_vrf_callback",
@@ -2470,6 +2765,19 @@
       ]
     },
     {
+      "name": "Listing",
+      "discriminator": [
+        218,
+        32,
+        50,
+        73,
+        43,
+        134,
+        26,
+        58
+      ]
+    },
+    {
       "name": "Match",
       "discriminator": [
         236,
@@ -2677,6 +2985,45 @@
         245,
         144,
         191
+      ]
+    },
+    {
+      "name": "ItemListed",
+      "discriminator": [
+        51,
+        193,
+        103,
+        51,
+        201,
+        26,
+        211,
+        113
+      ]
+    },
+    {
+      "name": "ItemSold",
+      "discriminator": [
+        212,
+        37,
+        218,
+        206,
+        120,
+        171,
+        56,
+        230
+      ]
+    },
+    {
+      "name": "ListingCancelled",
+      "discriminator": [
+        11,
+        46,
+        163,
+        10,
+        103,
+        80,
+        139,
+        194
       ]
     },
     {
@@ -3194,6 +3541,21 @@
       "code": 6055,
       "name": "PackNotDrawn",
       "msg": "Pack draw result is not available"
+    },
+    {
+      "code": 6056,
+      "name": "InvalidListingPrice",
+      "msg": "Listing price is outside the allowed market bounds"
+    },
+    {
+      "code": 6057,
+      "name": "ListingInactive",
+      "msg": "Listing is not active"
+    },
+    {
+      "code": 6058,
+      "name": "SelfBuy",
+      "msg": "Seller cannot buy their own listing"
     }
   ],
   "types": [
@@ -3704,6 +4066,210 @@
           {
             "name": "permission_closed",
             "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ItemListed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "listing",
+            "type": "pubkey"
+          },
+          {
+            "name": "seller",
+            "type": "pubkey"
+          },
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "pack_id",
+            "type": "u64"
+          },
+          {
+            "name": "item_index",
+            "type": "u8"
+          },
+          {
+            "name": "slot",
+            "type": "u8"
+          },
+          {
+            "name": "rarity",
+            "type": "u8"
+          },
+          {
+            "name": "seed",
+            "type": {
+              "array": [
+                "u8",
+                8
+              ]
+            }
+          },
+          {
+            "name": "price",
+            "type": "u64"
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ItemSold",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "listing",
+            "type": "pubkey"
+          },
+          {
+            "name": "seller",
+            "type": "pubkey"
+          },
+          {
+            "name": "buyer",
+            "type": "pubkey"
+          },
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "pack_id",
+            "type": "u64"
+          },
+          {
+            "name": "item_index",
+            "type": "u8"
+          },
+          {
+            "name": "slot",
+            "type": "u8"
+          },
+          {
+            "name": "rarity",
+            "type": "u8"
+          },
+          {
+            "name": "seed",
+            "type": {
+              "array": [
+                "u8",
+                8
+              ]
+            }
+          },
+          {
+            "name": "price",
+            "type": "u64"
+          },
+          {
+            "name": "fee_lamports",
+            "type": "u64"
+          },
+          {
+            "name": "seller_lamports",
+            "type": "u64"
+          },
+          {
+            "name": "sold_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Listing",
+      "docs": [
+        "Fixed-price peer-to-peer marketplace listing (Phase 9).",
+        "Seeded by `[b\"listing\", mint]` because each Cupped item mint has supply 1.",
+        "Escrows the SPL token in `escrow_ata` (authority = `listing` PDA) until bought or cancelled."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "seller",
+            "type": "pubkey"
+          },
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "escrow_ata",
+            "type": "pubkey"
+          },
+          {
+            "name": "pack_id",
+            "type": "u64"
+          },
+          {
+            "name": "item_index",
+            "type": "u8"
+          },
+          {
+            "name": "slot",
+            "type": "u8"
+          },
+          {
+            "name": "rarity",
+            "type": "u8"
+          },
+          {
+            "name": "seed",
+            "type": {
+              "array": [
+                "u8",
+                8
+              ]
+            }
+          },
+          {
+            "name": "price",
+            "type": "u64"
+          },
+          {
+            "name": "active",
+            "type": "bool"
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ListingCancelled",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "listing",
+            "type": "pubkey"
+          },
+          {
+            "name": "seller",
+            "type": "pubkey"
+          },
+          {
+            "name": "mint",
+            "type": "pubkey"
           }
         ]
       }

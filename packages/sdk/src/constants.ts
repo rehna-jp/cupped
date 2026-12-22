@@ -32,6 +32,9 @@ export const ITEM_MINT_SEED = "item_mint";
 export const PROFILE_SEED = "profile";
 export const COSMETIC_SLOT = { CUP: 0, DICE: 1 } as const;
 
+// Phase 9 marketplace (peer-to-peer fixed-price escrow listings per unique item mint)
+export const LISTING_SEED = "listing";
+
 export const PACK_TYPE = { STANDARD: 0, PREMIUM: 1, BOT_BOUNTY: 2 } as const;
 export const PACK_TYPE_LABEL: Record<number, string> = {
   0: "Standard",

@@ -5,6 +5,7 @@ import {
   CONFIG_SEED,
   HAND_SEED,
   ITEM_MINT_SEED,
+  LISTING_SEED,
   MATCH_SEED,
   MINT_AUTHORITY_SEED,
   PACK_CONFIG_SEED,
@@ -100,6 +101,15 @@ export function associatedTokenAddress(owner: PublicKey, mint: PublicKey): Publi
 export function profilePda(owner: PublicKey): PublicKey {
   return PublicKey.findProgramAddressSync(
     [Buffer.from(PROFILE_SEED), owner.toBuffer()],
+    PROGRAM_ID,
+  )[0];
+}
+
+// ------------------------------ Phase 9 marketplace ------------------------------
+
+export function listingPda(mint: PublicKey): PublicKey {
+  return PublicKey.findProgramAddressSync(
+    [Buffer.from(LISTING_SEED), mint.toBuffer()],
     PROGRAM_ID,
   )[0];
 }

@@ -31,7 +31,10 @@ const MESSAGES: Record<string, string> = {
   AccountAlreadyInitialized: "Already initialized — refreshing table state.",
   AlreadyProcessed: "That transaction was already processed.",
   InvalidPackStatus: "That pack is not ready for this action yet.",
-  InvalidAssetAccount: "You don't own that item — equip an item from your own claimed pack.",
+  InvalidAssetAccount: "You don't own that item — equip or list an item currently in your wallet.",
+  InvalidListingPrice: "Listing price must be within the allowed SOL floor and cap.",
+  ListingInactive: "That listing is no longer active.",
+  SelfBuy: "You cannot buy your own listing.",
   BlockhashNotFound: "The network moved on — please try again.",
 };
 

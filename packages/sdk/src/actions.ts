@@ -17,6 +17,7 @@ import {
   configPda,
   handPda,
   itemMintPda,
+  listingPda,
   matchPda,
   mintAuthorityPda,
   packConfigPda,
@@ -417,6 +418,90 @@ export async function equipTx(
     })
     .rpc();
   return { sig, profile: profilePda(args.owner), mint };
+}
+
+// ------------------------------ Phase 9 marketplace ------------------------------
+
+export async function listItemTx(
+  program: any,
+  args: {
+    seller: PublicKey;
+    packId: bigint | number | string;
+    itemIndex: number;
+    price: bigint | number | string;
+    mint?: PublicKey;
+  },
+): Promise<{ sig: string; listing: PublicKey; mint: PublicKey; escrowAta: PublicKey }> {
+  const packDraw = packDrawPda(args.packId);
+  const mint = args.mint ?? itemMintPda(packDraw, args.itemIndex);
+  const listing = listingPda(mint);
+  const sellerAta = associatedTokenAddress(args.seller, mint);
+  const escrowAta = associatedTokenAddress(listing, mint);
+  const sig = await program.methods
+    .listItem(new BN(String(args.packId)), args.itemIndex, new BN(String(args.price)))
+    .accounts({
+      seller: args.seller,
+      config: configPda(),
+      packDraw,
+      mint,
+      sellerAta,
+      listing,
+      escrowAta,
+      tokenProgram: TOKEN_PROGRAM_ID,
+      associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
+      systemProgram: SystemProgram.programId,
+    })
+    .rpc();
+  return { sig, listing, mint, escrowAta };
+}
+
+export async function cancelListingTx(
+  program: any,
+  args: { seller: PublicKey; mint: PublicKey },
+): Promise<{ sig: string; listing: PublicKey; mint: PublicKey }> {
+  const listing = listingPda(args.mint);
+  const escrowAta = associatedTokenAddress(listing, args.mint);
+  const sellerAta = associatedTokenAddress(args.seller, args.mint);
+  const sig = await program.methods
+    .cancelListing()
+    .accounts({
+      seller: args.seller,
+      listing,
+      mint: args.mint,
+      escrowAta,
+      sellerAta,
+      tokenProgram: TOKEN_PROGRAM_ID,
+      associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
+      systemProgram: SystemProgram.programId,
+    })
+    .rpc();
+  return { sig, listing, mint: args.mint };
+}
+
+export async function buyItemTx(
+  program: any,
+  args: { buyer: PublicKey; seller: PublicKey; mint: PublicKey; treasury: PublicKey },
+): Promise<{ sig: string; listing: PublicKey; mint: PublicKey; buyerAta: PublicKey }> {
+  const listing = listingPda(args.mint);
+  const escrowAta = associatedTokenAddress(listing, args.mint);
+  const buyerAta = associatedTokenAddress(args.buyer, args.mint);
+  const sig = await program.methods
+    .buyItem()
+    .accounts({
+      buyer: args.buyer,
+      seller: args.seller,
+      config: configPda(),
+      treasury: args.treasury,
+      listing,
+      mint: args.mint,
+      escrowAta,
+      buyerAta,
+      tokenProgram: TOKEN_PROGRAM_ID,
+      associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
+      systemProgram: SystemProgram.programId,
+    })
+    .rpc();
+  return { sig, listing, mint: args.mint, buyerAta };
 }
 
 export async function finishMatchTx(
